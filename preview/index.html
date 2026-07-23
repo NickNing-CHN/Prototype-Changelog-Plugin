@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prototype Changelog · 本地审阅</title>
+    <style>
+      :root {
+        color: #1e1e1e;
+        background: #ececec;
+        font-family:
+          Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+      }
+
+      .review-bar {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        min-height: 56px;
+        padding: 10px 18px;
+        border-bottom: 1px solid #d5d5d5;
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(12px);
+      }
+
+      .review-title {
+        font-size: 14px;
+        font-weight: 650;
+      }
+
+      .review-hint {
+        margin-top: 2px;
+        color: #6b6b6b;
+        font-size: 12px;
+      }
+
+      .states {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 6px;
+      }
+
+      button {
+        min-height: 30px;
+        border: 1px solid #cfcfcf;
+        border-radius: 6px;
+        background: #fff;
+        color: #333;
+        padding: 5px 10px;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: #f5f5f5;
+      }
+
+      button[aria-pressed="true"] {
+        border-color: #0d99ff;
+        background: #e8f4ff;
+        color: #0969a8;
+      }
+
+      .canvas {
+        display: grid;
+        place-items: start center;
+        min-height: calc(100vh - 56px);
+        padding: 32px;
+      }
+
+      .plugin-window {
+        width: 360px;
+        height: 700px;
+        overflow: hidden;
+        border: 1px solid #c9c9c9;
+        border-radius: 10px;
+        background: #fff;
+        box-shadow:
+          0 18px 50px rgba(0, 0, 0, 0.13),
+          0 2px 8px rgba(0, 0, 0, 0.08);
+      }
+
+      iframe {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        background: #fff;
+      }
+
+      @media (max-width: 640px) {
+        .review-bar {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+
+        .states {
+          justify-content: flex-start;
+        }
+
+        .canvas {
+          padding: 18px 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="review-bar">
+      <div>
+        <div class="review-title">Prototype Changelog · 本地审阅</div>
+        <div class="review-hint">切换状态后可直接截图标注；插件窗口为 360 × 700 px</div>
+      </div>
+      <nav class="states" aria-label="预览状态">
+        <button type="button" data-state="bound" aria-pressed="true">已关联</button>
+        <button type="button" data-state="unbound" aria-pressed="false">未关联</button>
+        <button type="button" data-state="ready" aria-pressed="false">待复制</button>
+        <button type="button" data-state="invalid" aria-pressed="false">未选择</button>
+        <button type="button" data-state="generating" aria-pressed="false">生成中</button>
+      </nav>
+    </header>
+
+    <main class="canvas">
+      <section class="plugin-window" aria-label="插件 UI">
+        <iframe id="plugin-preview" title="Prototype Changelog 插件预览"></iframe>
+      </section>
+    </main>
+
+    <script>
+      const frame = document.querySelector("#plugin-preview");
+      const buttons = [...document.querySelectorAll("[data-state]")];
+      let currentState = "bound";
+
+      const baseSnapshot = {
+        selection: {
+          status: "valid",
+          nodeId: "183:2048",
+          name: "商品详情 · 报价信息",
+          nodeType: "FRAME",
+          pageName: "商品管理",
+          ownerFrameId: "183:1901",
+          ownerFrameName: "商品详情页",
+          message: "当前选择有效",
+        },
+        form: {
+          number: "2.4.0",
+          bodyText: "优化商品报价信息，并补充寄卖商品的结算状态展示。",
+          linkTitle: "商品报价需求文档",
+          linkUrl: "https://example.com/product-pricing",
+        },
+        binding: {
+          schemaVersion: "1",
+          archiveKey: "preview-archive",
+          sourceFileIdentity: "preview-source",
+          sourceNodeId: "183:1901",
+          sourceFrameName: "商品详情页",
+          targetUrl:
+            "https://www.figma.com/design/E6NEa5f8Oqo6f9lpJHJKvb/Untitled?node-id=1-87",
+          targetFileKey: "E6NEa5f8Oqo6f9lpJHJKvb",
+          targetNodeId: "1:87",
+          targetFileName: "Untitled",
+          createdAt: "2026-07-23T09:00:00.000Z",
+          updatedAt: "2026-07-23T09:00:00.000Z",
+        },
+        candidates: [],
+        stage: "editing",
+        notice: "已找到该原型页面上次关联的 Change Log 目标。",
+      };
+
+      function snapshotFor(state) {
+        const snapshot = structuredClone(baseSnapshot);
+
+        if (state === "unbound") {
+          delete snapshot.binding;
+          delete snapshot.notice;
+          snapshot.form = {
+            number: "",
+            bodyText: "",
+            linkTitle: "",
+            linkUrl: "",
+          };
+        }
+
+        if (state === "ready") {
+          snapshot.stage = "ready-to-copy";
+          snapshot.notice = "归档内容已在 1.2 秒内生成。";
+        }
+
+        if (state === "invalid") {
+          snapshot.selection = {
+            status: "none",
+            message: "请在原型 Frame 内选择需要归档的任意局部图层",
+          };
+          snapshot.form = {
+            number: "",
+            bodyText: "",
+            linkTitle: "",
+            linkUrl: "",
+          };
+          delete snapshot.binding;
+          delete snapshot.notice;
+        }
+
+        if (state === "generating") {
+          snapshot.stage = "generating";
+          delete snapshot.notice;
+        }
+
+        return snapshot;
+      }
+
+      function sendSnapshot() {
+        frame.contentWindow?.postMessage(
+          {
+            pluginMessage: {
+              type: "SNAPSHOT",
+              snapshot: snapshotFor(currentState),
+            },
+          },
+          "*",
+        );
+      }
+
+      function loadPreview() {
+        frame.src = `../dist/ui.html?preview=${Date.now()}`;
+      }
+
+      buttons.forEach((button) => {
+        button.addEventListener("click", () => {
+          currentState = button.dataset.state;
+          buttons.forEach((item) =>
+            item.setAttribute(
+              "aria-pressed",
+              String(item.dataset.state === currentState),
+            ),
+          );
+          loadPreview();
+        });
+      });
+
+      window.addEventListener("message", (event) => {
+        if (event.source !== frame.contentWindow) return;
+        const message = event.data?.pluginMessage;
+        if (!message) return;
+
+        if (message.type === "UI_READY") {
+          sendSnapshot();
+          return;
+        }
+
+        if (message.type === "GENERATE") {
+          currentState = "ready";
+          loadPreview();
+        }
+      });
+
+      loadPreview();
+    </script>
+  </body>
+</html>

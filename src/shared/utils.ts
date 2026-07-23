@@ -1,0 +1,252 @@
+import {
+  type ArchiveForm,
+  type FormErrors,
+  type ParsedTarget,
+} from "./types";
+
+const NUMBER_PATTERN = /^\d+(?:\.\d+)*$/;
+const FIGMA_HOSTS = new Set(["figma.com", "www.figma.com"]);
+const SUPPORTED_FIGMA_FILE_TYPES = new Set(["design", "file", "proto"]);
+
+export type FigmaTargetParseResult =
+  | { ok: true; target: ParsedTarget }
+  | { ok: false; error: string };
+
+export function emptyForm(): ArchiveForm {
+  return {
+    number: "",
+    bodyText: "",
+    linkTitle: "",
+    linkUrl: "",
+  };
+}
+
+export function validateForm(form: ArchiveForm): FormErrors {
+  const errors: FormErrors = {};
+  const number = form.number.trim();
+  const body = form.bodyText.trim();
+  const title = form.linkTitle.trim();
+  const url = form.linkUrl.trim();
+
+  if (!number) {
+    errors.number = "请输入版本号";
+  } else if (!NUMBER_PATTERN.test(number)) {
+    errors.number = "仅支持数字和英文句点，例如 2.0.1";
+  }
+
+  if (!body) {
+    errors.bodyText = "请输入本次更新内容";
+  }
+
+  if (title && !url) {
+    errors.linkUrl = "填写链接标题后，也需要填写地址";
+  } else if (!title && url) {
+    errors.linkTitle = "填写链接地址后，也需要填写标题";
+  }
+
+  if (url && !isHttpUrl(url)) {
+    errors.linkUrl = "请输入以 http:// 或 https:// 开头的有效地址";
+  }
+
+  return errors;
+}
+
+export function sanitizeVersionInput(value: string): string {
+  return value.replace(/[。．]/g, ".").replace(/[^\d.]/g, "");
+}
+
+export function hasFormErrors(errors: FormErrors): boolean {
+  return Object.keys(errors).length > 0;
+}
+
+export function isFormDirty(form: ArchiveForm): boolean {
+  return Object.values(form).some((value) => value.trim().length > 0);
+}
+
+export function parseFigmaTargetUrl(input: string): ParsedTarget | undefined {
+  const result = parseFigmaTargetUrlDetailed(input);
+  return result.ok ? result.target : undefined;
+}
+
+export function parseFigmaTargetUrlDetailed(
+  input: string,
+): FigmaTargetParseResult {
+  const normalizedInput = normalizeFigmaTargetInput(input);
+  if (!normalizedInput) {
+    return { ok: false, error: "请粘贴 Figma Change Log 目标链接" };
+  }
+
+  const urlParts = normalizedInput.match(
+    /^([a-z][a-z\d+.-]*):\/\/([^/?#]+)(\/[^?#]*)?(?:\?([^#]*))?(?:#.*)?$/i,
+  );
+  if (!urlParts) {
+    return {
+      ok: false,
+      error: "无法识别链接格式，请重新复制 Figma 链接",
+    };
+  }
+
+  const protocol = urlParts[1]?.toLowerCase();
+  const hostname = urlParts[2]?.toLowerCase();
+  const pathname = urlParts[3] ?? "/";
+  const query = urlParts[4] ?? "";
+  if (
+    !protocol ||
+    !["http", "https"].includes(protocol) ||
+    !hostname ||
+    !FIGMA_HOSTS.has(hostname)
+  ) {
+    return {
+      ok: false,
+      error: "目标必须是 figma.com 的文件链接",
+    };
+  }
+
+  const parts = pathname.split("/").filter(Boolean);
+  const fileType = parts[0]?.toLowerCase();
+  if (!fileType || !SUPPORTED_FIGMA_FILE_TYPES.has(fileType)) {
+    return {
+      ok: false,
+      error: "请选择 Figma Design 文件链接，不支持 FigJam、Slides 或社区页面",
+    };
+  }
+  if (!parts[1]) {
+    return {
+      ok: false,
+      error: "链接中缺少 Figma file key，请重新复制文件链接",
+    };
+  }
+
+  const fileKey = parts[1];
+  const fileName = safeDecodeURIComponent(
+    parts.length >= 3 ? (parts.at(-1) ?? "Figma Design") : "Figma Design",
+  );
+  const rawNodeId = (
+    readQueryParameter(query, "node-id") ??
+    readQueryParameter(query, "node_id")
+  )?.trim();
+  const nodeId = rawNodeId ? normalizeNodeId(rawNodeId) : undefined;
+  const kind = nodeId ? inferTargetKind(nodeId) : "file";
+
+  const normalizedPathname =
+    fileType === "proto"
+      ? pathname.replace(/^\/proto(?=\/)/i, "/design")
+      : pathname;
+  const normalizedUrl = `https://${hostname}${normalizedPathname}${
+    query ? `?${query}` : ""
+  }`;
+
+  return {
+    ok: true,
+    target: {
+      url: normalizedUrl,
+      fileKey,
+      nodeId,
+      fileName,
+      kind,
+    },
+  };
+}
+
+export function normalizeNodeId(value: string): string {
+  return value.replaceAll("-", ":");
+}
+
+export function formatLocalDate(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}/${month}/${day}`;
+}
+
+export function propertyDisplayName(propertyName: string): string {
+  const marker = propertyName.lastIndexOf("#");
+  return marker === -1 ? propertyName : propertyName.slice(0, marker);
+}
+
+export function makeArchiveKey(): string {
+  const cryptoApi = globalThis.crypto;
+  if (cryptoApi && "randomUUID" in cryptoApi) {
+    return cryptoApi.randomUUID();
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+export function safeJsonParse<T>(value: string): T | undefined {
+  if (!value) return undefined;
+  try {
+    return JSON.parse(value) as T;
+  } catch {
+    return undefined;
+  }
+}
+
+export function dedupeByTargetUrl<T extends { targetUrl: string }>(
+  records: T[],
+): T[] {
+  const seen = new Set<string>();
+  return records.filter((record) => {
+    if (seen.has(record.targetUrl)) return false;
+    seen.add(record.targetUrl);
+    return true;
+  });
+}
+
+export function isSupportedFrameAncestorPath(types: string[]): boolean {
+  if (types.length === 0 || types.at(-1) !== "PAGE") return false;
+  return types
+    .slice(0, -1)
+    .every((type) => type === "SECTION");
+}
+
+export function findArchiveOwnerFrameIndex(types: string[]): number {
+  return types.findIndex(
+    (type, index) =>
+      type === "FRAME" &&
+      isSupportedFrameAncestorPath(types.slice(index + 1)),
+  );
+}
+
+function isHttpUrl(input: string): boolean {
+  const value = input.trim();
+  return /^https?:\/\/[^/?#\s]+(?:[/?#]\S*)?$/i.test(value);
+}
+
+function normalizeFigmaTargetInput(input: string): string {
+  let value = input.trim();
+  if (!value) return "";
+
+  if (/^(?:www\.)?figma\.com\//i.test(value)) {
+    value = `https://${value}`;
+  }
+
+  return value;
+}
+
+function safeDecodeURIComponent(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+function readQueryParameter(
+  query: string,
+  requestedName: string,
+): string | undefined {
+  for (const entry of query.split("&")) {
+    if (!entry) continue;
+    const separator = entry.indexOf("=");
+    const rawName = separator === -1 ? entry : entry.slice(0, separator);
+    const rawValue = separator === -1 ? "" : entry.slice(separator + 1);
+    if (safeDecodeURIComponent(rawName) === requestedName) {
+      return safeDecodeURIComponent(rawValue.replaceAll("+", " "));
+    }
+  }
+  return undefined;
+}
+
+function inferTargetKind(nodeId: string): "page" | "node" {
+  return nodeId.startsWith("0:") ? "page" : "node";
+}
