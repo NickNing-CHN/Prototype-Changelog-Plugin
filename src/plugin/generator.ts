@@ -10,7 +10,10 @@ import {
   type BindingRecord,
   type TempRecord,
 } from "../shared/types";
-import { formatLocalDate, propertyDisplayName } from "../shared/utils";
+import {
+  formatLocalDateTime,
+  propertyDisplayName,
+} from "../shared/utils";
 import {
   freezePrototypeClone,
   loadFontsInTree,
@@ -29,7 +32,7 @@ export async function generateChangelog(
 ): Promise<{ node: InstanceNode; temp: TempRecord }> {
   let instance: InstanceNode | undefined;
   let clone: SceneNode | undefined;
-  const archiveDate = formatLocalDate();
+  const archiveDate = formatLocalDateTime();
 
   try {
     const archiveContainer = getArchiveContainer(ownerFrame);
@@ -80,9 +83,8 @@ export async function generateChangelog(
 
     const fields = resolveTextFields(instance);
     await loadFontsInTree(instance);
-    setText(fields.number, form.number.trim());
+    setText(fields.number, archiveDate);
     setText(fields.body, form.bodyText.trim());
-    setText(fields.date, archiveDate);
 
     if (form.linkTitle.trim() && form.linkUrl.trim()) {
       const title = form.linkTitle.trim();
@@ -223,7 +225,6 @@ function findProperty(
 function resolveTextFields(instance: InstanceNode): {
   number: TextNode;
   body: TextNode;
-  date: TextNode;
   link: TextNode;
   slot: SlotNode;
 } {
@@ -231,11 +232,10 @@ function resolveTextFields(instance: InstanceNode): {
   const slots = instance.findAllWithCriteria({ types: ["SLOT"] });
   const number = uniqueNamed(textNodes, LAYER_NAMES.number);
   const body = uniqueNamed(textNodes, LAYER_NAMES.body);
-  const date = uniqueNamed(textNodes, LAYER_NAMES.date);
   const link = uniqueLinkText(textNodes);
   const slot = uniqueNamed(slots, LAYER_NAMES.slot);
 
-  return { number, body, date, link, slot };
+  return { number, body, link, slot };
 }
 
 function uniqueNamed<T extends SceneNode>(nodes: T[], name: string): T {

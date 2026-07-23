@@ -8,9 +8,8 @@ import type {
 } from "../shared/types";
 import {
   hasFormErrors,
-  parseFigmaTargetUrl,
+  isFormDirty,
   parseFigmaTargetUrlDetailed,
-  sanitizeVersionInput,
   validateForm,
 } from "../shared/utils";
 
@@ -18,15 +17,15 @@ const app = requireAppRoot();
 
 let snapshot: AppSnapshot | undefined;
 let form: ArchiveForm = {
-  number: "",
   bodyText: "",
   linkTitle: "",
   linkUrl: "",
 };
 let targetUrl = "";
-let replacingBinding = false;
 let pageUpdateLogUrl = "";
-let replacingPageUpdateLogBinding = false;
+const pageUpdateLogUrls = new Map<string, string>();
+let activeSheet: "changelog" | "page-update-log" | undefined;
+let savingSheet = false;
 let touched = new Set<keyof FormErrors>();
 let saveTimer: number | undefined;
 
@@ -37,14 +36,26 @@ window.onmessage = (event: MessageEvent<{ pluginMessage?: PluginToUiMessage }>) 
   if (message.type === "SNAPSHOT") {
     const sourceChanged =
       snapshot?.selection.nodeId !== message.snapshot.selection.nodeId;
+    const pageChanged =
+      snapshot?.currentPageId !== message.snapshot.currentPageId;
     snapshot = message.snapshot;
     form = message.snapshot.form;
     if (sourceChanged) {
-      targetUrl = "";
-      replacingBinding = false;
-      pageUpdateLogUrl = "";
-      replacingPageUpdateLogBinding = false;
-      touched = new Set();
+      if (activeSheet !== "changelog") targetUrl = "";
+    }
+    if (pageChanged) {
+      pageUpdateLogUrl =
+        pageUpdateLogUrls.get(message.snapshot.currentPageId) ?? "";
+      if (activeSheet === "page-update-log") activeSheet = undefined;
+    }
+    if (savingSheet) {
+      const saved =
+        (activeSheet === "changelog" &&
+          Boolean(message.snapshot.binding)) ||
+        (activeSheet === "page-update-log" &&
+          Boolean(message.snapshot.pageUpdateLogBinding));
+      if (saved && !message.snapshot.error) activeSheet = undefined;
+      savingSheet = false;
     }
     render();
     return;
@@ -72,29 +83,36 @@ post({ type: "UI_READY" });
 
 function render(): void {
   if (!snapshot) {
-    app.innerHTML = `<div class="shell"><div class="content"><div class="empty-card">正在读取当前选择...</div></div></div>`;
+    app.innerHTML = `
+      <div class="shell">
+        <header class="topbar">
+          <h1>Prototype Changelog</h1>
+        </header>
+        <div class="content">
+          <div class="loading-state" role="status" aria-live="polite">
+            <span class="loading-label">正在读取插件状态</span>
+            <span class="loading-block loading-block-wide" aria-hidden="true"></span>
+            <span class="loading-block" aria-hidden="true"></span>
+            <span class="loading-block loading-block-field" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+    `;
     return;
   }
 
-  const step = snapshot.stage === "ready-to-copy" ? 2 : 1;
   app.innerHTML = `
     <div class="shell">
       <header class="topbar">
-        <div class="title-row">
-          <h1>Prototype Changelog</h1>
-          <span class="stage">步骤 ${step} / 3</span>
-        </div>
-        <div class="steps" aria-hidden="true">
-          <span class="step active"></span>
-          <span class="step ${step >= 2 ? "active" : ""}"></span>
-          <span class="step"></span>
-        </div>
+        <h1>Prototype Changelog</h1>
       </header>
       <div class="content">
         ${renderMessages()}
+        ${renderConnectionStatus()}
         ${snapshot.stage === "ready-to-copy" ? renderReadyState() : renderEditor()}
       </div>
       ${snapshot.stage === "ready-to-copy" ? "" : renderFooter()}
+      ${renderBottomSheet()}
     </div>
   `;
   bindEvents();
@@ -108,12 +126,6 @@ function renderEditor(): string {
     <section class="section">
       ${renderForm()}
     </section>
-    <section class="section">
-      ${renderTarget()}
-    </section>
-    <section class="section">
-      ${renderPageUpdateLogTarget()}
-    </section>
   `;
 }
 
@@ -122,22 +134,11 @@ function renderSelection(): string {
   const selection = snapshot.selection;
   const valid = selection.status === "valid";
   return `
-    <div class="section-head">
+    <div class="selection-summary">
       <h2>当前选择</h2>
-    </div>
-    <div class="selection-card ${valid ? "" : "invalid"}">
-      <div class="selection-row">
+      <div class="selection-current ${valid ? "valid" : ""}">
         <div class="selection-name">${escapeHtml(selection.name ?? "未选择原型")}</div>
-        <span class="status-dot ${valid ? "valid" : ""}" aria-hidden="true"></span>
-      </div>
-      <div class="meta">
-        ${
-          valid
-            ? `
-              图层类型：${escapeHtml(selection.nodeType ?? "图层")}
-            `
-            : escapeHtml(selection.message)
-        }
+        <span class="selection-status">${valid ? "已选择" : "未选择"}</span>
       </div>
     </div>
   `;
@@ -147,27 +148,18 @@ function renderForm(): string {
   const errors = validateForm(form);
   return `
     ${field({
-      name: "number",
-      label: "Version",
-      value: form.number,
-      placeholder: "例如 2.0.1",
-      error: errors.number,
-      inputMode: "decimal",
-      pattern: "[0-9.]*",
-    })}
-    ${field({
       name: "bodyText",
       label: "更新内容",
       value: form.bodyText,
-      placeholder: "说明本次原型的主要变化",
+      placeholder: "请输入更新内容，清晰描述本次变更点。",
       error: errors.bodyText,
       textarea: true,
     })}
     ${field({
       name: "linkTitle",
-      label: "关联文档（例如 PRD）",
+      label: "资源链接",
       value: form.linkTitle,
-      placeholder: "例如 需求文档",
+      placeholder: "例如 PRD 文档",
       optional: true,
       error: errors.linkTitle,
     })}
@@ -179,71 +171,80 @@ function renderForm(): string {
       optional: true,
       error: errors.linkUrl,
     })}
-  `;
-}
-
-function renderTarget(): string {
-  if (!snapshot) return "";
-  const hasBinding = Boolean(snapshot.binding) && !replacingBinding;
-  return `
-    <div class="section-head">
-      <h2>Change Log 目标粘贴容器</h2>
-      <p class="hint">推荐粘贴目标容器的 selection link</p>
+    <div class="form-actions">
+      <button
+        class="text-button danger"
+        type="button"
+        data-action="clear-form"
+        ${isFormDirty(form) ? "" : "disabled"}
+      >一键清除</button>
     </div>
-    ${
-      hasBinding && snapshot.binding
-        ? renderBinding(snapshot.binding)
-        : renderUnboundTarget()
-    }
   `;
 }
 
-function renderBinding(binding: NonNullable<AppSnapshot["binding"]>): string {
+function renderConnectionStatus(): string {
+  if (!snapshot) return "";
   return `
-    <div class="binding-card">
-      <div class="binding-name">${escapeHtml(binding.targetFileName)}</div>
-      <div class="binding-actions">
-        <button class="button small" type="button" data-action="open-bound">跳转查看</button>
-        <button class="button small ghost" type="button" data-action="replace-binding">更换关联地址</button>
+    <section class="connection-panel" aria-label="关联配置">
+      ${renderPageUpdateLogStatus()}
+      ${renderChangelogStatus()}
+    </section>
+  `;
+}
+
+function renderPageUpdateLogStatus(): string {
+  if (!snapshot) return "";
+  const binding = snapshot.pageUpdateLogBinding;
+  return `
+    <div class="connection-row ${binding ? "bound" : ""}">
+      <div class="connection-copy">
+        <strong>Page Update Log</strong>
+        <span>${binding ? "已绑定更新日志容器" : "当前页面未配置更新日志容器"}</span>
+      </div>
+      <div class="connection-actions">
+        ${
+          binding
+            ? `
+              <button class="text-button" type="button" data-action="reveal-page-update-log">查看</button>
+              <button class="text-button" type="button" data-action="configure-page-update-log">更改</button>
+            `
+            : `<button class="button small" type="button" data-action="configure-page-update-log">去配置</button>`
+        }
       </div>
     </div>
   `;
 }
 
-function renderPageUpdateLogTarget(): string {
+function renderChangelogStatus(): string {
   if (!snapshot) return "";
-  const hasBinding =
-    Boolean(snapshot.pageUpdateLogBinding) &&
-    !replacingPageUpdateLogBinding;
+  const validSelection = snapshot.selection.status === "valid";
+  const binding = snapshot.binding;
+  const title = binding
+    ? "已绑定 Change Log 容器"
+    : validSelection
+      ? "当前原型未配置 Change Log 容器"
+      : "选择原型后配置 Change Log 容器";
   return `
-    <div class="section-head">
-      <h2>当前 Page 的 Page Update Log</h2>
-      <p class="hint">首次使用时粘贴该组件实例的 selection link</p>
-    </div>
-    ${
-      hasBinding && snapshot.pageUpdateLogBinding
-        ? renderPageUpdateLogBinding(snapshot.pageUpdateLogBinding)
-        : renderUnboundPageUpdateLogTarget()
-    }
-  `;
-}
-
-function renderPageUpdateLogBinding(
-  binding: NonNullable<AppSnapshot["pageUpdateLogBinding"]>,
-): string {
-  return `
-    <div class="binding-card">
-      <div class="binding-name">${escapeHtml(binding.nodeName)}</div>
-      <div class="binding-url">已关联到 Page「${escapeHtml(binding.pageName)}」</div>
-      <div class="binding-actions">
-        <button class="button small" type="button" data-action="reveal-page-update-log">定位查看</button>
-        <button class="button small ghost" type="button" data-action="replace-page-update-log">更换关联地址</button>
+    <div class="connection-row ${binding ? "bound" : ""}">
+      <div class="connection-copy">
+        <strong>Changelog</strong>
+        <span>${title}</span>
+      </div>
+      <div class="connection-actions">
+        ${
+          binding
+            ? `
+              <button class="text-button" type="button" data-action="open-bound">查看</button>
+              <button class="text-button" type="button" data-action="configure-changelog">更改</button>
+            `
+            : `<button class="button small" type="button" data-action="configure-changelog" ${validSelection ? "" : "disabled"}>去配置</button>`
+        }
       </div>
     </div>
   `;
 }
 
-function renderUnboundPageUpdateLogTarget(): string {
+function renderPageUpdateLogSheet(): string {
   const validation = validatePageUpdateLogUrl(pageUpdateLogUrl);
   const showError = pageUpdateLogUrl.length > 0 && !validation.ok;
   return `
@@ -262,15 +263,10 @@ function renderUnboundPageUpdateLogTarget(): string {
         ${showError ? "" : "hidden"}
       >${showError ? escapeHtml(validation.ok ? "" : validation.error) : ""}</div>
     </label>
-    ${
-      replacingPageUpdateLogBinding
-        ? `<button class="button small ghost" type="button" data-action="cancel-page-update-log-replace">取消更换</button>`
-        : ""
-    }
   `;
 }
 
-function renderUnboundTarget(): string {
+function renderChangelogSheet(): string {
   if (!snapshot) return "";
   const candidates = snapshot.candidates;
   const targetValidation = parseFigmaTargetUrlDetailed(targetUrl);
@@ -303,11 +299,44 @@ function renderUnboundTarget(): string {
         }</div>`
       }
     </label>
-    ${
-      replacingBinding
-        ? `<button class="button small ghost" type="button" data-action="cancel-replace">取消更换</button>`
-        : ""
-    }
+  `;
+}
+
+function renderBottomSheet(): string {
+  if (!activeSheet) return "";
+  const isPageUpdateLog = activeSheet === "page-update-log";
+  const title = isPageUpdateLog
+    ? snapshot?.pageUpdateLogBinding
+      ? "更改更新日志容器"
+      : "配置更新日志容器"
+    : snapshot?.binding
+      ? "更改 Change Log 容器"
+      : "配置 Change Log 容器";
+  return `
+    <div class="sheet-backdrop" data-action="close-sheet" aria-hidden="true"></div>
+    <section class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <div>
+          <h2 id="sheet-title">${title}</h2>
+          <p class="hint">${
+            isPageUpdateLog
+              ? "粘贴当前 Page 内 Page Update Log 实例的 selection link"
+              : "粘贴 Change Log 目标容器的 Figma selection link"
+          }</p>
+        </div>
+        <button class="text-button" type="button" data-action="close-sheet">关闭</button>
+      </div>
+      <div class="sheet-body">
+        ${isPageUpdateLog ? renderPageUpdateLogSheet() : renderChangelogSheet()}
+      </div>
+      <div class="sheet-actions">
+        <button class="button" type="button" data-action="close-sheet">取消</button>
+        <button class="button primary" type="button" data-action="save-sheet" ${savingSheet ? "disabled" : ""}>
+          ${savingSheet ? "正在保存" : "保存关联"}
+        </button>
+      </div>
+    </section>
   `;
 }
 
@@ -345,20 +374,6 @@ function renderReadyState(): string {
           <li>回到插件，点击底部按钮生成页面日志并打开目标</li>
         </ol>
       </div>
-      <div class="reminder">
-        <strong>到达 Change Log 后</strong>
-        <ul>
-          <li>PageUpdateLogDetail 会自动插入当前 Page 日志的最上方</li>
-          <li>在目标容器中粘贴记录</li>
-          <li>把新记录移动到历史列表最上方</li>
-          <li>Latest 状态由你按需手动维护</li>
-        </ul>
-      </div>
-      <div class="ready-actions">
-        <button class="button" type="button" data-action="reselect-temp">重新选中生成内容</button>
-        <button class="button" type="button" data-action="regenerate">重新生成</button>
-        <button class="button ghost" type="button" data-action="delete-temp">删除临时内容</button>
-      </div>
     </section>
     <div class="footer">
       <button
@@ -381,13 +396,8 @@ function renderFooter(): string {
   if (!snapshot) return "";
   const errors = validateForm(form);
   const selectionValid = snapshot.selection.status === "valid";
-  const targetReady =
-    (Boolean(snapshot.binding) && !replacingBinding) ||
-    Boolean(parseFigmaTargetUrl(targetUrl));
-  const pageUpdateLogReady =
-    (Boolean(snapshot.pageUpdateLogBinding) &&
-      !replacingPageUpdateLogBinding) ||
-    validatePageUpdateLogUrl(pageUpdateLogUrl).ok;
+  const targetReady = Boolean(snapshot.binding);
+  const pageUpdateLogReady = Boolean(snapshot.pageUpdateLogBinding);
   const disabled =
     snapshot.stage === "generating" ||
     !selectionValid ||
@@ -397,12 +407,9 @@ function renderFooter(): string {
   const label =
     snapshot.stage === "generating"
       ? `<span class="loading-text">正在生成</span>`
-      : snapshot.binding &&
-          !replacingBinding &&
-          snapshot.pageUpdateLogBinding &&
-          !replacingPageUpdateLogBinding
+      : snapshot.binding && snapshot.pageUpdateLogBinding
         ? "生成归档内容"
-        : "关联并生成";
+        : "请先完成关联配置";
 
   return `
     <div class="footer">
@@ -489,17 +496,16 @@ function handleInput(event: Event): void {
   }
   if (input.name === "pageUpdateLogUrl") {
     pageUpdateLogUrl = input.value;
+    if (snapshot) {
+      pageUpdateLogUrls.set(snapshot.currentPageId, pageUpdateLogUrl);
+    }
     updatePageUpdateLogValidation();
     updateGenerateButton();
     return;
   }
 
   if (isFormKey(input.name)) {
-    const value =
-      input.name === "number"
-        ? sanitizeVersionInput(input.value)
-        : input.value;
-    if (value !== input.value) input.value = value;
+    const value = input.value;
     form = { ...form, [input.name]: value };
     scheduleSave();
     updateVisibleFormErrors();
@@ -519,34 +525,25 @@ function handleAction(element: HTMLElement): void {
   const action = element.dataset.action;
   switch (action) {
     case "generate":
-      touched = new Set(["number", "bodyText", "linkTitle", "linkUrl"]);
+      touched = new Set(["bodyText", "linkTitle", "linkUrl"]);
       post({
         type: "GENERATE",
         form,
-        targetUrl: replacingBinding || !snapshot?.binding ? targetUrl : undefined,
-        pageUpdateLogUrl:
-          replacingPageUpdateLogBinding ||
-          !snapshot?.pageUpdateLogBinding
-            ? pageUpdateLogUrl
-            : undefined,
       });
       return;
     case "use-candidate":
       if (element.dataset.archiveKey) {
+        savingSheet = true;
         post({
           type: "USE_CANDIDATE",
           archiveKey: element.dataset.archiveKey,
         });
+        render();
       }
       return;
-    case "replace-binding":
-      replacingBinding = true;
+    case "configure-changelog":
+      activeSheet = "changelog";
       targetUrl = snapshot?.binding?.targetUrl ?? "";
-      render();
-      return;
-    case "cancel-replace":
-      replacingBinding = false;
-      targetUrl = "";
       render();
       return;
     case "open-bound":
@@ -555,32 +552,65 @@ function handleAction(element: HTMLElement): void {
     case "reveal-page-update-log":
       post({ type: "REVEAL_PAGE_UPDATE_LOG" });
       return;
-    case "replace-page-update-log":
-      replacingPageUpdateLogBinding = true;
+    case "configure-page-update-log":
+      activeSheet = "page-update-log";
       pageUpdateLogUrl =
-        snapshot?.pageUpdateLogBinding?.targetUrl ?? "";
+        snapshot?.pageUpdateLogBinding?.targetUrl ??
+        (snapshot
+          ? pageUpdateLogUrls.get(snapshot.currentPageId) ?? ""
+          : "");
+      if (snapshot) {
+        pageUpdateLogUrls.set(snapshot.currentPageId, pageUpdateLogUrl);
+      }
       render();
       return;
-    case "cancel-page-update-log-replace":
-      replacingPageUpdateLogBinding = false;
-      pageUpdateLogUrl = "";
+    case "close-sheet":
+      activeSheet = undefined;
+      savingSheet = false;
       render();
       return;
-    case "reselect-temp":
-      post({ type: "RESELECT_TEMP" });
-      return;
-    case "regenerate":
-      if (
-        window.confirm(
-          "重新生成会删除当前临时内容，并使用现有表单创建一份新内容。是否继续？",
-        )
-      ) {
-        post({ type: "REGENERATE", form });
+    case "save-sheet":
+      if (activeSheet === "changelog") {
+        const parsed = parseFigmaTargetUrlDetailed(targetUrl);
+        if (!parsed.ok) {
+          updateTargetValidation();
+          return;
+        }
+        savingSheet = true;
+        post({ type: "BIND_TARGET", targetUrl });
+        render();
+      } else if (activeSheet === "page-update-log") {
+        const validation = validatePageUpdateLogUrl(pageUpdateLogUrl);
+        if (!validation.ok) {
+          updatePageUpdateLogValidation();
+          return;
+        }
+        savingSheet = true;
+        post({
+          type: "BIND_PAGE_UPDATE_LOG",
+          targetUrl: pageUpdateLogUrl,
+        });
+        render();
       }
       return;
-    case "delete-temp":
-      if (window.confirm("只删除原型文件中的临时生成内容。是否继续？")) {
-        post({ type: "DELETE_TEMP" });
+    case "clear-form":
+      if (
+        window.confirm(
+          "确认清除更新内容和资源链接吗？此操作不会删除已生成的画布内容。",
+        )
+      ) {
+        if (saveTimer !== undefined) {
+          window.clearTimeout(saveTimer);
+          saveTimer = undefined;
+        }
+        form = {
+          bodyText: "",
+          linkTitle: "",
+          linkUrl: "",
+        };
+        touched = new Set();
+        post({ type: "CLEAR_FORM" });
+        render();
       }
       return;
     case "open-target":
@@ -626,7 +656,7 @@ async function copyPlainText(text: string): Promise<void> {
 }
 
 function isFormKey(value: string): value is keyof ArchiveForm {
-  return ["number", "bodyText", "linkTitle", "linkUrl"].includes(value);
+  return ["bodyText", "linkTitle", "linkUrl"].includes(value);
 }
 
 function escapeHtml(value: string): string {
@@ -648,13 +678,8 @@ function updateGenerateButton(): void {
   );
   if (!button || !snapshot) return;
 
-  const targetReady =
-    (Boolean(snapshot.binding) && !replacingBinding) ||
-    Boolean(parseFigmaTargetUrl(targetUrl));
-  const pageUpdateLogReady =
-    (Boolean(snapshot.pageUpdateLogBinding) &&
-      !replacingPageUpdateLogBinding) ||
-    validatePageUpdateLogUrl(pageUpdateLogUrl).ok;
+  const targetReady = Boolean(snapshot.binding);
+  const pageUpdateLogReady = Boolean(snapshot.pageUpdateLogBinding);
   button.disabled =
     snapshot.stage === "generating" ||
     snapshot.selection.status !== "valid" ||
@@ -666,7 +691,6 @@ function updateGenerateButton(): void {
 function updateVisibleFormErrors(): void {
   const errors = validateForm(form);
   const keys: Array<keyof ArchiveForm> = [
-    "number",
     "bodyText",
     "linkTitle",
     "linkUrl",

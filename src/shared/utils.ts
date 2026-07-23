@@ -4,7 +4,6 @@ import {
   type ParsedTarget,
 } from "./types";
 
-const NUMBER_PATTERN = /^\d+(?:\.\d+)*$/;
 const FIGMA_HOSTS = new Set(["figma.com", "www.figma.com"]);
 const SUPPORTED_FIGMA_FILE_TYPES = new Set(["design", "file", "proto"]);
 
@@ -14,7 +13,6 @@ export type FigmaTargetParseResult =
 
 export function emptyForm(): ArchiveForm {
   return {
-    number: "",
     bodyText: "",
     linkTitle: "",
     linkUrl: "",
@@ -23,16 +21,9 @@ export function emptyForm(): ArchiveForm {
 
 export function validateForm(form: ArchiveForm): FormErrors {
   const errors: FormErrors = {};
-  const number = form.number.trim();
   const body = form.bodyText.trim();
   const title = form.linkTitle.trim();
   const url = form.linkUrl.trim();
-
-  if (!number) {
-    errors.number = "请输入版本号";
-  } else if (!NUMBER_PATTERN.test(number)) {
-    errors.number = "仅支持数字和英文句点，例如 2.0.1";
-  }
 
   if (!body) {
     errors.bodyText = "请输入本次更新内容";
@@ -49,10 +40,6 @@ export function validateForm(form: ArchiveForm): FormErrors {
   }
 
   return errors;
-}
-
-export function sanitizeVersionInput(value: string): string {
-  return value.replace(/[。．]/g, ".").replace(/[^\d.]/g, "");
 }
 
 export function hasFormErrors(errors: FormErrors): boolean {
@@ -152,11 +139,30 @@ export function normalizeNodeId(value: string): string {
   return value.replaceAll("-", ":");
 }
 
-export function formatLocalDate(date = new Date()): string {
+export function formatLocalDateTime(date = new Date()): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
-  return `${year}/${month}/${day}`;
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  const seconds = String(date.getSeconds()).padStart(2, "0");
+  return `${year}/${month}/${day} ${hours}:${minutes}:${seconds}`;
+}
+
+export function replaceFigmaTargetNodeId(
+  targetUrl: string,
+  nodeId: string,
+): string {
+  const normalizedNodeId = nodeId.replaceAll(":", "-");
+  const nodeParameter = /([?&])node(?:-|_)id=[^&#]*/i;
+  if (nodeParameter.test(targetUrl)) {
+    return targetUrl.replace(
+      nodeParameter,
+      `$1node-id=${normalizedNodeId}`,
+    );
+  }
+  const separator = targetUrl.includes("?") ? "&" : "?";
+  return `${targetUrl}${separator}node-id=${normalizedNodeId}`;
 }
 
 export function propertyDisplayName(propertyName: string): string {

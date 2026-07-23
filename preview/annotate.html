@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prototype Changelog · 独立标注页</title>
+  </head>
+  <body>
+    <p style="padding: 24px; font: 14px sans-serif">正在加载插件 UI…</p>
+    <script>
+      fetch(`../dist/ui.html?preview=${Date.now()}`)
+        .then((response) => {
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          return response.text();
+        })
+        .then((html) => {
+          const bootstrap =
+            '<script src="./annotate-bootstrap.js?preview=' +
+            Date.now() +
+            '"><\/script>';
+          document.open();
+          document.write(
+            html.replace("</body>", `${bootstrap}</body>`),
+          );
+          document.close();
+        })
+        .catch((error) => {
+          document.body.innerHTML = `<p style="padding:24px;font:14px sans-serif;color:#d92d20">无法加载本地插件 UI：${String(error)}</p>`;
+        });
+    </script>
+  </body>
+</html>

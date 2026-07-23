@@ -9,13 +9,18 @@ import {
   type PageUpdateLogBindingRecord,
   type ParsedTarget,
 } from "../shared/types";
-import { formatLocalDate, safeJsonParse } from "../shared/utils";
+import {
+  formatLocalDateTime,
+  replaceFigmaTargetNodeId,
+  safeJsonParse,
+} from "../shared/utils";
 import { loadFontsInTree } from "./freeze";
 
 interface PageUpdateLogDetailInput {
   page: PageNode;
   binding: PageUpdateLogBindingRecord;
   operationId: string;
+  frameId: string;
   frameName: string;
   archiveDate?: string;
   createdAt: string;
@@ -65,10 +70,19 @@ export async function appendPageUpdateLogDetail(
     const fields = resolveDetailFields(detail);
     await loadFontsInTree(detail);
 
-    setText(fields.frameName, input.frameName);
+    setLinkedText(
+      fields.frameName,
+      input.frameName,
+      replaceFigmaTargetNodeId(
+        input.binding.targetUrl,
+        input.frameId,
+      ),
+    );
     setText(
       fields.date,
-      input.archiveDate ?? formatLocalDate(new Date(input.createdAt)),
+      hasTimePrecision(input.archiveDate)
+        ? input.archiveDate
+        : formatLocalDateTime(new Date(input.createdAt)),
     );
     setText(fields.body, input.bodyText);
 
@@ -425,6 +439,10 @@ function setHyperlinkOnCurrentText(node: TextNode, url: string): void {
     type: "URL",
     value: url,
   });
+}
+
+function hasTimePrecision(value: string | undefined): value is string {
+  return Boolean(value && /\d{2}:\d{2}:\d{2}$/.test(value));
 }
 
 function belongsToPage(node: BaseNode, page: PageNode): boolean {

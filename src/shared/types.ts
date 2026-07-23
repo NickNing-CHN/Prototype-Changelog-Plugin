@@ -10,14 +10,12 @@ export type SelectionStatus =
 export type WorkflowStage = "editing" | "generating" | "ready-to-copy";
 
 export interface ArchiveForm {
-  number: string;
   bodyText: string;
   linkTitle: string;
   linkUrl: string;
 }
 
 export interface FormErrors {
-  number?: string;
   bodyText?: string;
   linkTitle?: string;
   linkUrl?: string;
@@ -92,6 +90,8 @@ export interface TempRecord {
 }
 
 export interface AppSnapshot {
+  currentPageId: string;
+  currentPageName: string;
   selection: SelectionSummary;
   form: ArchiveForm;
   binding?: BindingRecord;
@@ -107,7 +107,9 @@ export interface AppSnapshot {
 export type UiToPluginMessage =
   | { type: "UI_READY" }
   | { type: "SAVE_FORM"; form: ArchiveForm }
+  | { type: "CLEAR_FORM" }
   | { type: "BIND_TARGET"; targetUrl: string }
+  | { type: "BIND_PAGE_UPDATE_LOG"; targetUrl: string }
   | { type: "USE_CANDIDATE"; archiveKey: string }
   | {
       type: "GENERATE";

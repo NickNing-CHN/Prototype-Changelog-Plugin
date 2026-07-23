@@ -3,19 +3,18 @@ import { describe, expect, it } from "vitest";
 import {
   dedupeByTargetUrl,
   findArchiveOwnerFrameIndex,
-  formatLocalDate,
+  formatLocalDateTime,
   isSupportedFrameAncestorPath,
   parseFigmaTargetUrl,
   propertyDisplayName,
-  sanitizeVersionInput,
+  replaceFigmaTargetNodeId,
   validateForm,
 } from "../src/shared/utils";
 
 describe("validateForm", () => {
-  it("preserves version-like numbers", () => {
+  it("accepts body text without a version field", () => {
     expect(
       validateForm({
-        number: "2.0.1",
         bodyText: "更新内容",
         linkTitle: "",
         linkUrl: "",
@@ -26,7 +25,6 @@ describe("validateForm", () => {
   it("requires both reference fields", () => {
     expect(
       validateForm({
-        number: "2.0",
         bodyText: "更新内容",
         linkTitle: "需求文档",
         linkUrl: "",
@@ -34,19 +32,23 @@ describe("validateForm", () => {
     ).toBeTruthy();
   });
 
-  it("rejects unsupported version and URL formats", () => {
+  it("rejects an unsupported URL format", () => {
     const result = validateForm({
-      number: "v2",
       bodyText: "更新内容",
       linkTitle: "需求文档",
       linkUrl: "javascript:alert(1)",
     });
-    expect(result.number).toBeTruthy();
     expect(result.linkUrl).toBeTruthy();
   });
 
-  it("filters version input to digits and English periods", () => {
-    expect(sanitizeVersionInput("v 2。4.0-beta")).toBe("2.4.0");
+  it("requires update body text", () => {
+    expect(
+      validateForm({
+        bodyText: "",
+        linkTitle: "",
+        linkUrl: "",
+      }).bodyText,
+    ).toBeTruthy();
   });
 });
 
@@ -125,8 +127,21 @@ describe("parseFigmaTargetUrl", () => {
 });
 
 describe("shared helpers", () => {
-  it("formats a local calendar date", () => {
-    expect(formatLocalDate(new Date(2026, 6, 23))).toBe("2026/07/23");
+  it("formats a local date and time to seconds", () => {
+    expect(
+      formatLocalDateTime(new Date(2026, 6, 23, 9, 8, 7)),
+    ).toBe("2026/07/23 09:08:07");
+  });
+
+  it("replaces the node id in a Figma selection link", () => {
+    expect(
+      replaceFigmaTargetNodeId(
+        "https://www.figma.com/design/file-key/File?node-id=13-321&t=abc",
+        "42:99",
+      ),
+    ).toBe(
+      "https://www.figma.com/design/file-key/File?node-id=42-99&t=abc",
+    );
   });
 
   it("reads the display portion of a component property", () => {

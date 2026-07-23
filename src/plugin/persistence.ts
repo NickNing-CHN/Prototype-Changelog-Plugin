@@ -122,7 +122,7 @@ export async function loadDraft(
   nodeId: string,
 ): Promise<ArchiveForm> {
   const value = await figma.clientStorage.getAsync(draftKey(fileIdentity, nodeId));
-  return isArchiveForm(value) ? value : emptyForm();
+  return normalizeArchiveForm(value);
 }
 
 export async function saveDraft(
@@ -138,6 +138,31 @@ export async function clearDraft(
   nodeId: string,
 ): Promise<void> {
   await figma.clientStorage.deleteAsync(draftKey(fileIdentity, nodeId));
+}
+
+export async function loadSharedDraft(
+  fileIdentity: string,
+): Promise<ArchiveForm> {
+  const value = await figma.clientStorage.getAsync(
+    sharedDraftKey(fileIdentity),
+  );
+  return normalizeArchiveForm(value);
+}
+
+export async function saveSharedDraft(
+  fileIdentity: string,
+  form: ArchiveForm,
+): Promise<void> {
+  await figma.clientStorage.setAsync(
+    sharedDraftKey(fileIdentity),
+    form,
+  );
+}
+
+export async function clearSharedDraft(
+  fileIdentity: string,
+): Promise<void> {
+  await figma.clientStorage.deleteAsync(sharedDraftKey(fileIdentity));
 }
 
 export function readTempRecord(node: SceneNode): TempRecord | undefined {
@@ -244,15 +269,27 @@ function isArchiveForm(value: unknown): value is ArchiveForm {
   if (!value || typeof value !== "object") return false;
   const form = value as Partial<ArchiveForm>;
   return (
-    typeof form.number === "string" &&
     typeof form.bodyText === "string" &&
     typeof form.linkTitle === "string" &&
     typeof form.linkUrl === "string"
   );
 }
 
+function normalizeArchiveForm(value: unknown): ArchiveForm {
+  if (!isArchiveForm(value)) return emptyForm();
+  return {
+    bodyText: value.bodyText,
+    linkTitle: value.linkTitle,
+    linkUrl: value.linkUrl,
+  };
+}
+
 function draftKey(fileIdentity: string, nodeId: string): string {
   return `${CLIENT_STORAGE_KEYS.draftPrefix}:${fileIdentity}:${nodeId}`;
+}
+
+function sharedDraftKey(fileIdentity: string): string {
+  return `${CLIENT_STORAGE_KEYS.draftPrefix}:${fileIdentity}:shared`;
 }
 
 function isSceneNode(node: BaseNode | null): node is SceneNode {

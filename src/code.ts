@@ -25,16 +25,16 @@ import {
   bindFromCandidate,
   clearTempIndex,
   clearBinding,
-  clearDraft,
+  clearSharedDraft,
   findRecoverableTemp,
   getBindingIndex,
   getExactBinding,
   getFileIdentity,
   getSameNameCandidates,
-  loadDraft,
+  loadSharedDraft,
   readTempRecord,
   saveBinding,
-  saveDraft,
+  saveSharedDraft,
 } from "./plugin/persistence";
 import {
   findArchiveOwnerFrame,
@@ -79,10 +79,15 @@ figma.on("selectionchange", () => {
   void handleSelectionChange();
 });
 
+figma.on("currentpagechange", () => {
+  void handleCurrentPageChange();
+});
+
 void initialize();
 
 async function initialize(): Promise<void> {
   const fileIdentity = await getFileIdentity();
+  session.form = await loadSharedDraft(fileIdentity);
   const recoverable = await findRecoverableTemp(fileIdentity);
   if (recoverable) {
     session.temp = recoverable;
@@ -109,8 +114,14 @@ async function handleMessage(message: UiToPluginMessage): Promise<void> {
         session.form = message.form;
         await persistCurrentDraft();
         return;
+      case "CLEAR_FORM":
+        await clearForm();
+        return;
       case "BIND_TARGET":
         await bindTarget(message.targetUrl);
+        return;
+      case "BIND_PAGE_UPDATE_LOG":
+        await bindCurrentPageUpdateLog(message.targetUrl);
         return;
       case "USE_CANDIDATE":
         await useCandidate(message.archiveKey);
@@ -161,13 +172,13 @@ async function syncFromCurrentSelection(): Promise<void> {
     session.sourceNodeId = undefined;
     session.ownerFrameId = undefined;
     session.binding = undefined;
-    session.pageUpdateLogBinding = undefined;
+    session.pageUpdateLogBinding =
+      await getPageUpdateLogBinding(figma.currentPage);
     session.candidates = [];
     await postSnapshot();
     return;
   }
 
-  const selectionChanged = session.sourceNodeId !== node.id;
   session.sourceNodeId = node.id;
   session.ownerFrameId = ownerFrame.id;
   session.binding = getExactBinding(ownerFrame);
@@ -176,11 +187,6 @@ async function syncFromCurrentSelection(): Promise<void> {
   session.pageUpdateLogBinding = ownerPage
     ? await getPageUpdateLogBinding(ownerPage)
     : undefined;
-
-  if (selectionChanged) {
-    const fileIdentity = await getFileIdentity();
-    session.form = await loadDraft(fileIdentity, node.id);
-  }
 
   await postSnapshot();
 }
@@ -192,7 +198,7 @@ async function handleSelectionChange(): Promise<void> {
     const selected = figma.currentPage.selection[0];
     if (selected?.id !== session.temp.nodeId) {
       session.notice =
-        "归档内容仍在画布中。复制前可点击“重新选中生成内容”定位。";
+        "待复制内容仍保留在画布中，请确认复制的是 changelog 生成内容。";
     } else {
       session.notice = undefined;
     }
@@ -200,6 +206,17 @@ async function handleSelectionChange(): Promise<void> {
     return;
   }
 
+  await syncFromCurrentSelection();
+}
+
+async function handleCurrentPageChange(): Promise<void> {
+  if (session.generating || session.openingTarget) return;
+  if (session.temp) {
+    session.notice =
+      "待复制的归档内容仍保留在原 Page，请返回后继续处理。";
+    await postSnapshot();
+    return;
+  }
   await syncFromCurrentSelection();
 }
 
@@ -218,6 +235,24 @@ async function bindTarget(targetUrl: string): Promise<void> {
   session.candidates = getSameNameCandidates(frame);
   session.error = undefined;
   session.notice = "Change Log 目标已关联";
+  await postSnapshot();
+}
+
+async function bindCurrentPageUpdateLog(
+  targetUrl: string,
+): Promise<void> {
+  const parsedTarget = parseFigmaTargetUrlDetailed(targetUrl);
+  if (!parsedTarget.ok) {
+    throw new Error(parsedTarget.error);
+  }
+  const page = figma.currentPage;
+  session.pageUpdateLogBinding = await bindPageUpdateLog(
+    page,
+    parsedTarget.target,
+    session.pageUpdateLogBinding,
+  );
+  session.error = undefined;
+  session.notice = "已绑定当前页面的更新日志容器";
   await postSnapshot();
 }
 
@@ -393,6 +428,7 @@ async function openTargetAndCleanUp(): Promise<void> {
       page: ownerPage,
       binding: session.pageUpdateLogBinding,
       operationId: `${temp.archiveKey}:${temp.createdAt}`,
+      frameId: temp.sourceNodeId,
       frameName: temp.sourceFrameName,
       archiveDate: temp.archiveDate,
       createdAt: temp.createdAt,
@@ -418,13 +454,7 @@ async function openTargetAndCleanUp(): Promise<void> {
     throw error;
   }
 
-  const sourceId = session.sourceNodeId;
   await removeCurrentTemp();
-  if (sourceId) {
-    const fileIdentity = await getFileIdentity();
-    await clearDraft(fileIdentity, sourceId);
-  }
-  session.form = emptyForm();
   session.openingTarget = false;
   session.notice =
     "页面更新日志已置顶，Change Log 跳转已发起。请在目标位置粘贴并置顶，Latest 状态由你手动维护。";
@@ -439,7 +469,7 @@ function openBoundTarget(): void {
 }
 
 async function revealBoundPageUpdateLog(): Promise<void> {
-  const page = await requireOwnerPage();
+  const page = figma.currentPage;
   session.pageUpdateLogBinding =
     session.pageUpdateLogBinding ??
     (await getPageUpdateLogBinding(page));
@@ -470,7 +500,6 @@ async function restoreSourceContext(
   if (!owner || owner.type !== "FRAME") {
     session.binding = undefined;
     session.candidates = [];
-    session.form = emptyForm();
     return;
   }
 
@@ -480,14 +509,20 @@ async function restoreSourceContext(
   session.pageUpdateLogBinding = ownerPage
     ? await getPageUpdateLogBinding(ownerPage)
     : undefined;
-  const fileIdentity = await getFileIdentity();
-  session.form = await loadDraft(fileIdentity, contentNodeId);
 }
 
 async function persistCurrentDraft(): Promise<void> {
-  if (!session.sourceNodeId) return;
   const fileIdentity = await getFileIdentity();
-  await saveDraft(fileIdentity, session.sourceNodeId, session.form);
+  await saveSharedDraft(fileIdentity, session.form);
+}
+
+async function clearForm(): Promise<void> {
+  const fileIdentity = await getFileIdentity();
+  session.form = emptyForm();
+  await clearSharedDraft(fileIdentity);
+  session.error = undefined;
+  session.notice = "表单内容已清除";
+  await postSnapshot();
 }
 
 function requireCurrentSelection(): {
@@ -572,6 +607,8 @@ async function removeCurrentTemp(): Promise<void> {
 async function postSnapshot(): Promise<void> {
   const selection = await selectionForSnapshot();
   const snapshot: AppSnapshot = {
+    currentPageId: figma.currentPage.id,
+    currentPageName: figma.currentPage.name,
     selection,
     form: session.form,
     binding: session.binding,

@@ -20,7 +20,7 @@
 ## 当前能力
 
 - 接受原型 Frame 内的单个局部图层，包括嵌套 Frame、Group、组件实例、文字和图形。
-- 收集 Version、更新内容和可选关联文档，日期自动生成。
+- 收集更新内容和可选资源链接，生成时间自动写入 Change Log 的 `Number`。
 - 通过 component key 导入已发布的 `Section` 组件。
 - 动态解析 `Show reference`、`Latest` 和 `Protpype Container` 属性。
 - 将当前选择的局部内容克隆到 Slot，并解除嵌套实例、样式和变量引用。
@@ -127,7 +127,7 @@ python3 -m http.server 4173 --bind 127.0.0.1
 正式使用前至少检查以下场景：
 
 - 首次绑定、精确关联复用、唯一同名候选和多个同名候选。
-- Version 为 `2.0`、多行更新内容、有链接和无链接。
+- 多行更新内容、有资源链接和无资源链接。
 - `Latest=true`、日期格式为 `YYYY/MM/DD`、顶层名称为 `changelog`。
 - Slot 内只包含当前选择的局部内容副本，源图层和所属原型 Frame 均未发生变化。
 - 原型副本中的嵌套组件、样式和变量更新后，历史内容视觉不随之变化。
