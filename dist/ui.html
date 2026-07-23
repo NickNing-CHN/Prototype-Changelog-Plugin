@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prototype Changelog</title>
+    <style>:root {
+  color-scheme: light dark;
+  --bg: var(--figma-color-bg, #ffffff);
+  --bg-secondary: var(--figma-color-bg-secondary, #f5f5f5);
+  --bg-tertiary: var(--figma-color-bg-tertiary, #eeeeee);
+  --text: var(--figma-color-text, #1e1e1e);
+  --text-secondary: var(--figma-color-text-secondary, #6b6b6b);
+  --text-tertiary: var(--figma-color-text-tertiary, #8a8a8a);
+  --border: var(--figma-color-border, #d6d6d6);
+  --border-strong: var(--figma-color-border-strong, #a8a8a8);
+  --brand: var(--figma-color-bg-brand, #0d99ff);
+  --brand-hover: var(--figma-color-bg-brand-hover, #0b87e3);
+  --on-brand: var(--figma-color-text-onbrand, #ffffff);
+  --danger: var(--figma-color-text-danger, #d92d20);
+  --danger-bg: var(--figma-color-bg-danger-tertiary, #fff1f0);
+  --warning-bg: var(--figma-color-bg-warning-tertiary, #fff8e6);
+  --warning-text: var(--figma-color-text-warning, #7a4f01);
+  --success-bg: var(--figma-color-bg-success-tertiary, #edf8f1);
+  --success-text: var(--figma-color-text-success, #19723b);
+  --focus: var(--figma-color-border-selected, #0d99ff);
+  font-family:
+    Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.shell {
+  min-height: 660px;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 14px 10px;
+}
+
+.title-row,
+.row,
+.selection-row,
+.candidate-head,
+.binding-actions {
+  display: flex;
+  align-items: center;
+}
+
+.title-row,
+.selection-row,
+.candidate-head {
+  justify-content: space-between;
+  gap: 10px;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.stage {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-top: 9px;
+}
+
+.step {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--bg-tertiary);
+}
+
+.step.active {
+  background: var(--brand);
+}
+
+.content {
+  flex: 1;
+  padding: 12px 14px 92px;
+}
+
+.section {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.section:first-child {
+  padding-top: 0;
+}
+
+.section:last-child {
+  border-bottom: 0;
+}
+
+.selection-card,
+.binding-card,
+.candidate,
+.ready-card,
+.empty-card {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-secondary);
+}
+
+.selection-card {
+  padding: 10px;
+}
+
+.selection-card.invalid {
+  border-color: var(--border-strong);
+}
+
+.selection-name {
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta,
+.hint,
+.candidate-meta,
+.binding-url {
+  color: var(--text-secondary);
+}
+
+.meta {
+  margin-top: 2px;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+
+.status-dot.valid {
+  background: var(--success-text);
+}
+
+.section-head {
+  margin-bottom: 9px;
+}
+
+.section-head .hint {
+  margin-top: 2px;
+}
+
+.field {
+  display: block;
+  margin-bottom: 11px;
+}
+
+.field:last-child {
+  margin-bottom: 0;
+}
+
+.label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 5px;
+}
+
+.label {
+  font-weight: 500;
+}
+
+.optional {
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+
+input,
+textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--text);
+  padding: 7px 8px;
+  outline: none;
+}
+
+textarea {
+  min-height: 82px;
+  resize: vertical;
+}
+
+input:hover,
+textarea:hover {
+  border-color: var(--border-strong);
+}
+
+input:focus,
+textarea:focus,
+button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+input[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.field-error {
+  color: var(--danger);
+  margin-top: 4px;
+  font-size: 11px;
+}
+
+.date-value {
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+}
+
+.binding-card,
+.candidate {
+  padding: 9px 10px;
+}
+
+.binding-name,
+.candidate-name {
+  font-weight: 600;
+}
+
+.binding-url {
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.binding-actions {
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.candidates {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.candidate-meta {
+  margin-top: 2px;
+  font-size: 11px;
+}
+
+.candidate button {
+  flex: 0 0 auto;
+}
+
+.divider-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-tertiary);
+  margin: 10px 0;
+  font-size: 11px;
+}
+
+.divider-label::before,
+.divider-label::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--border);
+}
+
+.button {
+  min-height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--text);
+  padding: 6px 10px;
+  font-weight: 500;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--bg-secondary);
+}
+
+.button.primary {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.button.primary:hover:not(:disabled) {
+  background: var(--brand-hover);
+}
+
+.button.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.button.small {
+  min-height: 26px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.alert {
+  border-radius: 5px;
+  padding: 8px 9px;
+  margin-bottom: 9px;
+}
+
+.alert.error {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.alert.notice {
+  color: var(--success-text);
+  background: var(--success-bg);
+}
+
+.ready-card {
+  padding: 13px;
+}
+
+.ready-card h2 {
+  font-size: 13px;
+}
+
+.ready-copy {
+  margin-top: 11px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg);
+}
+
+.ready-copy ol,
+.reminder ul {
+  margin: 6px 0 0;
+  padding-left: 19px;
+}
+
+.ready-copy li,
+.reminder li {
+  margin: 3px 0;
+}
+
+.shortcut {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--bg-secondary);
+  padding: 0 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+}
+
+.reminder {
+  margin-top: 11px;
+  color: var(--warning-text);
+  background: var(--warning-bg);
+  border-radius: 5px;
+  padding: 9px 10px;
+}
+
+.ready-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-top: 11px;
+}
+
+.empty-card {
+  padding: 18px 14px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.footer {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  display: grid;
+  gap: 7px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.footer .button {
+  width: 100%;
+  min-height: 34px;
+}
+
+.loading-text::after {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  text-align: left;
+  animation: loading 1.2s steps(4, end) infinite;
+}
+
+@keyframes loading {
+  0% {
+    content: "";
+  }
+  25% {
+    content: ".";
+  }
+  50% {
+    content: "..";
+  }
+  75%,
+  100% {
+    content: "...";
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-text::after {
+    animation: none;
+    content: "...";
+  }
+}
+</style>
+  </head>
+  <body>
+    <main id="app" aria-live="polite"></main>
+    <script>"use strict";(()=>{var _=/^\d+(?:\.\d+)*$/,O=new Set(["figma.com","www.figma.com"]),q=new Set(["design","file","proto"]);function h(e){let t={},r=e.number.trim(),a=e.bodyText.trim(),s=e.linkTitle.trim(),l=e.linkUrl.trim();return r?_.test(r)||(t.number="\u4EC5\u652F\u6301\u6570\u5B57\u548C\u82F1\u6587\u53E5\u70B9\uFF0C\u4F8B\u5982 2.0.1"):t.number="\u8BF7\u8F93\u5165\u7248\u672C\u53F7",a||(t.bodyText="\u8BF7\u8F93\u5165\u672C\u6B21\u66F4\u65B0\u5185\u5BB9"),s&&!l?t.linkUrl="\u586B\u5199\u94FE\u63A5\u6807\u9898\u540E\uFF0C\u4E5F\u9700\u8981\u586B\u5199\u5730\u5740":!s&&l&&(t.linkTitle="\u586B\u5199\u94FE\u63A5\u5730\u5740\u540E\uFF0C\u4E5F\u9700\u8981\u586B\u5199\u6807\u9898"),l&&!z(l)&&(t.linkUrl="\u8BF7\u8F93\u5165\u4EE5 http:// \u6216 https:// \u5F00\u5934\u7684\u6709\u6548\u5730\u5740"),t}function P(e){return e.replace(/[。．]/g,".").replace(/[^\d.]/g,"")}function A(e){return Object.keys(e).length>0}function F(e){let t=y(e);return t.ok?t.target:void 0}function y(e){let t=G(e);if(!t)return{ok:!1,error:"\u8BF7\u7C98\u8D34 Figma Change Log \u76EE\u6807\u94FE\u63A5"};let r=t.match(/^([a-z][a-z\d+.-]*):\/\/([^/?#]+)(\/[^?#]*)?(?:\?([^#]*))?(?:#.*)?$/i);if(!r)return{ok:!1,error:"\u65E0\u6CD5\u8BC6\u522B\u94FE\u63A5\u683C\u5F0F\uFF0C\u8BF7\u91CD\u65B0\u590D\u5236 Figma \u94FE\u63A5"};let a=r[1]?.toLowerCase(),s=r[2]?.toLowerCase(),l=r[3]??"/",T=r[4]??"";if(!a||!["http","https"].includes(a)||!s||!O.has(s))return{ok:!1,error:"\u76EE\u6807\u5FC5\u987B\u662F figma.com \u7684\u6587\u4EF6\u94FE\u63A5"};let b=l.split("/").filter(Boolean),E=b[0]?.toLowerCase();if(!E||!q.has(E))return{ok:!1,error:"\u8BF7\u9009\u62E9 Figma Design \u6587\u4EF6\u94FE\u63A5\uFF0C\u4E0D\u652F\u6301 FigJam\u3001Slides \u6216\u793E\u533A\u9875\u9762"};if(!b[1])return{ok:!1,error:"\u94FE\u63A5\u4E2D\u7F3A\u5C11 Figma file key\uFF0C\u8BF7\u91CD\u65B0\u590D\u5236\u6587\u4EF6\u94FE\u63A5"};let C=b[1],R=k(b.length>=3?b.at(-1)??"Figma Design":"Figma Design"),w=(M(T,"node-id")??M(T,"node_id"))?.trim(),L=w?V(w):void 0,N=L?K(L):"file",H=E==="proto"?l.replace(/^\/proto(?=\/)/i,"/design"):l;return{ok:!0,target:{url:`https://${s}${H}${T?`?${T}`:""}`,fileKey:C,nodeId:L,fileName:R,kind:N}}}function V(e){return e.replaceAll("-",":")}function z(e){let t=e.trim();return/^https?:\/\/[^/?#\s]+(?:[/?#]\S*)?$/i.test(t)}function G(e){let t=e.trim();return t?(/^(?:www\.)?figma\.com\//i.test(t)&&(t=`https://${t}`),t):""}function k(e){try{return decodeURIComponent(e)}catch{return e}}function M(e,t){for(let r of e.split("&")){if(!r)continue;let a=r.indexOf("="),s=a===-1?r:r.slice(0,a),l=a===-1?"":r.slice(a+1);if(k(s)===t)return k(l.replaceAll("+"," "))}}function K(e){return e.startsWith("0:")?"page":"node"}var B=ve(),n,o={number:"",bodyText:"",linkTitle:"",linkUrl:""},d="",g=!1,c="",p=!1,v=new Set,x;window.onmessage=e=>{let t=e.data.pluginMessage;if(t){if(t.type==="SNAPSHOT"){let r=n?.selection.nodeId!==t.snapshot.selection.nodeId;n=t.snapshot,o=t.snapshot.form,r&&(d="",g=!1,c="",p=!1,v=new Set),f();return}if(t.type==="FOCUS_FIELD"){v.add(t.field),f(),requestAnimationFrame(()=>{document.querySelector(`[name="${t.field}"]`)?.focus()});return}t.type==="COPY_TEXT"&&pe(t.text)}};u({type:"UI_READY"});function f(){if(!n){B.innerHTML='<div class="shell"><div class="content"><div class="empty-card">\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u9009\u62E9...</div></div></div>';return}let e=n.stage==="ready-to-copy"?2:1;B.innerHTML=`
+    <div class="shell">
+      <header class="topbar">
+        <div class="title-row">
+          <h1>Prototype Changelog</h1>
+          <span class="stage">\u6B65\u9AA4 ${e} / 3</span>
+        </div>
+        <div class="steps" aria-hidden="true">
+          <span class="step active"></span>
+          <span class="step ${e>=2?"active":""}"></span>
+          <span class="step"></span>
+        </div>
+      </header>
+      <div class="content">
+        ${ie()}
+        ${n.stage==="ready-to-copy"?re():Y()}
+      </div>
+      ${n.stage==="ready-to-copy"?"":ae()}
+    </div>
+  `,oe()}function Y(){return`
+    <section class="section">
+      ${j()}
+    </section>
+    <section class="section">
+      ${J()}
+    </section>
+    <section class="section">
+      ${Q()}
+    </section>
+    <section class="section">
+      ${X()}
+    </section>
+  `}function j(){if(!n)return"";let e=n.selection,t=e.status==="valid";return`
+    <div class="section-head">
+      <h2>\u5F53\u524D\u9009\u62E9</h2>
+    </div>
+    <div class="selection-card ${t?"":"invalid"}">
+      <div class="selection-row">
+        <div class="selection-name">${i(e.name??"\u672A\u9009\u62E9\u539F\u578B")}</div>
+        <span class="status-dot ${t?"valid":""}" aria-hidden="true"></span>
+      </div>
+      <div class="meta">
+        ${t?`
+              \u56FE\u5C42\u7C7B\u578B\uFF1A${i(e.nodeType??"\u56FE\u5C42")}
+            `:i(e.message)}
+      </div>
+    </div>
+  `}function J(){let e=h(o);return`
+    ${$({name:"number",label:"Version",value:o.number,placeholder:"\u4F8B\u5982 2.0.1",error:e.number,inputMode:"decimal",pattern:"[0-9.]*"})}
+    ${$({name:"bodyText",label:"\u66F4\u65B0\u5185\u5BB9",value:o.bodyText,placeholder:"\u8BF4\u660E\u672C\u6B21\u539F\u578B\u7684\u4E3B\u8981\u53D8\u5316",error:e.bodyText,textarea:!0})}
+    ${$({name:"linkTitle",label:"\u5173\u8054\u6587\u6863\uFF08\u4F8B\u5982 PRD\uFF09",value:o.linkTitle,placeholder:"\u4F8B\u5982 \u9700\u6C42\u6587\u6863",optional:!0,error:e.linkTitle})}
+    ${$({name:"linkUrl",label:"Link URL",value:o.linkUrl,placeholder:"https://",optional:!0,error:e.linkUrl})}
+  `}function Q(){return n?`
+    <div class="section-head">
+      <h2>Change Log \u76EE\u6807\u7C98\u8D34\u5BB9\u5668</h2>
+      <p class="hint">\u63A8\u8350\u7C98\u8D34\u76EE\u6807\u5BB9\u5668\u7684 selection link</p>
+    </div>
+    ${!!n.binding&&!g&&n.binding?W(n.binding):te()}
+  `:""}function W(e){return`
+    <div class="binding-card">
+      <div class="binding-name">${i(e.targetFileName)}</div>
+      <div class="binding-actions">
+        <button class="button small" type="button" data-action="open-bound">\u8DF3\u8F6C\u67E5\u770B</button>
+        <button class="button small ghost" type="button" data-action="replace-binding">\u66F4\u6362\u5173\u8054\u5730\u5740</button>
+      </div>
+    </div>
+  `}function X(){return n?`
+    <div class="section-head">
+      <h2>\u5F53\u524D Page \u7684 Page Update Log</h2>
+      <p class="hint">\u9996\u6B21\u4F7F\u7528\u65F6\u7C98\u8D34\u8BE5\u7EC4\u4EF6\u5B9E\u4F8B\u7684 selection link</p>
+    </div>
+    ${!!n.pageUpdateLogBinding&&!p&&n.pageUpdateLogBinding?Z(n.pageUpdateLogBinding):ee()}
+  `:""}function Z(e){return`
+    <div class="binding-card">
+      <div class="binding-name">${i(e.nodeName)}</div>
+      <div class="binding-url">\u5DF2\u5173\u8054\u5230 Page\u300C${i(e.pageName)}\u300D</div>
+      <div class="binding-actions">
+        <button class="button small" type="button" data-action="reveal-page-update-log">\u5B9A\u4F4D\u67E5\u770B</button>
+        <button class="button small ghost" type="button" data-action="replace-page-update-log">\u66F4\u6362\u5173\u8054\u5730\u5740</button>
+      </div>
+    </div>
+  `}function ee(){let e=U(c),t=c.length>0&&!e.ok;return`
+    <label class="field">
+      <span class="label-row"><span class="label">Page Update Log \u94FE\u63A5</span></span>
+      <input
+        name="pageUpdateLogUrl"
+        type="url"
+        value="${m(c)}"
+        placeholder="\u7C98\u8D34\u5F53\u524D Page \u5185\u7EC4\u4EF6\u5B9E\u4F8B\u7684 Figma URL"
+        aria-invalid="${t}"
+      />
+      <div
+        class="field-error"
+        data-page-update-log-error
+        ${t?"":"hidden"}
+      >${t?i(e.ok?"":e.error):""}</div>
+    </label>
+    ${p?'<button class="button small ghost" type="button" data-action="cancel-page-update-log-replace">\u53D6\u6D88\u66F4\u6362</button>':""}
+  `}function te(){if(!n)return"";let e=n.candidates,t=y(d),r=d.length>0&&!t.ok;return`
+    ${e.length?`
+          <div class="candidates">
+            ${e.map(ne).join("")}
+          </div>
+          <div class="divider-label">\u6216\u4F7F\u7528\u65B0\u94FE\u63A5</div>
+        `:""}
+    <label class="field">
+      <span class="label-row"><span class="label">\u76EE\u6807\u94FE\u63A5</span></span>
+      <input
+        name="targetUrl"
+        type="url"
+        value="${m(d)}"
+        placeholder="\u7C98\u8D34 Figma URL"
+        aria-invalid="${r}"
+      />
+      ${`<div class="field-error" data-target-error ${r?"":"hidden"}>${r?i(t.ok?"":t.error):""}</div>`}
+    </label>
+    ${g?'<button class="button small ghost" type="button" data-action="cancel-replace">\u53D6\u6D88\u66F4\u6362</button>':""}
+  `}function ne(e){return`
+    <div class="candidate">
+      <div class="candidate-head">
+        <div>
+          <div class="candidate-name">${i(e.targetFileName)}</div>
+          <div class="candidate-meta">
+            ${i(ue(e.targetNodeId))} \xB7 ${ge(e.updatedAt)}
+          </div>
+        </div>
+        <button
+          class="button small"
+          type="button"
+          data-action="use-candidate"
+          data-archive-key="${m(e.archiveKey)}"
+        >\u4F7F\u7528</button>
+      </div>
+    </div>
+  `}function re(){return`
+    <section class="ready-card">
+      <h2>\u5F52\u6863\u5185\u5BB9\u5DF2\u51C6\u5907\u597D</h2>
+      <p class="hint">\u63D2\u4EF6\u5DF2\u5728\u753B\u5E03\u4E2D\u9009\u4E2D\u540D\u4E3A changelog \u7684\u5185\u5BB9\u3002</p>
+      <div class="ready-copy">
+        <strong>\u5148\u624B\u52A8\u590D\u5236</strong>
+        <ol>
+          <li>\u786E\u8BA4\u753B\u5E03\u4E2D\u7684\u751F\u6210\u5185\u5BB9\u5904\u4E8E\u9009\u4E2D\u72B6\u6001</li>
+          <li>\u6309 <span class="shortcut">\u2318 C</span> \u6216 <span class="shortcut">Ctrl C</span></li>
+          <li>\u56DE\u5230\u63D2\u4EF6\uFF0C\u70B9\u51FB\u5E95\u90E8\u6309\u94AE\u751F\u6210\u9875\u9762\u65E5\u5FD7\u5E76\u6253\u5F00\u76EE\u6807</li>
+        </ol>
+      </div>
+      <div class="reminder">
+        <strong>\u5230\u8FBE Change Log \u540E</strong>
+        <ul>
+          <li>PageUpdateLogDetail \u4F1A\u81EA\u52A8\u63D2\u5165\u5F53\u524D Page \u65E5\u5FD7\u7684\u6700\u4E0A\u65B9</li>
+          <li>\u5728\u76EE\u6807\u5BB9\u5668\u4E2D\u7C98\u8D34\u8BB0\u5F55</li>
+          <li>\u628A\u65B0\u8BB0\u5F55\u79FB\u52A8\u5230\u5386\u53F2\u5217\u8868\u6700\u4E0A\u65B9</li>
+          <li>Latest \u72B6\u6001\u7531\u4F60\u6309\u9700\u624B\u52A8\u7EF4\u62A4</li>
+        </ul>
+      </div>
+      <div class="ready-actions">
+        <button class="button" type="button" data-action="reselect-temp">\u91CD\u65B0\u9009\u4E2D\u751F\u6210\u5185\u5BB9</button>
+        <button class="button" type="button" data-action="regenerate">\u91CD\u65B0\u751F\u6210</button>
+        <button class="button ghost" type="button" data-action="delete-temp">\u5220\u9664\u4E34\u65F6\u5185\u5BB9</button>
+      </div>
+    </section>
+    <div class="footer">
+      <button
+        class="button primary"
+        type="button"
+        data-action="open-target"
+        ${n?.openingTarget?"disabled":""}
+      >
+        ${n?.openingTarget?"\u6B63\u5728\u751F\u6210\u9875\u9762\u65E5\u5FD7\u5E76\u8DF3\u8F6C":"\u5DF2\u590D\u5236\uFF0C\u751F\u6210\u65E5\u5FD7\u5E76\u6253\u5F00 Change Log"}
+      </button>
+    </div>
+  `}function ae(){if(!n)return"";let e=h(o),t=n.selection.status==="valid",r=!!n.binding&&!g||!!F(d),a=!!n.pageUpdateLogBinding&&!p||U(c).ok,s=n.stage==="generating"||!t||A(e)||!r||!a,l=n.stage==="generating"?'<span class="loading-text">\u6B63\u5728\u751F\u6210</span>':n.binding&&!g&&n.pageUpdateLogBinding&&!p?"\u751F\u6210\u5F52\u6863\u5185\u5BB9":"\u5173\u8054\u5E76\u751F\u6210";return`
+    <div class="footer">
+      <button
+        class="button primary"
+        type="button"
+        data-action="generate"
+        ${s?"disabled":""}
+      >${l}</button>
+    </div>
+  `}function ie(){return n?`
+    ${n.error?`<div class="alert error" role="alert">${i(n.error)}</div>`:""}
+    ${n.notice?`<div class="alert notice">${i(n.notice)}</div>`:""}
+  `:""}function $(e){let t=v.has(e.name)&&e.error,r=e.textarea?`<textarea name="${e.name}" placeholder="${m(e.placeholder)}" aria-invalid="${!!t}">${i(e.value)}</textarea>`:`<input
+        name="${e.name}"
+        type="text"
+        value="${m(e.value)}"
+        placeholder="${m(e.placeholder)}"
+        aria-invalid="${!!t}"
+        ${e.inputMode?`inputmode="${m(e.inputMode)}"`:""}
+        ${e.pattern?`pattern="${m(e.pattern)}"`:""}
+      />`;return`
+    <label class="field">
+      <span class="label-row">
+        <span class="label">${i(e.label)}</span>
+        ${e.optional?'<span class="optional">\u53EF\u9009</span>':""}
+      </span>
+      ${r}
+      <div
+        class="field-error"
+        data-field-error="${e.name}"
+        ${t?"":"hidden"}
+      >${t?i(e.error??""):""}</div>
+    </label>
+  `}function oe(){document.querySelectorAll("input[name], textarea[name]").forEach(e=>{e.addEventListener("input",se),e.addEventListener("blur",le)}),document.querySelectorAll("[data-action]").forEach(e=>{e.addEventListener("click",()=>de(e))})}function se(e){let t=e.currentTarget;if(t.name==="targetUrl"){d=t.value,me(),S();return}if(t.name==="pageUpdateLogUrl"){c=t.value,fe(),S();return}if(I(t.name)){let r=t.name==="number"?P(t.value):t.value;r!==t.value&&(t.value=r),o={...o,[t.name]:r},ce(),D(),S()}}function le(e){let t=e.currentTarget;I(t.name)&&(v.add(t.name),D())}function de(e){switch(e.dataset.action){case"generate":v=new Set(["number","bodyText","linkTitle","linkUrl"]),u({type:"GENERATE",form:o,targetUrl:g||!n?.binding?d:void 0,pageUpdateLogUrl:p||!n?.pageUpdateLogBinding?c:void 0});return;case"use-candidate":e.dataset.archiveKey&&u({type:"USE_CANDIDATE",archiveKey:e.dataset.archiveKey});return;case"replace-binding":g=!0,d=n?.binding?.targetUrl??"",f();return;case"cancel-replace":g=!1,d="",f();return;case"open-bound":u({type:"OPEN_BOUND_TARGET"});return;case"reveal-page-update-log":u({type:"REVEAL_PAGE_UPDATE_LOG"});return;case"replace-page-update-log":p=!0,c=n?.pageUpdateLogBinding?.targetUrl??"",f();return;case"cancel-page-update-log-replace":p=!1,c="",f();return;case"reselect-temp":u({type:"RESELECT_TEMP"});return;case"regenerate":window.confirm("\u91CD\u65B0\u751F\u6210\u4F1A\u5220\u9664\u5F53\u524D\u4E34\u65F6\u5185\u5BB9\uFF0C\u5E76\u4F7F\u7528\u73B0\u6709\u8868\u5355\u521B\u5EFA\u4E00\u4EFD\u65B0\u5185\u5BB9\u3002\u662F\u5426\u7EE7\u7EED\uFF1F")&&u({type:"REGENERATE",form:o});return;case"delete-temp":window.confirm("\u53EA\u5220\u9664\u539F\u578B\u6587\u4EF6\u4E2D\u7684\u4E34\u65F6\u751F\u6210\u5185\u5BB9\u3002\u662F\u5426\u7EE7\u7EED\uFF1F")&&u({type:"DELETE_TEMP"});return;case"open-target":u({type:"OPEN_TARGET"});return}}function ce(){x!==void 0&&window.clearTimeout(x),x=window.setTimeout(()=>{u({type:"SAVE_FORM",form:o})},300)}function u(e){parent.postMessage({pluginMessage:e},"*")}function ue(e){return e?`\u5B9A\u4F4D\u8282\u70B9 ${e}`:"\u6587\u4EF6\u9996\u9875"}function ge(e){let t=new Date(e);return Number.isNaN(t.getTime())?"\u66F4\u65B0\u65F6\u95F4\u672A\u77E5":`${t.getFullYear()}/${String(t.getMonth()+1).padStart(2,"0")}/${String(t.getDate()).padStart(2,"0")}`}async function pe(e){try{await navigator.clipboard.writeText(e)}catch{let t=document.createElement("textarea");t.value=e,t.style.position="fixed",t.style.opacity="0",document.body.appendChild(t),t.select(),document.execCommand("copy"),t.remove()}}function I(e){return["number","bodyText","linkTitle","linkUrl"].includes(e)}function i(e){return e.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;")}function m(e){return i(e)}function S(){let e=document.querySelector('[data-action="generate"]');if(!e||!n)return;let t=!!n.binding&&!g||!!F(d),r=!!n.pageUpdateLogBinding&&!p||U(c).ok;e.disabled=n.stage==="generating"||n.selection.status!=="valid"||A(h(o))||!t||!r}function D(){let e=h(o);["number","bodyText","linkTitle","linkUrl"].forEach(r=>{let a=document.querySelector(`[data-field-error="${r}"]`);if(!a)return;let s=v.has(r)?e[r]:void 0;a.textContent=s??"",a.hidden=!s})}function me(){let e=document.querySelector("[data-target-error]"),t=document.querySelector('[name="targetUrl"]');if(!e||!t)return;let r=y(d),a=d.length>0&&!r.ok?r.error:"";t.setAttribute("aria-invalid",String(!!a)),e.textContent=a,e.hidden=!a}function fe(){let e=document.querySelector("[data-page-update-log-error]"),t=document.querySelector('[name="pageUpdateLogUrl"]');if(!e||!t)return;let r=U(c),a=c.length>0&&!r.ok?r.error:"";t.setAttribute("aria-invalid",String(!!a)),e.textContent=a,e.hidden=!a}function U(e){let t=y(e);return t.ok?t.target.nodeId?{ok:!0}:{ok:!1,error:"\u8BF7\u590D\u5236 Page Update Log \u7EC4\u4EF6\u5B9E\u4F8B\u7684 selection link\uFF0C\u94FE\u63A5\u4E2D\u9700\u8981\u5305\u542B node-id"}:t}function ve(){let e=document.querySelector("#app");if(!e)throw new Error("Missing app root");return e}})();
+</script>
+  </body>
+</html>

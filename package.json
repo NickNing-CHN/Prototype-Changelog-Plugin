@@ -1,6 +1,6 @@
 {
   "name": "figma-prototype-changelog",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Internal Figma plugin for preparing editable prototype changelog records.",
   "packageManager": "pnpm@11.9.0",
@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build:release": "node scripts/build.mjs --release",
     "dev": "node scripts/build.mjs --watch",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",

@@ -2,6 +2,21 @@
 
 根据 [PRD](docs/figma-changelog-plugin-prd.md) 实现的内部 Figma 插件。插件在原型文件中生成一条可编辑的 Change Log 记录，用户使用 Figma 原生复制，再由插件打开已关联的 Change Log 目标完成手动粘贴。
 
+## 普通用户：免开发环境安装
+
+普通用户不需要安装 Node.js、pnpm 或任何依赖。
+
+1. 打开 GitHub 仓库，点击 `Code > Download ZIP`。
+2. 解压下载的文件。
+3. 在 Figma Desktop 中打开任意设计文件。
+4. 进入 `Plugins > Development > Import plugin from manifest`。
+5. 选择解压目录根部的 `manifest.json`。
+6. 之后从 `Plugins > Development` 运行 `Prototype Changelog`。
+
+仓库已经包含运行所需的 `dist/code.js` 和 `dist/ui.html`。不要单独移动 `manifest.json`，它需要通过相对路径读取 `dist` 目录。
+
+如果团队使用 Figma Organization 或 Enterprise，推荐把插件发布为私有组织插件。团队成员安装后即可使用，发布新版本时也不需要重新下载文件。
+
 ## 当前能力
 
 - 接受原型 Frame 内的单个局部图层，包括嵌套 Frame、Group、组件实例、文字和图形。
@@ -27,6 +42,8 @@
 
 ## 本地开发
 
+以下内容只面向插件维护者。普通用户请使用上面的免开发环境安装方式。
+
 环境要求：Node.js 20 或更高版本、pnpm 11。
 
 ```bash
@@ -39,6 +56,14 @@ pnpm check
 ```bash
 pnpm dev
 ```
+
+生成供 GitHub 分发的压缩版本：
+
+```bash
+pnpm build:release
+```
+
+Release 构建会压缩 JavaScript 和 UI，并关闭 source map。提交新的 GitHub 版本前，需要重新运行该命令并提交 `dist/code.js` 与 `dist/ui.html`。
 
 ## 首次导入 Figma
 

@@ -6,12 +6,14 @@ import process from "node:process";
 const projectRoot = process.cwd();
 const distDir = path.join(projectRoot, "dist");
 const watchMode = process.argv.includes("--watch");
+const releaseMode = process.argv.includes("--release");
 
 await mkdir(distDir, { recursive: true });
 
 const sharedOptions = {
   bundle: true,
-  sourcemap: true,
+  sourcemap: !releaseMode,
+  minify: releaseMode,
   target: "es2022",
   logLevel: "info",
 };
@@ -48,7 +50,11 @@ if (watchMode) {
       plugins: [inlineUiPlugin()],
     }),
   ]);
-  console.log("Built dist/code.js and dist/ui.html");
+  console.log(
+    releaseMode
+      ? "Built environment-free release files in dist/"
+      : "Built dist/code.js and dist/ui.html",
+  );
 }
 
 function inlineUiPlugin() {
