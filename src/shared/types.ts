@@ -62,6 +62,18 @@ export interface BindingCandidate extends BindingRecord {
   isExact: boolean;
 }
 
+export interface PageUpdateLogBindingRecord {
+  schemaVersion: typeof SCHEMA_VERSION;
+  pageId: string;
+  pageName: string;
+  nodeId: string;
+  nodeName: string;
+  targetUrl: string;
+  targetFileKey: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface TempRecord {
   schemaVersion: typeof SCHEMA_VERSION;
   nodeId: string;
@@ -73,15 +85,21 @@ export interface TempRecord {
   targetUrl: string;
   archiveKey: string;
   createdAt: string;
+  archiveDate?: string;
+  bodyText?: string;
+  referenceTitle?: string;
+  referenceUrl?: string;
 }
 
 export interface AppSnapshot {
   selection: SelectionSummary;
   form: ArchiveForm;
   binding?: BindingRecord;
+  pageUpdateLogBinding?: PageUpdateLogBindingRecord;
   candidates: BindingCandidate[];
   temp?: TempRecord;
   stage: WorkflowStage;
+  openingTarget: boolean;
   notice?: string;
   error?: string;
 }
@@ -91,12 +109,18 @@ export type UiToPluginMessage =
   | { type: "SAVE_FORM"; form: ArchiveForm }
   | { type: "BIND_TARGET"; targetUrl: string }
   | { type: "USE_CANDIDATE"; archiveKey: string }
-  | { type: "GENERATE"; form: ArchiveForm; targetUrl?: string }
+  | {
+      type: "GENERATE";
+      form: ArchiveForm;
+      targetUrl?: string;
+      pageUpdateLogUrl?: string;
+    }
   | { type: "RESELECT_TEMP" }
   | { type: "DELETE_TEMP" }
   | { type: "REGENERATE"; form: ArchiveForm }
   | { type: "OPEN_TARGET" }
   | { type: "OPEN_BOUND_TARGET" }
+  | { type: "REVEAL_PAGE_UPDATE_LOG" }
   | { type: "CLEAR_BINDING" };
 
 export type PluginToUiMessage =

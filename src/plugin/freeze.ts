@@ -21,8 +21,15 @@ const COMPOSITE_VARIABLE_FIELDS = new Set([
 
 const MATERIALIZE_CONCURRENCY = 16;
 
+export function materializeComponentNodes(root: SceneNode): SceneNode {
+  const normalizedRoot = materializeComponentNode(root);
+  materializeNestedComponentNodes(normalizedRoot);
+  return normalizedRoot;
+}
+
 export async function freezePrototypeClone(root: SceneNode): Promise<void> {
   detachNestedInstances(root);
+  materializeDetachedSlots(root);
   await loadFontsInTree(root, textNeedsFontLoad);
 
   const nodes: SceneNode[] = [
@@ -50,6 +57,64 @@ export async function freezePrototypeClone(root: SceneNode): Promise<void> {
     throw new Error(
       `以下图层无法完成样式或变量冻结：${failures.slice(0, 5).join("；")}`,
     );
+  }
+}
+
+function materializeNestedComponentNodes(
+  container: SceneNode,
+): void {
+  if (!hasChildren(container) || container.type === "INSTANCE") return;
+
+  for (const originalChild of [...container.children]) {
+    const child = materializeComponentNode(originalChild);
+    materializeNestedComponentNodes(child);
+  }
+}
+
+function materializeComponentNode(node: SceneNode): SceneNode {
+  if (node.type !== "COMPONENT" && node.type !== "COMPONENT_SET") {
+    return node;
+  }
+
+  const parent = node.parent;
+  if (!parent || !("children" in parent)) {
+    throw new Error(`无法实体化组件主节点“${node.name}”`);
+  }
+  const index = parent.children.indexOf(node);
+  if (index < 0) {
+    throw new Error(`无法确定组件主节点“${node.name}”的位置`);
+  }
+
+  const sourceComponent =
+    node.type === "COMPONENT" ? node : node.defaultVariant;
+  const instance = sourceComponent.createInstance();
+  const frame = instance.detachInstance();
+  frame.name = node.name;
+
+  parent.insertChild(index, frame);
+  copyPlacement(node, frame);
+  node.remove();
+  return frame;
+}
+
+function copyPlacement(
+  source: ComponentNode | ComponentSetNode,
+  target: FrameNode,
+): void {
+  try {
+    target.layoutPositioning = source.layoutPositioning;
+    target.layoutAlign = source.layoutAlign;
+    target.layoutGrow = source.layoutGrow;
+  } catch {
+    // Parent layout may not support all child layout values.
+  }
+  try {
+    target.constraints = source.constraints;
+    target.rotation = source.rotation;
+    target.x = source.x;
+    target.y = source.y;
+  } catch {
+    // Auto-layout can own position and constraints after insertion.
   }
 }
 
@@ -89,6 +154,24 @@ async function materializeNode(node: SceneNode): Promise<void> {
 function detachNestedInstances(root: SceneNode): void {
   if (hasChildren(root)) {
     detachInstancesInContainer(root);
+  }
+}
+
+function materializeDetachedSlots(root: SceneNode): void {
+  if (!hasChildren(root)) return;
+
+  const slots = root.findAllWithCriteria({ types: ["SLOT"] });
+  for (const slot of slots.reverse()) {
+    const parent = slot.parent;
+    if (!parent || !("children" in parent)) continue;
+
+    const index = parent.children.indexOf(slot);
+    if (index < 0) continue;
+
+    const frame = slot.clone();
+    frame.name = slot.name;
+    parent.insertChild(index, frame);
+    slot.remove();
   }
 }
 

@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 文档版本 | v1.3 |
+| 文档版本 | v1.4 |
 | 文档状态 | 已确认，可进入开发 |
 | 更新日期 | 2026-07-23 |
 | 阅读对象 | 后续负责设计、实现和测试该插件的 Codex |
@@ -28,7 +28,7 @@
 
 团队使用原型文件维护最新设计，使用独立的 Change Log 文件保存历史版本。当前归档依赖设计师手工创建 Change Log 结构、填写版本信息、复制原型和查找目标位置。操作分散，容易漏填字段、粘贴到错误位置或使用不一致的版式。
 
-本插件在原型文件内完成信息收集、Change Log 组件生成、历史原型冻结和目标链接匹配。用户手动复制生成结果，插件随后打开对应的 Change Log 页面或容器，由用户完成粘贴和旧版本 Latest 状态维护。
+本插件在原型文件内完成信息收集、Change Log 组件生成、历史原型冻结、目标链接匹配和 Page 级更新日志维护。用户手动复制生成结果；确认复制后，插件先在当前原型 Page 的 `Page Update Log` 中置顶生成一条 `PageUpdateLogDetail`，再打开对应的 Change Log 页面或容器，由用户完成粘贴和旧版本 Latest 状态维护。
 
 ### 1.2 需求目标
 
@@ -77,7 +77,9 @@
 6. 先按 Frame ID 精确匹配，再按 Frame 名称提供历史关联建议。
 7. 生成并选中待复制内容，引导用户使用 Figma 原生复制。
 8. 打开目标 selection link、Page link 或文件链接。
-9. 处理失效关联、同名冲突、生成失败和临时内容清理。
+9. 按 Figma Page 绑定并记忆 `Page Update Log` 组件实例。
+10. 用户确认复制时生成 `PageUpdateLogDetail` 并插入当前 Page 日志 Slot 的最上方。
+11. 处理失效关联、同名冲突、生成失败和临时内容清理。
 
 ### 2.3 适用场景
 
@@ -92,7 +94,7 @@
 - 不自动把 Figma 图层写入另一个文件。
 - 不自动调用 Figma 原生复制命令。
 - 不自动确认用户是否已将内容粘贴到 Change Log 文件。
-- 不自动将新记录移动到目标容器最上方。
+- 不自动将跨文件 Change Log 记录移动到目标容器最上方；当前文件内的 PageUpdateLogDetail 会自动置顶。
 - 不自动关闭上一条记录的 Latest 属性。
 - 不保证跨文件原型连线、Overlay 目标和页面跳转仍可运行。
 - 不建设云端账号、同步服务、审核流或 Change Log 搜索后台。
@@ -124,6 +126,8 @@
 | 临时生成内容 | 临时生成内容 | 插件在原型文件内创建、等待用户复制的 Change Log 记录。 | 用户确认复制并成功发起跳转后清理。 |
 | 视觉冻结 | 视觉冻结 | 将 Slot 内的原型副本解除动态组件、样式和变量引用，保留生成时的视觉结果。 | Change Log 外层组件实例不在冻结范围内。 |
 | Latest | Latest | Change Log 组件中的布尔属性，控制 Latest version 标识。 | 新记录默认 `true`；插件不修改历史记录，后续状态由用户手动维护。 |
+| Page Update Log | Page Update Log | 放置在每个原型 Figma Page 内的页面级更新日志组件。 | 每个 Page 单独绑定一个实例，绑定主体是 Page ID。 |
+| PageUpdateLogDetail | PageUpdateLogDetail | 每次 Change Log 归档对应的一条页面级摘要记录。 | 用户确认复制时生成，并插入 Page Update Log Slot 的第 0 位。 |
 
 ### 3.1 组件依赖与字段映射
 
@@ -172,6 +176,35 @@
 5. Change Log 外层 `Section` 保持组件实例状态，以便用户维护 Latest 等组件属性。
 6. 跨文件原型交互不属于冻结结果的验收范围。
 
+### 3.2 Page Update Log 组件依赖与字段映射
+
+#### 3.2.1 组件信息
+
+| 组件 | 节点链接 | 节点 ID | component key |
+| --- | --- | --- | --- |
+| Page Update Log | [组件链接](https://www.figma.com/design/srnmhJl3XYQr8UutopG0ib/Changelog-Component?node-id=13-321&t=KU3tcM01F9BfODTS-11) | `13:321` | `1f0ba794b3e3695f9cd998d953df5d52a7d12c4d` |
+| PageUpdateLogDetail | [组件链接](https://www.figma.com/design/srnmhJl3XYQr8UutopG0ib/Changelog-Component?node-id=13-571&t=KU3tcM01F9BfODTS-11) | `13:571` | `abd5613cc8bb31fb0254f58bbd78636b0369628f` |
+
+`Page Update Log` 中用于承载明细的节点名称为 `Slot`，类型为 `SLOT`。`PageUpdateLogDetail` 没有组件属性，字段通过实例内部的稳定图层名称写入。
+
+#### 3.2.2 Detail 字段映射
+
+| Detail 字段 | 数据来源 | 写入规则 |
+| --- | --- | --- |
+| `Frame Name` | 本次归档内容所属的最外层原型 Frame 名称 | 写入同名文本节点。 |
+| `date` | 本次 Change Log 生成时使用的本地日期 | 与 Change Log 的 `date` 完全一致，格式为 `YYYY/MM/DD`。 |
+| 参考链接容器 `Changelog Link` 内的 `link` | Change Log 表单中的 Link title 与 Link URL | 可选；有完整链接时保留标题并设置 URL，没有链接时隐藏该容器。 |
+| 文本节点 `Changelog Link` | 当前 Frame 推荐粘贴目标容器的 selection link | 保留组件默认显示标题，对完整文本范围设置目标 URL。 |
+| `Body text` | Change Log 表单中的更新内容 | 保留多行内容。 |
+
+#### 3.2.3 Page 绑定规则
+
+1. 用户首次为当前原型 Page 粘贴 `Page Update Log` 实例的 selection link。
+2. 插件必须解析 `node-id`，并校验节点位于当前 Page、类型为 `INSTANCE`、主组件 key 匹配。
+3. 绑定记录写入当前 Page 的 pluginData；同一 Page 后续选择任何原型 Frame 都自动复用。
+4. 不同 Page 的绑定互不影响。
+5. 绑定节点被删除、移动到其他 Page 或更换为其他组件时，原绑定失效并要求重新绑定。
+
 ## 4. 流程图
 
 ### 4.1 核心流程图
@@ -182,7 +215,7 @@ flowchart TD
   A1 --> B[填写版本信息]
   B --> C{表单是否有效}
   C -- 否 --> B
-  C -- 是 --> D{是否有目标关联}
+  C -- 是 --> D{是否有 Change Log 与当前 Page 日志关联}
   D -- 否 --> E[新增或选择目标链接]
   D -- 有唯一关联 --> F[确认目标]
   D -- 有多个候选 --> G[选择目标]
@@ -191,7 +224,8 @@ flowchart TD
   F --> H[生成并选中归档内容]
   H --> I[用户手动复制]
   I --> J[用户确认已复制]
-  J --> K[打开目标链接]
+  J --> J1[在当前 Page 日志顶部生成 Detail]
+  J1 --> K[打开目标链接]
   K --> L[用户粘贴并维护 Latest]
 ```
 
@@ -199,12 +233,13 @@ flowchart TD
 
 1. 用户选择原型 Frame 内的任意单个局部图层并打开插件。
 2. 用户填写 Number、Body text 和可选 Link。
-3. 插件确认或建立目标关联。
+3. 插件确认或建立 Change Log 目标关联，以及当前 Page 的 Page Update Log 关联。
 4. 插件生成 Change Log 记录，冻结当前局部内容副本并选中结果。
 5. 用户在画布中按 `Command/Ctrl + C`。
-6. 用户点击“已复制，打开 Change Log”。
-7. 插件打开目标链接。
-8. 用户粘贴新记录并将其放在最上方；Latest 状态由用户按需手动维护。
+6. 用户点击“已复制，生成日志并打开 Change Log”。
+7. 插件在当前 Page 的 Page Update Log Slot 顶部生成一条 Detail。
+8. 插件打开目标链接。
+9. 用户粘贴新记录并将其放在最上方；Latest 状态由用户按需手动维护。
 
 ### 4.2 业务流程图
 
@@ -243,7 +278,8 @@ stateDiagram-v2
   可生成 --> 生成失败: 组件或节点处理失败
   生成失败 --> 可生成: 用户修正并重试
   待复制 --> 可生成: 用户重新生成
-  待复制 --> 跳转已发起: 用户确认已复制
+  待复制 --> 页面日志已更新: 用户确认已复制
+  页面日志已更新 --> 跳转已发起: openExternal 成功
   跳转已发起 --> [*]
 ```
 
@@ -354,9 +390,10 @@ stateDiagram-v2
 1. 当前选择仍是打开表单时的局部图层，且归属原型 Frame 没有变化。
 2. 表单字段有效。
 3. 目标关联有效。
-4. Change Log 组件可以通过 component key 导入。
-5. 组件包含所需属性、文本节点和 Slot。
-6. 原型所需字体可以加载。
+4. 当前 Page 已绑定有效的 Page Update Log selection link。
+5. Change Log 组件可以通过 component key 导入。
+6. 组件包含所需属性、文本节点和 Slot。
+7. 原型所需字体可以加载。
 
 任一检查失败时，插件不创建临时内容。
 
@@ -374,7 +411,7 @@ stateDiagram-v2
    - 不写入占位链接。
 6. 设置 `Latest=true`。
 7. 克隆用户当前选择的局部 SceneNode。
-8. 冻结克隆副本，并将其插入 `Protpype Container` Slot。
+8. 冻结克隆副本；解除嵌套实例后如仍残留 `SLOT` 节点，先将其克隆为普通可编辑 Frame，再将整个副本插入 `Protpype Container` Slot。
 9. 将生成实例放在归属原型 Frame 的直接父级 Page 或 Section 中，并复制局部内容当前解析出的变量模式后再冻结。
 10. 选中生成实例，并让视口显示完整结果。
 
@@ -391,7 +428,7 @@ stateDiagram-v2
 - 插件持续选中生成结果，并展示以下说明：
   1. 点击画布中的已选内容；
   2. 按 `Command + C` 或 `Ctrl + C`；
-  3. 返回插件点击“已复制，打开 Change Log”。
+  3. 返回插件点击“已复制，生成日志并打开 Change Log”。
 - 插件不能读取 Figma 原生图层剪贴板，也不能验证复制是否成功。
 - 用户必须主动确认“已复制”。
 - 用户改变选择时，插件提示重新选中生成内容，但不自动判断剪贴板状态。
@@ -404,18 +441,21 @@ stateDiagram-v2
 | --- | --- |
 | 未绑定且表单有效 | `关联并生成` |
 | 已绑定且表单有效 | `生成归档内容` |
-| 内容生成完成 | `已复制，打开 Change Log` |
+| 内容生成完成 | `已复制，生成日志并打开 Change Log` |
 | 生成失败 | `重试生成` |
 
 #### 跳转规则
 
-1. 用户点击“已复制，打开 Change Log”。
+1. 用户点击“已复制，生成日志并打开 Change Log”。
 2. 插件再次确认临时生成内容仍存在。
-3. 插件通过 `openExternal` 打开保存的目标链接。
-4. selection link 应打开并缩放到对应节点；Page link 或文件链接只保证打开对应范围。
-5. `openExternal` 调用成功后，插件可以清理本次临时生成内容。
-6. `openExternal` 抛错时，插件保留临时内容和表单，提供“重新打开”和“复制目标链接”。
-7. 插件无法保证复用已经打开的标签页，Figma 可能打开新标签页。
+3. 插件根据当前 Page 的绑定定位 Page Update Log，并生成 PageUpdateLogDetail。
+4. 插件将 Detail 插入 `Slot` 的第 0 位；同一临时记录重复触发时复用已生成 Detail，不重复创建。
+5. 插件通过 `openExternal` 打开保存的目标链接。
+6. selection link 应打开并缩放到对应节点；Page link 或文件链接只保证打开对应范围。
+7. `openExternal` 调用成功后，插件可以清理本次临时生成内容。
+8. Detail 生成失败时不发起跳转，并保留临时内容和表单。
+9. `openExternal` 抛错时，插件保留临时内容和表单，保留已生成的 Detail，并提供“重新打开”和“复制目标链接”。
+10. 插件无法保证复用已经打开的标签页，Figma 可能打开新标签页。
 
 #### 粘贴后人工步骤
 
@@ -427,7 +467,27 @@ stateDiagram-v2
 
 插件不验证以上步骤是否完成。
 
-### 5.9 临时内容管理功能
+### 5.9 Page Update Log 绑定与生成功能
+
+#### 绑定
+
+- 配置对象是归档内容所属的 Figma Page，不是原型 Frame。
+- 未绑定时，用户粘贴当前 Page 内 `Page Update Log` 实例的 selection link。
+- selection link 必须属于当前原型文件并包含 `node-id`。
+- 绑定成功后，同一 Page 后续不再要求重复输入。
+- 插件提供“定位查看”和“更换关联地址”。
+- 选择状态、Change Log 关联状态和 Page Update Log 关联状态均不控制页面主体骨架的展示。无论是否选择有效图层，插件都完整展示当前选择、归档表单和两个目标配置区域；选择与关联状态只控制底部生成按钮是否可用以及按钮文案。
+
+#### Detail 生成
+
+- 触发时机是用户确认已经复制 Change Log，并点击底部跳转按钮时。
+- Detail 使用发布组件创建实例，外层保持组件实例状态。
+- 写入 Frame Name、date、Body text、参考链接和 Change Log 目标链接。
+- 新 Detail 优先从目标 Slot 已有的合法 `PageUpdateLogDetail` 克隆，再使用 `slot.insertChild(0, detail)` 插入最上方；Slot 被手动清空时才从组件库导入新实例。
+- Slot 中仅存在组件默认占位 Detail 且所有字段仍为默认值时，首次写入删除该占位内容。
+- 每条临时生成内容使用稳定操作标识写入 Detail pluginData；跳转失败后重试时不得产生重复 Detail。
+
+### 5.10 临时内容管理功能
 
 - 临时生成内容写入插件标识、创建时间、局部内容节点 ID 和归属原型 Frame ID。
 - 文件根节点保存当前临时内容的节点 ID 索引。插件启动时按 ID 读取，不允许为了恢复临时内容递归扫描整个 Page。
@@ -436,13 +496,13 @@ stateDiagram-v2
 - 插件不能静默删除用户可能尚未复制的遗留内容。
 - 用户删除临时内容只影响原型文件中的生成副本，不影响源图层、归属原型 Frame 和正式关联。
 
-### 5.10 权限规则
+### 5.11 权限规则
 
 | 权限对象 | 可见范围 | 可操作范围 | 限制说明 |
 | --- | --- | --- | --- |
 | 原型文件编辑者 | 当前文件及有权访问的组件库 | 选择、生成、保存关联、删除临时内容 | 没有编辑权限时不能创建生成内容。 |
 | Change Log 文件编辑者 | 有权访问的目标文件 | 手动粘贴、排序、维护 Latest | 插件不能代替用户获得目标文件权限。 |
-| 组件库维护者 | Change Log 组件文件 | 发布和维护组件 | 删除属性或改名会影响插件生成。 |
+| 组件库维护者 | Change Log 与 Page Update Log 组件文件 | 发布和维护组件 | 删除属性、改名或改变 Slot 层级会影响插件生成。 |
 
 ## 6. 数据存储与映射规则
 
@@ -471,8 +531,9 @@ stateDiagram-v2
 ### 6.3 文件内写入位置
 
 - 当前原型 Frame 保存自己的精确关联和绑定时的 `sourceNodeId`。
+- 每个 Figma Page 保存自己的 Page Update Log 绑定，包括 Page ID、实例节点 ID、selection link 和更新时间。
 - 原型文件根节点保存按 Frame 名称组织的关联索引。
-- 原型文件根节点保存当前临时内容的节点 ID，以及已导入 Change Log 组件的节点 ID。
+- 原型文件根节点保存当前临时内容的节点 ID，以及已导入 Change Log 和 PageUpdateLogDetail 组件的节点 ID。
 - 根节点索引只用于同名候选检索，不能覆盖 Frame 自身的精确关联。
 - 写入索引和 Frame 关联时需要使用同一数据版本，并在失败时回滚。
 
@@ -495,6 +556,21 @@ stateDiagram-v2
 - 插件可以按同名规则提供原关联，但必须由用户确认。
 - 用户删除并重新创建同名 Frame 时执行相同规则。
 
+### 6.6 Page Update Log 绑定记录
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| schemaVersion | string | Page 日志绑定结构版本。 |
+| pageId | string | 绑定所属的 Figma Page ID。 |
+| pageName | string | Page 名称，仅用于界面显示。 |
+| nodeId | string | Page Update Log 实例的节点 ID。 |
+| nodeName | string | 实例名称，仅用于界面显示。 |
+| targetUrl | string | 用户粘贴的 selection link。 |
+| targetFileKey | string | 链接所属文件 key，必须与当前文件一致。 |
+| createdAt / updatedAt | ISO 时间字符串 | 创建与最近更新时间。 |
+
+复制 Page 时，pluginData 可能一起复制，但绑定中的 `pageId` 和 `nodeId` 必须重新校验；任何一个不属于复制后的 Page 时，都视为未绑定。
+
 ## 7. 状态、异常与恢复机制
 
 ### 7.1 异常场景
@@ -508,6 +584,9 @@ stateDiagram-v2
 | Link 不完整 | 只填写标题或地址 | 不允许生成 | 链接标题和地址需要同时填写 |
 | Link 格式错误 | URL 不是 HTTP 或 HTTPS 绝对地址 | 不允许生成 | 请输入有效链接 |
 | 目标未绑定 | 没有精确关联或可用候选 | 要求用户输入目标链接 | 请关联 Change Log 目标 |
+| Page 日志未绑定 | 当前 Page 没有有效的 Page Update Log 关联 | 不允许生成，要求粘贴 selection link | 请关联当前 Page 的 Page Update Log |
+| Page 日志链接错误 | 链接无 node-id、来自其他文件或节点不在当前 Page | 不保存关联 | 请复制当前 Page 内 Page Update Log 实例的链接 |
+| Page 日志组件不匹配 | selection link 指向其他节点或组件 | 不保存关联 | 链接指向的节点不是 Page Update Log |
 | 同名关联冲突 | 同名 Frame 对应多个目标 | 展示候选列表 | 请选择本次使用的 Change Log |
 | 组件导入失败 | 无权限、组件未发布或网络失败 | 不创建临时内容，允许重试 | 无法加载 Change Log 组件 |
 | 组件结构不兼容 | 缺少属性、文本节点或 Slot | 终止生成并列出缺失项 | Change Log 组件结构已变化 |
@@ -515,6 +594,7 @@ stateDiagram-v2
 | 原型冻结失败 | 实例、样式或变量处理异常 | 回滚本次生成 | 原型冻结失败，请重试 |
 | 临时内容被删除 | 用户在复制前删除生成结果 | 回到可生成状态 | 生成内容已不存在，请重新生成 |
 | 目标链接打开失败 | `openExternal` 抛错 | 保留临时内容和表单 | 无法打开目标，请重试 |
+| Detail 生成失败 | 组件无权限、字段名称变化、字体或 Slot 异常 | 不发起跳转，删除本次半成品 | 无法更新当前 Page 的 Page Update Log |
 | 目标链接实际失效 | 用户打开后发现无权限或节点不存在 | 提供重新关联入口 | 请更新 Change Log 链接 |
 | 缓存丢失 | 换设备或缓存被清除 | 从文件插件数据恢复 | 无需提示；恢复失败时要求重新关联 |
 
@@ -522,6 +602,8 @@ stateDiagram-v2
 
 - `重新生成`：删除本次临时内容后按当前表单重新生成。
 - `重新关联`：保留表单，替换当前 Frame 的目标链接。
+- `更换关联地址`：替换当前 Page 保存的 Page Update Log selection link。
+- `定位查看`：选中并缩放到当前 Page 已绑定的 Page Update Log。
 - `继续复制`：重新选择仍存在的临时内容。
 - `删除临时内容`：用户确认后删除遗留节点。
 - `复制目标链接`：跳转失败时把目标 URL 作为普通文本复制，供用户手动打开。
@@ -584,8 +666,15 @@ MVP 不需要新增埋点，也不接入外部埋点平台。插件处理的原�
 | 多个同名候选 | 新 Frame 无绑定且有多个不同目标 | 用户打开插件 | 插件展示候选，不自动选择 |
 | 复制 Frame | 用户复制已绑定 Frame，节点 ID 变化 | 用户打开插件 | 插件识别 ID 不一致，不把复制节点当作精确绑定 |
 | 跨端恢复 | 正式关联已写入文件，另一设备没有缓存 | 用户选择该 Frame | 插件从文件数据恢复目标关联 |
+| Page 首次绑定 | 当前 Page 尚未配置日志实例 | 用户粘贴本 Page 内 Page Update Log selection link 并生成 | 插件校验组件和 Page 归属后保存绑定 |
+| Page 绑定复用 | 当前 Page 已保存有效绑定 | 用户选择同 Page 内另一个原型 Frame | 插件自动复用，不要求重新输入 |
+| Page 独立绑定 | 两个 Page 分别放置各自的 Page Update Log | 用户在两个 Page 依次归档 | Detail 分别写入各自 Page 的日志，不串写 |
+| Page 复制保护 | 复制 Page 后绑定仍指向原 Page 节点 | 用户在复制后的 Page 打开插件 | 插件判定绑定失效并要求重新绑定 |
 | 手动复制提示 | 内容生成完成 | 插件进入待复制状态 | 插件选中结果并展示复制步骤 |
-| 跳转 | 用户已手动复制，目标为有效 selection link | 用户点击打开 Change Log | Figma 打开目标链接并定位到对应节点 |
+| Detail 字段 | 用户已手动复制，当前 Page 日志已绑定 | 用户点击生成日志并打开 Change Log | Detail 的 Frame Name、date、Body text 与两类链接符合映射 |
+| Detail 置顶 | Slot 已包含历史 Detail | 用户点击生成日志并打开 Change Log | 新 Detail 位于 Slot 第 0 位，历史顺序保持 |
+| Detail 去重 | Detail 已生成但 openExternal 失败 | 用户再次点击跳转 | 插件复用本次 Detail，不重复创建 |
+| 跳转 | 用户已手动复制，目标为有效 selection link | 用户点击生成日志并打开 Change Log | Detail 生成后，Figma 打开目标链接并定位到对应节点 |
 | 跳转终态 | 插件已调用 `openExternal` | 用户尚未粘贴 | 插件只记录“跳转已发起”，不声称归档成功 |
 | Latest 边界 | 用户在目标文件粘贴新记录 | 插件发起跳转 | 新记录保持默认 `true`，插件不修改其他记录；后续状态由用户手动维护 |
 | 新版本排序 | 用户在目标文件粘贴新记录 | 用户完成归档 | 新记录位于历史列表最上方 |
@@ -600,7 +689,7 @@ MVP 不需要新增埋点，也不接入外部埋点平台。插件处理的原�
 
 1. 给定用户选择归属原型 Frame 内的一个局部图层、表单有效且目标已绑定，当用户点击“生成归档内容”，则插件生成并选中一条只包含该局部副本的 `changelog` 记录，且源内容不发生变化。
 2. 给定当前归属原型 Frame 没有精确关联并存在多个同名候选，当用户进入目标确认步骤，则插件展示候选列表并等待用户选择，不能自行打开其中一个目标。
-3. 给定新记录已经生成且用户确认完成复制，当用户点击“已复制，打开 Change Log”，则插件发起目标链接跳转，只把任务状态更新为“跳转已发起”。
+3. 给定新记录已经生成、当前 Page 已绑定 Page Update Log 且用户确认完成复制，当用户点击“已复制，生成日志并打开 Change Log”，则插件先在当前 Page 日志顶部生成一条 Detail，再发起目标链接跳转。
 
 ## 10. 技术依赖、风险与待确认问题
 
@@ -609,7 +698,7 @@ MVP 不需要新增埋点，也不接入外部埋点平台。插件处理的原�
 - manifest 使用 Figma Design 编辑模式和动态页面访问要求。
 - 插件需要与 Figma Slots GA 对应的最新 `@figma/plugin-typings`。
 - 组件通过 `importComponentByKeyAsync` 导入。
-- 首次成功导入后保存组件节点 ID；后续运行先校验并复用该组件，缓存失效时再按 component key 导入。
+- 首次成功导入后保存组件节点 ID；后续运行先校验并复用 Change Log 与 PageUpdateLogDetail 组件，缓存失效时再按 component key 导入。
 - 文本写入前需要加载组件和原型使用的字体。
 - 超链接写入文本完整字符范围。
 - 目标跳转使用 `figma.openExternal`。
@@ -624,6 +713,8 @@ MVP 不需要新增埋点，也不接入外部埋点平台。插件处理的原�
 | 组件图层或属性名称变化 | 字段写入失败 | 生成前校验，失败时列出缺失项 |
 | 组件没有发布或用户无访问权限 | 无法通过 key 导入 | 显示权限或发布检查提示 |
 | selection link 指向的节点被删除 | 打开后无法定位 | 提供重新关联入口 |
+| Page Update Log selection link 指向其他 Page | Detail 可能串写 | 绑定时和每次使用前同时校验 file key、Page ID、节点 ID 和主组件 key |
+| 用户连续点击跳转 | 可能重复生成 Detail | 跳转中禁用按钮，并用临时记录操作标识去重 |
 | 视觉冻结覆盖复杂节点类型 | 部分原型可能无法完整固化 | 使用多类原型做兼容性测试，失败时整体回滚 |
 | `openExternal` 打开新标签页 | 无法切换到已有标签页 | 在按钮文案和提示中说明 |
 | 文件内名称索引增长 | 根节点插件数据可能接近容量限制 | 按 schemaVersion 支持拆分和迁移 |
@@ -646,4 +737,6 @@ MVP 不需要新增埋点，也不接入外部埋点平台。插件处理的原�
 - [ ] `Number`、`Body text`、`date` 和 Link 内的 `Text` 节点可以唯一定位。
 - [ ] 组件字体可以加载。
 - [ ] 测试账号可以打开原型文件、Change Log 文件和组件库。
+- [ ] 使用 component key 能导入 `PageUpdateLogDetail`，且 `Page Update Log` 实例内存在唯一 `Slot`。
+- [ ] `PageUpdateLogDetail` 内的 `Frame Name`、`date`、`Body text`、参考链接容器与目标链接文本可以唯一定位。
 - [ ] manifest 允许打开 `figma.com` 目标链接。

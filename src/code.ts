@@ -2,6 +2,7 @@ import type {
   AppSnapshot,
   ArchiveForm,
   BindingRecord,
+  PageUpdateLogBindingRecord,
   PluginToUiMessage,
   TempRecord,
   UiToPluginMessage,
@@ -14,6 +15,12 @@ import {
   validateForm,
 } from "./shared/utils";
 import { generateChangelog } from "./plugin/generator";
+import {
+  appendPageUpdateLogDetail,
+  bindPageUpdateLog,
+  getPageUpdateLogBinding,
+  revealPageUpdateLog,
+} from "./plugin/page-update-log";
 import {
   bindFromCandidate,
   clearTempIndex,
@@ -41,9 +48,11 @@ interface Session {
   ownerFrameId?: string;
   form: ArchiveForm;
   binding?: BindingRecord;
+  pageUpdateLogBinding?: PageUpdateLogBindingRecord;
   candidates: BindingRecord[];
   temp?: TempRecord;
   generating: boolean;
+  openingTarget: boolean;
   notice?: string;
   error?: string;
 }
@@ -52,6 +61,7 @@ const session: Session = {
   form: emptyForm(),
   candidates: [],
   generating: false,
+  openingTarget: false,
 };
 
 figma.showUI(__html__, {
@@ -106,7 +116,11 @@ async function handleMessage(message: UiToPluginMessage): Promise<void> {
         await useCandidate(message.archiveKey);
         return;
       case "GENERATE":
-        await handleGenerate(message.form, message.targetUrl);
+        await handleGenerate(
+          message.form,
+          message.targetUrl,
+          message.pageUpdateLogUrl,
+        );
         return;
       case "RESELECT_TEMP":
         await reselectTemp();
@@ -123,6 +137,9 @@ async function handleMessage(message: UiToPluginMessage): Promise<void> {
       case "OPEN_BOUND_TARGET":
         openBoundTarget();
         return;
+      case "REVEAL_PAGE_UPDATE_LOG":
+        await revealBoundPageUpdateLog();
+        return;
       case "CLEAR_BINDING":
         await handleClearBinding();
         return;
@@ -130,6 +147,7 @@ async function handleMessage(message: UiToPluginMessage): Promise<void> {
   } catch (error) {
     session.error = errorMessage(error);
     session.generating = false;
+    session.openingTarget = false;
     await postSnapshot();
   }
 }
@@ -143,6 +161,7 @@ async function syncFromCurrentSelection(): Promise<void> {
     session.sourceNodeId = undefined;
     session.ownerFrameId = undefined;
     session.binding = undefined;
+    session.pageUpdateLogBinding = undefined;
     session.candidates = [];
     await postSnapshot();
     return;
@@ -153,6 +172,10 @@ async function syncFromCurrentSelection(): Promise<void> {
   session.ownerFrameId = ownerFrame.id;
   session.binding = getExactBinding(ownerFrame);
   session.candidates = getSameNameCandidates(ownerFrame);
+  const ownerPage = findOwningPage(ownerFrame);
+  session.pageUpdateLogBinding = ownerPage
+    ? await getPageUpdateLogBinding(ownerPage)
+    : undefined;
 
   if (selectionChanged) {
     const fileIdentity = await getFileIdentity();
@@ -163,7 +186,7 @@ async function syncFromCurrentSelection(): Promise<void> {
 }
 
 async function handleSelectionChange(): Promise<void> {
-  if (session.generating) return;
+  if (session.generating || session.openingTarget) return;
 
   if (session.temp) {
     const selected = figma.currentPage.selection[0];
@@ -217,6 +240,7 @@ async function useCandidate(archiveKey: string): Promise<void> {
 async function handleGenerate(
   form: ArchiveForm,
   targetUrl?: string,
+  pageUpdateLogUrl?: string,
 ): Promise<void> {
   if (session.generating) return;
 
@@ -229,6 +253,10 @@ async function handleGenerate(
   }
 
   const { content, ownerFrame } = requireCurrentSelection();
+  const ownerPage = findOwningPage(ownerFrame);
+  if (!ownerPage) {
+    throw new Error("无法确定当前原型所属的 Page");
+  }
   if (targetUrl) {
     const parsedTarget = parseFigmaTargetUrlDetailed(targetUrl);
     if (!parsedTarget.ok) {
@@ -242,6 +270,27 @@ async function handleGenerate(
   }
   if (!session.binding) {
     throw new Error("请先关联 Change Log 目标");
+  }
+  if (pageUpdateLogUrl) {
+    const parsedPageUpdateLog = parseFigmaTargetUrlDetailed(
+      pageUpdateLogUrl,
+    );
+    if (!parsedPageUpdateLog.ok) {
+      throw new Error(parsedPageUpdateLog.error);
+    }
+    session.pageUpdateLogBinding = await bindPageUpdateLog(
+      ownerPage,
+      parsedPageUpdateLog.target,
+      session.pageUpdateLogBinding,
+    );
+  } else {
+    session.pageUpdateLogBinding =
+      await getPageUpdateLogBinding(ownerPage);
+  }
+  if (!session.pageUpdateLogBinding) {
+    throw new Error(
+      "请先关联当前 Page 的 Page Update Log selection link",
+    );
   }
   if (session.binding.sourceFrameName !== ownerFrame.name) {
     const target = parseFigmaTargetUrl(session.binding.targetUrl);
@@ -305,7 +354,13 @@ async function deleteTemp(): Promise<void> {
 }
 
 async function openTargetAndCleanUp(): Promise<void> {
+  if (session.openingTarget) return;
+  session.openingTarget = true;
   await requireTempNode();
+  const temp = session.temp;
+  if (!temp) {
+    throw new Error("生成内容已不存在，请重新生成");
+  }
   if (!session.binding) {
     const frame = await requireOwnerFrame();
     session.binding = getExactBinding(frame);
@@ -314,13 +369,53 @@ async function openTargetAndCleanUp(): Promise<void> {
     throw new Error("目标关联已丢失，请重新关联后再打开");
   }
 
-  try {
-    figma.openExternal(session.binding.targetUrl);
-  } catch (error) {
-    postMessage({ type: "COPY_TEXT", text: session.binding.targetUrl });
+  const ownerFrame = await requireOwnerFrame();
+  const ownerPage = findOwningPage(ownerFrame);
+  if (!ownerPage) {
+    throw new Error("无法确定当前原型所属的 Page");
+  }
+  session.pageUpdateLogBinding =
+    session.pageUpdateLogBinding ??
+    (await getPageUpdateLogBinding(ownerPage));
+  if (!session.pageUpdateLogBinding) {
     throw new Error(
-      `无法打开目标，已尝试复制链接。${errorMessage(error)}`,
+      "当前 Page 的 Page Update Log 关联已丢失，请重新生成并绑定",
     );
+  }
+
+  session.error = undefined;
+  session.notice = "正在生成页面更新日志并打开 Change Log";
+  await postSnapshot();
+
+  let pageUpdateLogCompleted = false;
+  try {
+    await appendPageUpdateLogDetail({
+      page: ownerPage,
+      binding: session.pageUpdateLogBinding,
+      operationId: `${temp.archiveKey}:${temp.createdAt}`,
+      frameName: temp.sourceFrameName,
+      archiveDate: temp.archiveDate,
+      createdAt: temp.createdAt,
+      bodyText: temp.bodyText ?? session.form.bodyText.trim(),
+      referenceTitle:
+        temp.referenceTitle ?? session.form.linkTitle.trim(),
+      referenceUrl: temp.referenceUrl ?? session.form.linkUrl.trim(),
+      changelogTargetUrl: temp.targetUrl,
+    });
+    pageUpdateLogCompleted = true;
+    figma.openExternal(temp.targetUrl);
+  } catch (error) {
+    session.openingTarget = false;
+    if (pageUpdateLogCompleted) {
+      postMessage({
+        type: "COPY_TEXT",
+        text: temp.targetUrl,
+      });
+      throw new Error(
+        `页面更新日志已生成，但无法打开 Change Log；已尝试复制目标链接。${errorMessage(error)}`,
+      );
+    }
+    throw error;
   }
 
   const sourceId = session.sourceNodeId;
@@ -330,8 +425,9 @@ async function openTargetAndCleanUp(): Promise<void> {
     await clearDraft(fileIdentity, sourceId);
   }
   session.form = emptyForm();
+  session.openingTarget = false;
   session.notice =
-    "已发起跳转。请在目标位置粘贴并置顶，Latest 状态由你手动维护。";
+    "页面更新日志已置顶，Change Log 跳转已发起。请在目标位置粘贴并置顶，Latest 状态由你手动维护。";
   await postSnapshot();
 }
 
@@ -340,6 +436,19 @@ function openBoundTarget(): void {
     throw new Error("当前 Frame 尚未关联 Change Log 目标");
   }
   figma.openExternal(session.binding.targetUrl);
+}
+
+async function revealBoundPageUpdateLog(): Promise<void> {
+  const page = await requireOwnerPage();
+  session.pageUpdateLogBinding =
+    session.pageUpdateLogBinding ??
+    (await getPageUpdateLogBinding(page));
+  if (!session.pageUpdateLogBinding) {
+    throw new Error("当前 Page 尚未关联 Page Update Log");
+  }
+  await revealPageUpdateLog(page, session.pageUpdateLogBinding);
+  session.notice = "已定位当前 Page 的 Page Update Log";
+  await postSnapshot();
 }
 
 async function handleClearBinding(): Promise<void> {
@@ -367,6 +476,10 @@ async function restoreSourceContext(
 
   session.binding = getExactBinding(owner);
   session.candidates = getSameNameCandidates(owner);
+  const ownerPage = findOwningPage(owner);
+  session.pageUpdateLogBinding = ownerPage
+    ? await getPageUpdateLogBinding(ownerPage)
+    : undefined;
   const fileIdentity = await getFileIdentity();
   session.form = await loadDraft(fileIdentity, contentNodeId);
 }
@@ -421,6 +534,13 @@ async function requireOwnerFrame(): Promise<FrameNode> {
   return node;
 }
 
+async function requireOwnerPage(): Promise<PageNode> {
+  const frame = await requireOwnerFrame();
+  const page = findOwningPage(frame);
+  if (!page) throw new Error("无法确定当前原型所属的 Page");
+  return page;
+}
+
 async function requireTempNode(): Promise<SceneNode> {
   if (!session.temp) {
     throw new Error("生成内容已不存在，请重新生成");
@@ -455,6 +575,7 @@ async function postSnapshot(): Promise<void> {
     selection,
     form: session.form,
     binding: session.binding,
+    pageUpdateLogBinding: session.pageUpdateLogBinding,
     candidates: session.candidates.map((candidate) => ({
       ...candidate,
       isExact: false,
@@ -465,6 +586,7 @@ async function postSnapshot(): Promise<void> {
       : session.temp
         ? "ready-to-copy"
         : "editing",
+    openingTarget: session.openingTarget,
     notice: session.notice,
     error: session.error,
   };

@@ -11,7 +11,11 @@ import {
   type TempRecord,
 } from "../shared/types";
 import { formatLocalDate, propertyDisplayName } from "../shared/utils";
-import { freezePrototypeClone, loadFontsInTree } from "./freeze";
+import {
+  freezePrototypeClone,
+  loadFontsInTree,
+  materializeComponentNodes,
+} from "./freeze";
 import { writeTempRecord } from "./persistence";
 import { getArchiveContainer } from "./selection";
 
@@ -25,13 +29,18 @@ export async function generateChangelog(
 ): Promise<{ node: InstanceNode; temp: TempRecord }> {
   let instance: InstanceNode | undefined;
   let clone: SceneNode | undefined;
+  const archiveDate = formatLocalDate();
 
   try {
     const archiveContainer = getArchiveContainer(ownerFrame);
     const componentPromise = importChangelogComponent();
 
-    clone = content.clone();
-    archiveContainer.appendChild(clone);
+    clone = materializeComponentNodes(content.clone());
+    appendWithContext(
+      archiveContainer,
+      clone,
+      "无法准备原型副本",
+    );
     if (clone.type === "INSTANCE") {
       clone = clone.detachInstance();
     }
@@ -58,7 +67,11 @@ export async function generateChangelog(
     );
     instance = component.createInstance();
     instance.name = LAYER_NAMES.changelog;
-    archiveContainer.appendChild(instance);
+    appendWithContext(
+      archiveContainer,
+      instance,
+      "无法把 Change Log 放到原型画布",
+    );
 
     instance.setProperties({
       [properties.showReference]: Boolean(form.linkTitle.trim()),
@@ -69,7 +82,7 @@ export async function generateChangelog(
     await loadFontsInTree(instance);
     setText(fields.number, form.number.trim());
     setText(fields.body, form.bodyText.trim());
-    setText(fields.date, formatLocalDate());
+    setText(fields.date, archiveDate);
 
     if (form.linkTitle.trim() && form.linkUrl.trim()) {
       const title = form.linkTitle.trim();
@@ -84,7 +97,11 @@ export async function generateChangelog(
     clone.y = 0;
 
     clearSlot(fields.slot);
-    fields.slot.appendChild(clone);
+    appendWithContext(
+      fields.slot,
+      clone,
+      "无法把冻结后的原型写入 Change Log Slot",
+    );
     clone = undefined;
 
     placeNextToSource(instance, ownerFrame);
@@ -98,6 +115,10 @@ export async function generateChangelog(
       targetUrl: binding.targetUrl,
       archiveKey: binding.archiveKey,
       createdAt: new Date().toISOString(),
+      archiveDate,
+      bodyText: form.bodyText.trim(),
+      referenceTitle: form.linkTitle.trim(),
+      referenceUrl: form.linkUrl.trim(),
     });
 
     figma.currentPage.selection = [instance];
@@ -255,6 +276,18 @@ function setText(node: TextNode, value: string): void {
 function clearSlot(slot: SlotNode): void {
   for (const child of [...slot.children]) {
     child.remove();
+  }
+}
+
+function appendWithContext(
+  parent: PageNode | SectionNode | SlotNode,
+  child: SceneNode,
+  context: string,
+): void {
+  try {
+    parent.appendChild(child);
+  } catch (error) {
+    throw new Error(`${context}：${detail(error)}`);
   }
 }
 
