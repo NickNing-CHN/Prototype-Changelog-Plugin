@@ -43,6 +43,28 @@
       createdAt: "2026-07-23T09:00:00.000Z",
       updatedAt: "2026-07-23T09:00:00.000Z",
     },
+    pageUpdateLogAutoStatus: "idle",
+    projectUpdateLogBinding: {
+      schemaVersion: "1",
+      pageId: "0:99",
+      pageName: "Change Log",
+      nodeId: "205:2001",
+      nodeName: "Page Update Log",
+      targetUrl:
+        "https://www.figma.com/design/preview-source/Prototype?node-id=205-2001",
+      targetFileKey: "preview-source",
+      createdAt: "2026-07-24T09:00:00.000Z",
+      updatedAt: "2026-07-24T09:00:00.000Z",
+    },
+    projectUpdateLogAutoStatus: "idle",
+    componentUpdate: {
+      status: "idle",
+      changedLabels: [],
+    },
+    settings: {
+      changelogProjectUrl:
+        "https://www.figma.com/design/E6NEa5f8Oqo6f9lpJHJKvb/Untitled",
+    },
     candidates: [],
     stage: "editing",
     openingTarget: false,
@@ -74,6 +96,36 @@
       snapshot.stage = "generating";
       delete snapshot.notice;
     }
+    if (state === "auto-missing") {
+      delete snapshot.pageUpdateLogBinding;
+      delete snapshot.notice;
+      snapshot.pageUpdateLogAutoStatus = "not-found";
+    }
+    if (state === "initial-ready") {
+      delete snapshot.binding;
+      snapshot.stage = "ready-to-copy";
+      snapshot.temp = {
+        schemaVersion: "1",
+        nodeId: "300:1",
+        sourceFileIdentity: "preview-source",
+        contentNodeId: "183:1901",
+        contentNodeName: "商品详情页",
+        sourceNodeId: "183:1901",
+        sourceFrameName: "商品详情页",
+        targetUrl:
+          "https://www.figma.com/design/E6NEa5f8Oqo6f9lpJHJKvb/Untitled",
+        archiveKey: "preview-initial",
+        createdAt: "2026-07-24T10:00:00.000Z",
+        kind: "initial-container",
+      };
+    }
+    if (state === "component-update") {
+      snapshot.componentUpdate = {
+        status: "update-available",
+        changedLabels: ["Change Log", "PageUpdateLogDetail"],
+      };
+      snapshot.notice = "发现 2 个组件更新，请确认后更新";
+    }
     return snapshot;
   }
 
@@ -102,6 +154,9 @@
           <button type="button" data-review-state="ready" aria-pressed="false">待复制</button>
           <button type="button" data-review-state="invalid" aria-pressed="false">未选择</button>
           <button type="button" data-review-state="generating" aria-pressed="false">生成中</button>
+          <button type="button" data-review-state="auto-missing" aria-pressed="false">自动未找到</button>
+          <button type="button" data-review-state="initial-ready" aria-pressed="false">初始待复制</button>
+          <button type="button" data-review-state="component-update" aria-pressed="false">组件有更新</button>
         </div>
       </aside>
     `,
@@ -210,6 +265,14 @@
     if (message?.type === "UI_READY") sendSnapshot();
     if (message?.type === "GENERATE") {
       currentState = "ready";
+      sendSnapshot();
+    }
+    if (message?.type === "AUTO_BIND_PAGE_UPDATE_LOG") {
+      currentState = "auto-missing";
+      sendSnapshot();
+    }
+    if (message?.type === "CREATE_CHANGELOG_CONTAINER") {
+      currentState = "initial-ready";
       sendSnapshot();
     }
   });

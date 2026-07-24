@@ -8,14 +8,32 @@ import {
   type BindingCandidate,
   type BindingRecord,
   type ParsedTarget,
+  type PluginSettings,
   type TempRecord,
 } from "../shared/types";
 import {
   dedupeByTargetUrl,
   emptyForm,
+  emptySettings,
   makeArchiveKey,
   safeJsonParse,
 } from "../shared/utils";
+
+export async function loadSettings(): Promise<PluginSettings> {
+  const value = await figma.clientStorage.getAsync(
+    CLIENT_STORAGE_KEYS.settings,
+  );
+  return normalizeSettings(value);
+}
+
+export async function saveSettings(
+  settings: PluginSettings,
+): Promise<void> {
+  await figma.clientStorage.setAsync(
+    CLIENT_STORAGE_KEYS.settings,
+    settings,
+  );
+}
 
 export async function getFileIdentity(): Promise<string> {
   const existing = figma.root.getPluginData(PLUGIN_DATA_KEYS.fileIdentity);
@@ -281,6 +299,17 @@ function normalizeArchiveForm(value: unknown): ArchiveForm {
     bodyText: value.bodyText,
     linkTitle: value.linkTitle,
     linkUrl: value.linkUrl,
+  };
+}
+
+function normalizeSettings(value: unknown): PluginSettings {
+  if (!value || typeof value !== "object") return emptySettings();
+  const settings = value as Partial<PluginSettings>;
+  return {
+    changelogProjectUrl:
+      typeof settings.changelogProjectUrl === "string"
+        ? settings.changelogProjectUrl
+        : "",
   };
 }
 

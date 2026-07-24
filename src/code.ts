@@ -2,11 +2,20 @@ import type {
   AppSnapshot,
   ArchiveForm,
   BindingRecord,
+  ComponentUpdateState,
+  PageUpdateLogAutoStatus,
   PageUpdateLogBindingRecord,
+  PluginSettings,
+  ProjectUpdateLogAutoStatus,
   PluginToUiMessage,
   TempRecord,
   UiToPluginMessage,
 } from "./shared/types";
+import {
+  applyComponentUpdates,
+  checkComponentUpdates,
+  getPendingComponentUpdateLabels,
+} from "./plugin/component-library";
 import {
   emptyForm,
   hasFormErrors,
@@ -14,12 +23,21 @@ import {
   parseFigmaTargetUrlDetailed,
   validateForm,
 } from "./shared/utils";
-import { generateChangelog } from "./plugin/generator";
+import {
+  generateChangelog,
+  generateInitialChangelogContainer,
+} from "./plugin/generator";
 import {
   appendPageUpdateLogDetail,
+  autoBindOrCreateProjectUpdateLog,
   bindPageUpdateLog,
+  bindProjectUpdateLog,
+  createAndBindPageUpdateLog,
+  findAndBindPageUpdateLog,
   getPageUpdateLogBinding,
+  getProjectUpdateLogBinding,
   revealPageUpdateLog,
+  revealProjectUpdateLog,
 } from "./plugin/page-update-log";
 import {
   bindFromCandidate,
@@ -32,9 +50,11 @@ import {
   getFileIdentity,
   getSameNameCandidates,
   loadSharedDraft,
+  loadSettings,
   readTempRecord,
   saveBinding,
   saveSharedDraft,
+  saveSettings,
 } from "./plugin/persistence";
 import {
   findArchiveOwnerFrame,
@@ -49,6 +69,11 @@ interface Session {
   form: ArchiveForm;
   binding?: BindingRecord;
   pageUpdateLogBinding?: PageUpdateLogBindingRecord;
+  pageUpdateLogAutoStatus: PageUpdateLogAutoStatus;
+  projectUpdateLogBinding?: PageUpdateLogBindingRecord;
+  projectUpdateLogAutoStatus: ProjectUpdateLogAutoStatus;
+  componentUpdate: ComponentUpdateState;
+  settings: PluginSettings;
   candidates: BindingRecord[];
   temp?: TempRecord;
   generating: boolean;
@@ -59,6 +84,15 @@ interface Session {
 
 const session: Session = {
   form: emptyForm(),
+  pageUpdateLogAutoStatus: "idle",
+  projectUpdateLogAutoStatus: "idle",
+  componentUpdate: {
+    status: "idle",
+    changedLabels: [],
+  },
+  settings: {
+    changelogProjectUrl: "",
+  },
   candidates: [],
   generating: false,
   openingTarget: false,
@@ -87,7 +121,20 @@ void initialize();
 
 async function initialize(): Promise<void> {
   const fileIdentity = await getFileIdentity();
-  session.form = await loadSharedDraft(fileIdentity);
+  [session.form, session.settings] = await Promise.all([
+    loadSharedDraft(fileIdentity),
+    loadSettings(),
+  ]);
+  session.projectUpdateLogBinding =
+    await getProjectUpdateLogBinding();
+  const pendingComponentUpdates =
+    getPendingComponentUpdateLabels();
+  if (pendingComponentUpdates.length > 0) {
+    session.componentUpdate = {
+      status: "update-available",
+      changedLabels: pendingComponentUpdates,
+    };
+  }
   const recoverable = await findRecoverableTemp(fileIdentity);
   if (recoverable) {
     session.temp = recoverable;
@@ -122,6 +169,36 @@ async function handleMessage(message: UiToPluginMessage): Promise<void> {
         return;
       case "BIND_PAGE_UPDATE_LOG":
         await bindCurrentPageUpdateLog(message.targetUrl);
+        return;
+      case "AUTO_BIND_PAGE_UPDATE_LOG":
+        await autoBindCurrentPageUpdateLog();
+        return;
+      case "CREATE_PAGE_UPDATE_LOG":
+        await createCurrentPageUpdateLog();
+        return;
+      case "BIND_PROJECT_UPDATE_LOG":
+        await bindCurrentProjectUpdateLog(message.targetUrl);
+        return;
+      case "AUTO_BIND_PROJECT_UPDATE_LOG":
+        await autoBindCurrentProjectUpdateLog();
+        return;
+      case "REVEAL_PROJECT_UPDATE_LOG":
+        await revealBoundProjectUpdateLog();
+        return;
+      case "CHECK_COMPONENT_UPDATES":
+        await handleCheckComponentUpdates();
+        return;
+      case "APPLY_COMPONENT_UPDATES":
+        await handleApplyComponentUpdates();
+        return;
+      case "SAVE_SETTINGS":
+        await updateSettings(message.settings);
+        return;
+      case "OPEN_CHANGELOG_PROJECT":
+        openConfiguredChangelogProject();
+        return;
+      case "CREATE_CHANGELOG_CONTAINER":
+        await createInitialChangelog();
         return;
       case "USE_CANDIDATE":
         await useCandidate(message.archiveKey);
@@ -159,6 +236,20 @@ async function handleMessage(message: UiToPluginMessage): Promise<void> {
     session.error = errorMessage(error);
     session.generating = false;
     session.openingTarget = false;
+    if (session.componentUpdate.status === "checking") {
+      session.componentUpdate = {
+        status: "idle",
+        changedLabels: [],
+      };
+    } else if (session.componentUpdate.status === "updating") {
+      session.componentUpdate = {
+        status: "update-available",
+        changedLabels: getPendingComponentUpdateLabels(),
+      };
+    }
+    if (session.projectUpdateLogAutoStatus !== "idle") {
+      session.projectUpdateLogAutoStatus = "idle";
+    }
     await postSnapshot();
   }
 }
@@ -217,6 +308,7 @@ async function handleCurrentPageChange(): Promise<void> {
     await postSnapshot();
     return;
   }
+  session.pageUpdateLogAutoStatus = "idle";
   await syncFromCurrentSelection();
 }
 
@@ -251,9 +343,232 @@ async function bindCurrentPageUpdateLog(
     parsedTarget.target,
     session.pageUpdateLogBinding,
   );
+  session.pageUpdateLogAutoStatus = "idle";
   session.error = undefined;
-  session.notice = "已绑定当前页面的更新日志容器";
+  session.notice = "已绑定当前页面的更新日志目录";
   await postSnapshot();
+}
+
+async function bindCurrentProjectUpdateLog(
+  targetUrl: string,
+): Promise<void> {
+  const parsedTarget = parseFigmaTargetUrlDetailed(targetUrl);
+  if (!parsedTarget.ok) throw new Error(parsedTarget.error);
+  session.projectUpdateLogBinding = await bindProjectUpdateLog(
+    parsedTarget.target,
+    session.projectUpdateLogBinding,
+  );
+  session.projectUpdateLogAutoStatus = "idle";
+  session.error = undefined;
+  session.notice = "项目 Update Log 已绑定";
+  await postSnapshot();
+}
+
+async function autoBindCurrentProjectUpdateLog(): Promise<void> {
+  requireAcceptedComponentVersion();
+  session.projectUpdateLogAutoStatus = "binding";
+  session.error = undefined;
+  session.notice = "正在查找 change log Page";
+  await postSnapshot();
+
+  const result = await autoBindOrCreateProjectUpdateLog(
+    session.projectUpdateLogBinding,
+    async (status) => {
+      session.projectUpdateLogAutoStatus = status;
+      session.notice =
+        status === "creating-page"
+          ? "未找到 change log Page，正在创建"
+          : status === "creating-log"
+            ? "正在创建项目 Update Log"
+            : "正在查找项目 Update Log";
+      await postSnapshot();
+    },
+  );
+  session.projectUpdateLogBinding = result.binding;
+  session.projectUpdateLogAutoStatus = "idle";
+  session.notice = result.createdPage
+    ? "已创建 Change Log Page、项目 Update Log 并完成绑定"
+    : result.createdLog
+      ? "已创建项目 Update Log 并完成绑定"
+      : "已找到并绑定项目 Update Log";
+  await postSnapshot();
+}
+
+async function revealBoundProjectUpdateLog(): Promise<void> {
+  if (!session.projectUpdateLogBinding) {
+    throw new Error("项目 Update Log 尚未绑定");
+  }
+  await revealProjectUpdateLog(session.projectUpdateLogBinding);
+  session.notice = "已定位项目 Update Log";
+  await postSnapshot();
+}
+
+async function autoBindCurrentPageUpdateLog(): Promise<void> {
+  const page = figma.currentPage;
+  session.pageUpdateLogAutoStatus = "scanning";
+  session.error = undefined;
+  session.notice = "正在扫描当前 Page 的顶层图层";
+  await postSnapshot();
+
+  const binding = await findAndBindPageUpdateLog(
+    page,
+    session.pageUpdateLogBinding,
+  );
+  if (figma.currentPage.id !== page.id) {
+    session.pageUpdateLogAutoStatus = "idle";
+    await syncFromCurrentSelection();
+    return;
+  }
+  if (binding) {
+    session.pageUpdateLogBinding = binding;
+    session.pageUpdateLogAutoStatus = "idle";
+    session.notice = "已自动找到并绑定当前页面的更新日志目录";
+  } else {
+    session.pageUpdateLogAutoStatus = "not-found";
+    session.notice = undefined;
+  }
+  await postSnapshot();
+}
+
+async function createCurrentPageUpdateLog(): Promise<void> {
+  requireAcceptedComponentVersion();
+  const page = figma.currentPage;
+  session.pageUpdateLogAutoStatus = "creating";
+  session.error = undefined;
+  session.notice = "正在创建当前页面的更新日志目录";
+  await postSnapshot();
+
+  const result = await createAndBindPageUpdateLog(
+    page,
+    session.pageUpdateLogBinding,
+  );
+  if (figma.currentPage.id !== page.id) {
+    session.pageUpdateLogAutoStatus = "idle";
+    await syncFromCurrentSelection();
+    return;
+  }
+  session.pageUpdateLogBinding = result.binding;
+  session.pageUpdateLogAutoStatus = "idle";
+  figma.currentPage.selection = [result.node];
+  figma.viewport.scrollAndZoomIntoView([result.node]);
+  session.notice = "Page Update Log 已创建并绑定到当前页面";
+  await postSnapshot();
+}
+
+async function handleCheckComponentUpdates(): Promise<void> {
+  if (
+    session.componentUpdate.status === "checking" ||
+    session.componentUpdate.status === "updating"
+  ) {
+    return;
+  }
+  session.componentUpdate = {
+    status: "checking",
+    changedLabels: [],
+  };
+  session.error = undefined;
+  session.notice = undefined;
+  await postSnapshot();
+
+  const result = await checkComponentUpdates();
+  session.componentUpdate =
+    result.changedAssets.length > 0
+      ? {
+          status: "update-available",
+          changedLabels: result.changedLabels,
+        }
+      : {
+          status: "current",
+          changedLabels: [],
+        };
+  session.notice =
+    result.changedAssets.length > 0
+      ? `发现 ${result.changedAssets.length} 个组件更新，请确认后更新`
+      : "当前组件已是最新发布版本";
+  await postSnapshot();
+}
+
+async function handleApplyComponentUpdates(): Promise<void> {
+  if (session.componentUpdate.status !== "update-available") return;
+  session.componentUpdate = {
+    ...session.componentUpdate,
+    status: "updating",
+  };
+  session.error = undefined;
+  session.notice = undefined;
+  await postSnapshot();
+
+  const updatedLabels = await applyComponentUpdates();
+  session.componentUpdate = {
+    status: "current",
+    changedLabels: [],
+  };
+  session.notice =
+    updatedLabels.length > 0
+      ? `组件已更新：${updatedLabels.join("、")}`
+      : "当前组件已是最新发布版本";
+  await postSnapshot();
+}
+
+async function updateSettings(settings: PluginSettings): Promise<void> {
+  const value = settings.changelogProjectUrl.trim();
+  if (!value) {
+    session.settings = { changelogProjectUrl: "" };
+  } else {
+    const parsed = parseFigmaTargetUrlDetailed(value);
+    if (!parsed.ok) throw new Error(parsed.error);
+    session.settings = {
+      changelogProjectUrl: parsed.target.url,
+    };
+  }
+  await saveSettings(session.settings);
+  session.error = undefined;
+  session.notice = session.settings.changelogProjectUrl
+    ? "Changelog 项目跳转地址已保存"
+    : "Changelog 项目跳转地址已清除";
+  await postSnapshot();
+}
+
+function openConfiguredChangelogProject(): void {
+  const targetUrl = session.settings.changelogProjectUrl.trim();
+  if (!targetUrl) {
+    throw new Error("尚未绑定 Changelog 项目跳转地址");
+  }
+  figma.openExternal(targetUrl);
+}
+
+async function createInitialChangelog(): Promise<void> {
+  requireAcceptedComponentVersion();
+  if (session.generating) return;
+  if (session.temp) {
+    throw new Error("请先处理画布中已有的待复制内容");
+  }
+  const ownerFrame = await requireOwnerFrame();
+  const configuredUrl = session.settings.changelogProjectUrl.trim();
+  if (!configuredUrl) {
+    throw new Error("请先在插件设置中配置 Changelog 项目跳转地址");
+  }
+  const parsed = parseFigmaTargetUrlDetailed(configuredUrl);
+  if (!parsed.ok) throw new Error(parsed.error);
+
+  session.generating = true;
+  session.error = undefined;
+  session.notice = "正在创建初始 Change Log";
+  await postSnapshot();
+  try {
+    const result = await generateInitialChangelogContainer(
+      ownerFrame,
+      parsed.target.url,
+    );
+    session.temp = result.temp;
+    session.generating = false;
+    session.notice =
+      "初始 Change Log 已生成并选中，请使用 Figma 原生快捷键复制";
+    await postSnapshot();
+  } catch (error) {
+    session.generating = false;
+    throw error;
+  }
 }
 
 async function useCandidate(archiveKey: string): Promise<void> {
@@ -277,6 +592,7 @@ async function handleGenerate(
   targetUrl?: string,
   pageUpdateLogUrl?: string,
 ): Promise<void> {
+  requireAcceptedComponentVersion();
   if (session.generating) return;
 
   session.form = form;
@@ -326,6 +642,11 @@ async function handleGenerate(
     throw new Error(
       "请先关联当前 Page 的 Page Update Log selection link",
     );
+  }
+  session.projectUpdateLogBinding =
+    await getProjectUpdateLogBinding();
+  if (!session.projectUpdateLogBinding) {
+    throw new Error("请先在插件设置中绑定项目 Update Log");
   }
   if (session.binding.sourceFrameName !== ownerFrame.name) {
     const target = parseFigmaTargetUrl(session.binding.targetUrl);
@@ -396,6 +717,10 @@ async function openTargetAndCleanUp(): Promise<void> {
   if (!temp) {
     throw new Error("生成内容已不存在，请重新生成");
   }
+  if (temp.kind === "initial-container") {
+    await openInitialChangelogTarget(temp);
+    return;
+  }
   if (!session.binding) {
     const frame = await requireOwnerFrame();
     session.binding = getExactBinding(frame);
@@ -417,14 +742,24 @@ async function openTargetAndCleanUp(): Promise<void> {
       "当前 Page 的 Page Update Log 关联已丢失，请重新生成并绑定",
     );
   }
+  session.projectUpdateLogBinding =
+    session.projectUpdateLogBinding ??
+    (await getProjectUpdateLogBinding());
+  if (!session.projectUpdateLogBinding) {
+    throw new Error(
+      "项目 Update Log 关联已丢失，请先在插件设置中重新绑定",
+    );
+  }
 
   session.error = undefined;
-  session.notice = "正在生成页面更新日志并打开 Change Log";
+  session.notice =
+    "正在生成页面与项目更新日志并打开 Change Log";
   await postSnapshot();
 
   let pageUpdateLogCompleted = false;
+  let projectUpdateLogCompleted = false;
   try {
-    await appendPageUpdateLogDetail({
+    const detailInput = {
       page: ownerPage,
       binding: session.pageUpdateLogBinding,
       operationId: `${temp.archiveKey}:${temp.createdAt}`,
@@ -437,18 +772,27 @@ async function openTargetAndCleanUp(): Promise<void> {
         temp.referenceTitle ?? session.form.linkTitle.trim(),
       referenceUrl: temp.referenceUrl ?? session.form.linkUrl.trim(),
       changelogTargetUrl: temp.targetUrl,
-    });
+    };
+    await appendPageUpdateLogDetail(detailInput);
     pageUpdateLogCompleted = true;
+    await appendPageUpdateLogDetail({
+      ...detailInput,
+      page: await requirePageById(
+        session.projectUpdateLogBinding.pageId,
+      ),
+      binding: session.projectUpdateLogBinding,
+    });
+    projectUpdateLogCompleted = true;
     figma.openExternal(temp.targetUrl);
   } catch (error) {
     session.openingTarget = false;
-    if (pageUpdateLogCompleted) {
+    if (pageUpdateLogCompleted || projectUpdateLogCompleted) {
       postMessage({
         type: "COPY_TEXT",
         text: temp.targetUrl,
       });
       throw new Error(
-        `页面更新日志已生成，但无法打开 Change Log；已尝试复制目标链接。${errorMessage(error)}`,
+        `${pageUpdateLogCompleted ? "页面更新日志已生成" : "页面更新日志未完成"}，${projectUpdateLogCompleted ? "项目更新日志已生成" : "项目更新日志未完成"}；已尝试复制目标链接。${errorMessage(error)}`,
       );
     }
     throw error;
@@ -457,8 +801,41 @@ async function openTargetAndCleanUp(): Promise<void> {
   await removeCurrentTemp();
   session.openingTarget = false;
   session.notice =
-    "页面更新日志已置顶，Change Log 跳转已发起。请在目标位置粘贴并置顶，Latest 状态由你手动维护。";
+    "页面与项目更新日志均已置顶，Change Log 跳转已发起。请在目标位置粘贴并置顶，Latest 状态由你手动维护。";
   await postSnapshot();
+}
+
+async function openInitialChangelogTarget(
+  temp: TempRecord,
+): Promise<void> {
+  const ownerFrame = await requireOwnerFrame();
+  const parsed = parseFigmaTargetUrlDetailed(temp.targetUrl);
+  if (!parsed.ok) {
+    session.openingTarget = false;
+    throw new Error("已配置的 Changelog 项目地址无效，请重新配置");
+  }
+
+  session.error = undefined;
+  session.notice = "正在绑定当前 Frame 并打开 Changelog 项目";
+  await postSnapshot();
+  try {
+    session.binding = await saveBinding(
+      ownerFrame,
+      parsed.target,
+      session.binding,
+    );
+    figma.openExternal(parsed.target.url);
+    await removeCurrentTemp();
+    figma.currentPage.selection = [ownerFrame];
+    session.openingTarget = false;
+    session.candidates = getSameNameCandidates(ownerFrame);
+    session.notice =
+      "已绑定 Changelog 项目并删除本地临时内容，请在目标文件中粘贴并放到合适位置";
+    await postSnapshot();
+  } catch (error) {
+    session.openingTarget = false;
+    throw error;
+  }
 }
 
 function openBoundTarget(): void {
@@ -613,6 +990,12 @@ async function postSnapshot(): Promise<void> {
     form: session.form,
     binding: session.binding,
     pageUpdateLogBinding: session.pageUpdateLogBinding,
+    pageUpdateLogAutoStatus: session.pageUpdateLogAutoStatus,
+    projectUpdateLogBinding: session.projectUpdateLogBinding,
+    projectUpdateLogAutoStatus:
+      session.projectUpdateLogAutoStatus,
+    componentUpdate: session.componentUpdate,
+    settings: session.settings,
     candidates: session.candidates.map((candidate) => ({
       ...candidate,
       isExact: false,
@@ -628,6 +1011,26 @@ async function postSnapshot(): Promise<void> {
     error: session.error,
   };
   postMessage({ type: "SNAPSHOT", snapshot });
+}
+
+async function requirePageById(pageId: string): Promise<PageNode> {
+  const node = await figma.getNodeByIdAsync(pageId);
+  if (node?.type !== "PAGE") {
+    throw new Error("项目 Update Log 所属 Page 已不存在");
+  }
+  return node;
+}
+
+function requireAcceptedComponentVersion(): void {
+  if (session.componentUpdate.status === "update-available") {
+    throw new Error("发现组件新版本，请先在设置中完成组件更新");
+  }
+  if (
+    session.componentUpdate.status === "checking" ||
+    session.componentUpdate.status === "updating"
+  ) {
+    throw new Error("组件版本处理中，请稍后再试");
+  }
 }
 
 async function selectionForSnapshot(): Promise<

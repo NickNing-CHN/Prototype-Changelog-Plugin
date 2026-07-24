@@ -2,7 +2,9 @@ import {
   type ArchiveForm,
   type FormErrors,
   type ParsedTarget,
+  type PluginSettings,
 } from "./types";
+import { PROJECT_UPDATE_LOG_PAGE_NAME } from "./constants";
 
 const FIGMA_HOSTS = new Set(["figma.com", "www.figma.com"]);
 const SUPPORTED_FIGMA_FILE_TYPES = new Set(["design", "file", "proto"]);
@@ -17,6 +19,18 @@ export function emptyForm(): ArchiveForm {
     linkTitle: "",
     linkUrl: "",
   };
+}
+
+export function emptySettings(): PluginSettings {
+  return {
+    changelogProjectUrl: "",
+  };
+}
+
+export function isProjectUpdateLogPageName(value: string): boolean {
+  return (
+    value.trim().toLowerCase() === PROJECT_UPDATE_LOG_PAGE_NAME
+  );
 }
 
 export function validateForm(form: ArchiveForm): FormErrors {
@@ -163,6 +177,15 @@ export function replaceFigmaTargetNodeId(
   }
   const separator = targetUrl.includes("?") ? "&" : "?";
   return `${targetUrl}${separator}node-id=${normalizedNodeId}`;
+}
+
+export function makeFigmaNodeUrl(
+  fileKey: string,
+  nodeId: string,
+  fileName = "Prototype",
+): string {
+  const safeFileName = encodeURIComponent(fileName.trim() || "Prototype");
+  return `https://www.figma.com/design/${fileKey}/${safeFileName}?node-id=${nodeId.replaceAll(":", "-")}`;
 }
 
 export function propertyDisplayName(propertyName: string): string {

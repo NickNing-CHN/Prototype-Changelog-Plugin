@@ -8,6 +8,31 @@ export type SelectionStatus =
   | "nested";
 
 export type WorkflowStage = "editing" | "generating" | "ready-to-copy";
+export type PageUpdateLogAutoStatus =
+  | "idle"
+  | "scanning"
+  | "not-found"
+  | "creating";
+export type ProjectUpdateLogAutoStatus =
+  | "idle"
+  | "binding"
+  | "creating-page"
+  | "creating-log";
+export type ComponentUpdateStatus =
+  | "idle"
+  | "checking"
+  | "update-available"
+  | "updating"
+  | "current";
+
+export interface ComponentUpdateState {
+  status: ComponentUpdateStatus;
+  changedLabels: string[];
+}
+
+export interface PluginSettings {
+  changelogProjectUrl: string;
+}
 
 export interface ArchiveForm {
   bodyText: string;
@@ -87,6 +112,7 @@ export interface TempRecord {
   bodyText?: string;
   referenceTitle?: string;
   referenceUrl?: string;
+  kind?: "archive" | "initial-container";
 }
 
 export interface AppSnapshot {
@@ -96,6 +122,11 @@ export interface AppSnapshot {
   form: ArchiveForm;
   binding?: BindingRecord;
   pageUpdateLogBinding?: PageUpdateLogBindingRecord;
+  pageUpdateLogAutoStatus: PageUpdateLogAutoStatus;
+  projectUpdateLogBinding?: PageUpdateLogBindingRecord;
+  projectUpdateLogAutoStatus: ProjectUpdateLogAutoStatus;
+  componentUpdate: ComponentUpdateState;
+  settings: PluginSettings;
   candidates: BindingCandidate[];
   temp?: TempRecord;
   stage: WorkflowStage;
@@ -110,6 +141,16 @@ export type UiToPluginMessage =
   | { type: "CLEAR_FORM" }
   | { type: "BIND_TARGET"; targetUrl: string }
   | { type: "BIND_PAGE_UPDATE_LOG"; targetUrl: string }
+  | { type: "AUTO_BIND_PAGE_UPDATE_LOG" }
+  | { type: "CREATE_PAGE_UPDATE_LOG" }
+  | { type: "BIND_PROJECT_UPDATE_LOG"; targetUrl: string }
+  | { type: "AUTO_BIND_PROJECT_UPDATE_LOG" }
+  | { type: "REVEAL_PROJECT_UPDATE_LOG" }
+  | { type: "CHECK_COMPONENT_UPDATES" }
+  | { type: "APPLY_COMPONENT_UPDATES" }
+  | { type: "SAVE_SETTINGS"; settings: PluginSettings }
+  | { type: "OPEN_CHANGELOG_PROJECT" }
+  | { type: "CREATE_CHANGELOG_CONTAINER" }
   | { type: "USE_CANDIDATE"; archiveKey: string }
   | {
       type: "GENERATE";

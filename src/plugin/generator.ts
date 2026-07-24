@@ -1,8 +1,6 @@
 import {
-  CHANGELOG_COMPONENT_KEY,
   COMPONENT_PROPERTY_NAMES,
   LAYER_NAMES,
-  PLUGIN_DATA_KEYS,
 } from "../shared/constants";
 import {
   SCHEMA_VERSION,
@@ -12,6 +10,8 @@ import {
 } from "../shared/types";
 import {
   formatLocalDateTime,
+  makeArchiveKey,
+  makeFigmaNodeUrl,
   propertyDisplayName,
 } from "../shared/utils";
 import {
@@ -19,10 +19,143 @@ import {
   loadFontsInTree,
   materializeComponentNodes,
 } from "./freeze";
-import { writeTempRecord } from "./persistence";
+import { getLibraryComponent } from "./component-library";
+import { getFileIdentity, writeTempRecord } from "./persistence";
 import { getArchiveContainer } from "./selection";
 
-let cachedComponentPromise: Promise<ComponentNode> | undefined;
+export async function generateInitialChangelogContainer(
+  ownerFrame: FrameNode,
+  targetUrl: string,
+): Promise<{ node: InstanceNode; temp: TempRecord }> {
+  let container: InstanceNode | undefined;
+  let prototypeClone: SceneNode | undefined;
+  let initialChangelog: InstanceNode | undefined;
+  const archiveDate = formatLocalDateTime();
+
+  try {
+    const fileKey = figma.fileKey;
+    if (!fileKey) {
+      throw new Error(
+        "当前插件无法读取文件 key，请重新导入启用了 Private Plugin API 的 manifest.json",
+      );
+    }
+    const archiveContainer = getArchiveContainer(ownerFrame);
+    const componentPromise = Promise.all([
+      importChangelogContainerComponent(),
+      importChangelogComponent(),
+    ]);
+
+    prototypeClone = materializeComponentNodes(ownerFrame.clone());
+    appendWithContext(
+      archiveContainer,
+      prototypeClone,
+      "无法准备初始版本原型副本",
+    );
+    if (prototypeClone.type === "INSTANCE") {
+      prototypeClone = prototypeClone.detachInstance();
+    }
+    const cloneToFreeze = prototypeClone;
+    const freezePromise = (async () => {
+      await copyResolvedVariableModes(ownerFrame, cloneToFreeze);
+      await freezePrototypeClone(cloneToFreeze);
+    })();
+
+    const [componentResult, freezeResult] = await Promise.allSettled([
+      componentPromise,
+      freezePromise,
+    ]);
+    if (componentResult.status === "rejected") {
+      throw componentResult.reason;
+    }
+    if (freezeResult.status === "rejected") {
+      throw freezeResult.reason;
+    }
+
+    const [containerComponent, changelogComponent] =
+      componentResult.value;
+    container = containerComponent.createInstance();
+    container.name = LAYER_NAMES.changelogContainer;
+    appendWithContext(
+      archiveContainer,
+      container,
+      "无法把初始 Change Log 放到原型画布",
+    );
+
+    initialChangelog = changelogComponent.createInstance();
+    initialChangelog.name = LAYER_NAMES.changelog;
+    const changelogProperties = resolveRequiredProperties(
+      changelogComponent.componentPropertyDefinitions,
+    );
+    initialChangelog.setProperties({
+      [changelogProperties.showReference]: false,
+      [changelogProperties.latest]: true,
+    });
+
+    await Promise.all([
+      loadFontsInTree(container),
+      loadFontsInTree(initialChangelog),
+    ]);
+    const containerFields = resolveContainerFields(container);
+    const changelogFields = resolveTextFields(initialChangelog);
+    const frameLink = makeFigmaNodeUrl(
+      fileKey,
+      ownerFrame.id,
+      ownerFrame.name,
+    );
+    setLinkedText(
+      containerFields.frameName,
+      ownerFrame.name,
+      frameLink,
+    );
+    setText(changelogFields.number, archiveDate);
+    setText(changelogFields.body, "初始版本");
+
+    prototypeClone.x = 0;
+    prototypeClone.y = 0;
+    clearSlot(changelogFields.slot);
+    appendWithContext(
+      changelogFields.slot,
+      prototypeClone,
+      "无法把初始版本原型写入 Change Log Slot",
+    );
+    prototypeClone = undefined;
+
+    clearSlot(containerFields.slot);
+    appendWithContext(
+      containerFields.slot,
+      initialChangelog,
+      "无法把初始版本记录写入 Changelog Slot",
+    );
+    initialChangelog = undefined;
+
+    placeNextToSource(container, ownerFrame);
+    const temp = writeTempRecord(container, {
+      schemaVersion: SCHEMA_VERSION,
+      sourceFileIdentity: await getFileIdentity(),
+      contentNodeId: ownerFrame.id,
+      contentNodeName: ownerFrame.name,
+      sourceNodeId: ownerFrame.id,
+      sourceFrameName: ownerFrame.name,
+      targetUrl,
+      archiveKey: makeArchiveKey(),
+      createdAt: new Date().toISOString(),
+      archiveDate,
+      bodyText: "初始版本",
+      referenceTitle: "",
+      referenceUrl: "",
+      kind: "initial-container",
+    });
+
+    figma.currentPage.selection = [container];
+    figma.viewport.scrollAndZoomIntoView([container]);
+    return { node: container, temp };
+  } catch (error) {
+    prototypeClone?.remove();
+    initialChangelog?.remove();
+    container?.remove();
+    throw error;
+  }
+}
 
 export async function generateChangelog(
   content: SceneNode,
@@ -121,6 +254,7 @@ export async function generateChangelog(
       bodyText: form.bodyText.trim(),
       referenceTitle: form.linkTitle.trim(),
       referenceUrl: form.linkUrl.trim(),
+      kind: "archive",
     });
 
     figma.currentPage.selection = [instance];
@@ -135,44 +269,22 @@ export async function generateChangelog(
 
 async function importChangelogComponent(): Promise<ComponentNode> {
   try {
-    cachedComponentPromise ??= loadCachedOrImportComponent();
-    const component = await cachedComponentPromise;
-    if (component.removed) {
-      cachedComponentPromise = undefined;
-      return importChangelogComponent();
-    }
-    return component;
+    return await getLibraryComponent("changelog");
   } catch (error) {
-    cachedComponentPromise = undefined;
     throw new Error(
       `无法加载 Change Log 组件。请确认组件已发布且你有访问权限。${detail(error)}`,
     );
   }
 }
 
-async function loadCachedOrImportComponent(): Promise<ComponentNode> {
-  const cachedNodeId = figma.root.getPluginData(
-    PLUGIN_DATA_KEYS.componentNodeId,
-  );
-  if (cachedNodeId) {
-    const node = await figma.getNodeByIdAsync(cachedNodeId);
-    if (
-      node?.type === "COMPONENT" &&
-      node.key === CHANGELOG_COMPONENT_KEY
-    ) {
-      return node;
-    }
-    figma.root.setPluginData(PLUGIN_DATA_KEYS.componentNodeId, "");
+async function importChangelogContainerComponent(): Promise<ComponentNode> {
+  try {
+    return await getLibraryComponent("changelog-container");
+  } catch (error) {
+    throw new Error(
+      `无法加载 Changelog 容器组件。请确认组件已发布且你有访问权限。${detail(error)}`,
+    );
   }
-
-  const component = await figma.importComponentByKeyAsync(
-    CHANGELOG_COMPONENT_KEY,
-  );
-  figma.root.setPluginData(
-    PLUGIN_DATA_KEYS.componentNodeId,
-    component.id,
-  );
-  return component;
 }
 
 function resolveRequiredProperties(
@@ -238,6 +350,18 @@ function resolveTextFields(instance: InstanceNode): {
   return { number, body, link, slot };
 }
 
+function resolveContainerFields(instance: InstanceNode): {
+  frameName: TextNode;
+  slot: SlotNode;
+} {
+  const texts = instance.findAllWithCriteria({ types: ["TEXT"] });
+  const slots = instance.findAllWithCriteria({ types: ["SLOT"] });
+  return {
+    frameName: uniqueNamed(texts, LAYER_NAMES.changelogFrameName),
+    slot: uniqueNamed(slots, LAYER_NAMES.changelogContainerSlot),
+  };
+}
+
 function uniqueNamed<T extends SceneNode>(nodes: T[], name: string): T {
   const matches = nodes.filter((node) => node.name === name);
   if (matches.length !== 1 || !matches[0]) {
@@ -271,6 +395,14 @@ function uniqueLinkText(nodes: TextNode[]): TextNode {
 
 function setText(node: TextNode, value: string): void {
   node.characters = value;
+}
+
+function setLinkedText(node: TextNode, value: string, url: string): void {
+  node.characters = value;
+  node.setRangeHyperlink(0, value.length, {
+    type: "URL",
+    value: url,
+  });
 }
 
 function clearSlot(slot: SlotNode): void {

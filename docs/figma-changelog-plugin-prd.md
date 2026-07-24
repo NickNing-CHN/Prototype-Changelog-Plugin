@@ -2,9 +2,9 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 文档版本 | v1.4 |
+| 文档版本 | v1.5 |
 | 文档状态 | 已确认，可进入开发 |
-| 更新日期 | 2026-07-23 |
+| 更新日期 | 2026-07-24 |
 | 阅读对象 | 后续负责设计、实现和测试该插件的 Codex |
 | 产品形态 | Figma 内部私有插件 |
 | 目标用户 | 内部产品经理、产品设计师及其他负责维护原型历史的成员 |
@@ -28,7 +28,7 @@
 
 团队使用原型文件维护最新设计，使用独立的 Change Log 文件保存历史版本。当前归档依赖设计师手工创建 Change Log 结构、填写版本信息、复制原型和查找目标位置。操作分散，容易漏填字段、粘贴到错误位置或使用不一致的版式。
 
-本插件在原型文件内完成信息收集、Change Log 组件生成、历史原型冻结、目标链接匹配和 Page 级更新日志维护。用户手动复制生成结果；确认复制后，插件先在当前原型 Page 的 `Page Update Log` 中置顶生成一条 `PageUpdateLogDetail`，再打开对应的 Change Log 页面或容器，由用户完成粘贴和旧版本 Latest 状态维护。
+本插件在原型文件内完成信息收集、Change Log 组件生成、历史原型冻结、目标链接匹配，以及 Page 级与项目级更新日志维护。用户手动复制生成结果；确认复制后，插件分别在当前原型 Page 的 `Page Update Log` 和项目总 `Update Log` 中置顶生成同一条 `PageUpdateLogDetail`，再打开对应的 Change Log 页面或容器。
 
 ### 1.2 需求目标
 
@@ -80,6 +80,13 @@
 9. 按 Figma Page 绑定并记忆 `Page Update Log` 组件实例。
 10. 用户确认复制时生成 `PageUpdateLogDetail` 并插入当前 Page 日志 Slot 的最上方。
 11. 处理失效关联、同名冲突、生成失败和临时内容清理。
+12. 用户手动触发时，只扫描当前 Page 的顶层图层并自动绑定 `Page Update Log`。
+13. 自动扫描未命中时，可在当前 Page 插入并绑定 `Page Update Log`，页面名称自动写入组件。
+14. 在插件设置中预先保存独立 Changelog 项目跳转地址。
+15. 未绑定的 Frame 可生成完整 Changelog 容器及“初始版本”，复制后打开预设项目并自动建立 Frame 关联。
+16. 当前文件单独绑定一个项目 `Update Log`，复用 `Page Update Log` 组件。
+17. 自动绑定时查找名为 `change log` 的 Page；Page 或组件实例缺失时自动创建。
+18. 每次普通归档同时向当前 Page 日志与项目总日志写入同一条 Detail，并分别置顶。
 
 ### 2.3 适用场景
 
@@ -128,6 +135,9 @@
 | Latest | Latest | Change Log 组件中的布尔属性，控制 Latest version 标识。 | 新记录默认 `true`；插件不修改历史记录，后续状态由用户手动维护。 |
 | Page Update Log | Page Update Log | 放置在每个原型 Figma Page 内的页面级更新日志组件。 | 每个 Page 单独绑定一个实例，绑定主体是 Page ID。 |
 | PageUpdateLogDetail | PageUpdateLogDetail | 每次 Change Log 归档对应的一条页面级摘要记录。 | 用户确认复制时生成，并插入 Page Update Log Slot 的第 0 位。 |
+| 项目 Update Log | Project Update Log | 汇总当前 Figma 文件内所有 Page 变更的总日志。 | 复用 Page Update Log 组件；绑定保存在文件根节点，目标位于 `change log` Page。 |
+| Changelog 容器 | Changelog 容器 | 用于某个原型 Frame 首次建立完整历史结构的外层组件。 | 节点 `0:10`；包含 Frame name 与承载单条记录的 Slot。 |
+| Changelog 项目跳转地址 | Changelog 项目跳转地址 | 用户在插件设置中预先配置的另一 Figma Design 文件或目标地址。 | 保存在本机 clientStorage；“创建”流程复制完成后打开并作为 Frame 关联目标。 |
 
 ### 3.1 组件依赖与字段映射
 
@@ -147,8 +157,8 @@
 | --- | --- | --- | --- |
 | Number | 系统生成 | 名称为 `Number` 的文本节点 | 点击生成时写入用户设备本地时间，精确到秒，格式为 `YYYY/MM/DD HH:mm:ss`。 |
 | Body text | 用户手动输入 | 名称为 `Body text` 的文本节点 | 必填；支持多行并保留换行。 |
-| Link title | 用户可选输入 | `Link` 容器内名称为 `Text` 的文本节点 | Link title 和 Link URL 必须同时为空或同时有值。 |
-| Link URL | 用户可选输入 | `Text` 文本的完整字符范围 | 设置 URL 超链接；MVP 只接受 `http://` 或 `https://` 绝对地址。 |
+| 资源链接文字标题 | 用户可选输入 | `Link` 容器内名称为 `Text` 的文本节点 | 资源链接文字标题和资源 Link 必须同时为空或同时有值。 |
+| 资源 Link | 用户可选输入 | `Text` 文本的完整字符范围 | 设置 URL 超链接；MVP 只接受 `http://` 或 `https://` 绝对地址。 |
 | Show reference | 系统计算 | 布尔属性 `Show reference#1:0` | Link title 和 URL 均有值时为 `true`，均为空时为 `false`。 |
 | Latest | 系统默认 | 布尔属性 `Latest#1:2` | 新记录默认 `true`；插件不修改目标文件中的其他记录。 |
 | 原型副本 | 当前选中的局部 SceneNode | Slot 属性 `Protpype Container#1:1` | 克隆并冻结后插入 Slot，不移动或修改源图层。 |
@@ -183,6 +193,7 @@
 | --- | --- | --- | --- |
 | Page Update Log | [组件链接](https://www.figma.com/design/srnmhJl3XYQr8UutopG0ib/Changelog-Component?node-id=13-321&t=KU3tcM01F9BfODTS-11) | `13:321` | `1f0ba794b3e3695f9cd998d953df5d52a7d12c4d` |
 | PageUpdateLogDetail | [组件链接](https://www.figma.com/design/srnmhJl3XYQr8UutopG0ib/Changelog-Component?node-id=13-571&t=KU3tcM01F9BfODTS-11) | `13:571` | `abd5613cc8bb31fb0254f58bbd78636b0369628f` |
+| Changelog 容器 | [组件链接](https://www.figma.com/design/srnmhJl3XYQr8UutopG0ib/Changelog-Component?node-id=0-10&t=KU3tcM01F9BfODTS-11) | `0:10` | `89fca6ef60dd6e9ee2e52e152ac9d78cd9bdde81` |
 
 `Page Update Log` 中用于承载明细的节点名称为 `Slot`，类型为 `SLOT`。`PageUpdateLogDetail` 没有组件属性，字段通过实例内部的稳定图层名称写入。
 
@@ -192,7 +203,7 @@
 | --- | --- | --- |
 | `Frame Name` | 本次归档内容所属的最外层原型 Frame 名称及其 selection link | 写入同名文本节点，并对完整文本范围设置指向该顶层 Frame 的 URL。 |
 | `date` | 本次 Change Log 生成时使用的本地时间 | 与 Change Log 的 `Number` 使用同一次生成时间，精确到秒，格式为 `YYYY/MM/DD HH:mm:ss`。 |
-| 参考链接容器 `Changelog Link` 内的 `link` | Change Log 表单中的 Link title 与 Link URL | 可选；有完整链接时保留标题并设置 URL，没有链接时隐藏该容器。 |
+| 参考链接容器 `Changelog Link` 内的 `link` | Change Log 表单中的资源链接文字标题与资源 Link | 可选；有完整链接时保留标题并设置 URL，没有链接时隐藏该容器。 |
 | 文本节点 `Changelog Link` | 当前 Frame 推荐粘贴目标容器的 selection link | 保留组件默认显示标题，对完整文本范围设置目标 URL。 |
 | `Body text` | Change Log 表单中的更新内容 | 保留多行内容。 |
 
@@ -203,6 +214,33 @@
 3. 绑定记录写入当前 Page 的 pluginData；同一 Page 后续选择任何原型 Frame 都自动复用。
 4. 不同 Page 的绑定互不影响。
 5. 绑定节点被删除、移动到其他 Page 或更换为其他组件时，原绑定失效并要求重新绑定。
+6. 自动绑定只能由用户点击触发；插件不得在启动、切换 Page 或选择变化时自动扫描。
+7. 自动绑定只遍历 `currentPage.children`，只接受顶层 `INSTANCE`，不得遍历 Section、Frame 或 Instance 的后代。
+8. 未命中时结果页提供“创建更新日志目录”和“手动创建”。前者导入 `Page Update Log` 并插入当前 Page，后者返回 selection link 输入页。
+9. 自动创建时通过组件 TEXT 属性写入当前 Page 名称；当前发布组件属性显示名为 `Frame ID`，代码同时兼容 `pagename` 与 `Page Name`。
+10. 自动发现或创建后，插件以当前文件 key 与实例 node-id 生成 selection link，并将记录写入当前 Page pluginData。
+
+### 3.3 首次创建 Changelog 容器
+
+1. 插件设置中提供 `Changelog 项目跳转地址`，使用本机 clientStorage 保存。
+2. 地址已绑定时以只读状态展示“已绑定：目标名称”及“查看”“更改”按钮，不继续展示输入框；未绑定或点击“更改”后才展示输入框。
+3. 当前顶层原型 Frame 未绑定时，同时展示“配置”和“创建”。
+4. 点击“创建”后导入 `Changelog` 容器组件 `0:10`。
+5. 容器内 `Frame name` 写入当前顶层 Frame 名称，并对完整文本设置指向该 Frame 的 selection link。
+6. 容器 Slot 中只放置一条 Change Log 记录：`Number` 写入当前本地时间，`Body text` 固定为“初始版本”，`Show reference=false`，`Latest=true`。
+7. 初始记录的原型 Slot 放入当前顶层 Frame 的冻结副本。
+8. 用户手动复制完整容器后点击“已复制，去粘贴”；插件将预设项目地址写为当前 Frame 的正式关联，打开目标地址并删除原型文件内的临时容器。
+9. 插件无法得知用户粘贴后产生的新 node-id，因此首次创建后的自动关联目标是预设项目地址，而不是粘贴后实例的 selection link。用户可随后通过“更改”改成精确容器链接。
+
+### 3.4 项目 Update Log
+
+1. 插件设置中展示项目 Update Log 的绑定状态，支持自动绑定、手动绑定、查看和更改。
+2. 自动绑定按忽略大小写与首尾空格的规则查找名为 `change log` 的 Page。
+3. Page 不存在时创建名为 `Change Log` 的 Page；Page 存在但没有顶层 Page Update Log 实例时，导入当前已确认版本的组件并创建实例。
+4. 手动绑定只接受当前文件、`change log` Page 内 Page Update Log 实例的 selection link。
+5. 项目绑定写入文件根节点 pluginData，不受当前选择和 Page 切换影响。
+6. 用户确认复制时，插件以同一 operationId 依次写入当前 Page 日志和项目总日志。两个目标均使用 `slot.insertChild(0, detail)` 置顶。
+7. 任一目标写入失败时不删除待复制内容、不发起跳转；用户重试时通过 operationId 去重，已成功的目标不会重复新增。
 
 ## 4. 流程图
 
@@ -339,27 +377,27 @@ stateDiagram-v2
 | 字段 | 必填 | 输入规则 | 默认值 / 交互 |
 | --- | --- | --- | --- |
 | Body text | 是 | 去除首尾空格后不能为空；支持多行。 | 无默认值。 |
-| 资源链接 | 否 | 作为链接标题，与 Link URL 成组填写。占位提示为“例如 PRD 文档”。 | 默认空。 |
-| Link URL | 否 | 与 Link title 成组填写；必须为 HTTP 或 HTTPS 绝对地址。 | 默认空。 |
+| 资源链接文字标题 | 否 | 作为链接标题，与资源 Link 成组填写。占位提示为“例如 PRD 文档”。 | 默认空。 |
+| 资源 Link | 否 | 与资源链接文字标题成组填写；必须为 HTTP 或 HTTPS 绝对地址。 | 默认空。 |
 | date | 系统字段 | 用户不可编辑。 | 在点击生成时取设备本地时间，精确到秒。 |
 
 #### 校验反馈
 
 - 用户离开字段或点击生成时触发校验。
-- 资源链接与 URL 只填写一项时，插件阻止生成，并在缺失字段下显示提示。
+- 资源链接文字标题与资源 Link 只填写一项时，插件阻止生成，并在缺失字段下显示提示。
 - URL 格式错误时，插件保留输入内容，等待用户修改。
 - 表单未通过校验时，底部按钮不可进入生成阶段。
 - 当前文件共用一份表单草稿；取消选择、更换图层、切换 Page、完成生成或成功跳转均不切换或清空草稿。
 - 表单标题右侧提供“一键清除”；仅当至少一个字段有内容时可用，空表单时显示禁用状态。
-- 用户确认“一键清除”后才清空更新内容、资源链接标题和 Link URL；系统生成的更新时间不属于表单草稿。
+- 用户确认“一键清除”后才清空更新内容、资源链接文字标题和资源 Link；系统生成的更新时间不属于表单草稿。
 
 ### 5.5 目标链接绑定功能
 
 #### 首次绑定
 
 1. 关联状态统一显示在插件内容顶部，不在表单底部占用独立配置区域。
-2. 当前归属原型 Frame 未绑定时，顶部显示“当前原型未配置 Change Log 容器”和“去配置”按钮。
-3. 点击“去配置”或已绑定状态的“更改”后，通过 Bottom Sheet 展示目标链接输入框和同名候选。
+2. 当前归属原型 Frame 未绑定时，顶部显示“当前原型未配置 Change Log 容器”和“配置”按钮。
+3. 点击“配置”或已绑定状态的“更改”后，通过 Bottom Sheet 展示目标链接输入框和同名候选。
 4. 当前归属原型 Frame 没有精确关联，且没有同名候选时，Bottom Sheet 只展示目标链接输入框。
 5. MVP 接受 Figma Design 文件链接、Page link 和节点 selection link。
 6. 链接输入接受纯 Figma URL，并兼容省略 `https://` 的 Figma 地址。
@@ -476,9 +514,9 @@ stateDiagram-v2
 
 - 配置对象是归档内容所属的 Figma Page，不是原型 Frame。
 - 未绑定时，用户粘贴当前 Page 内 `Page Update Log` 实例的 selection link。
-- 未绑定时，插件内容顶部显示“当前页面未配置更新日志容器”和“去配置”按钮。
-- 已绑定时，顶部显示“已绑定更新日志容器”，并提供“查看”和“更改”。
-- “去配置”或“更改”通过 Bottom Sheet 展示链接输入框。
+- 未绑定时，插件内容顶部显示“当前页面未配置更新日志目录”和“配置”按钮。
+- 已绑定时，顶部显示“已绑定更新日志目录”，并提供“查看”和“更改”。
+- “配置”或“更改”通过 Bottom Sheet 展示链接输入框。
 - selection link 必须属于当前原型文件并包含 `node-id`。
 - 绑定成功后，同一 Page 后续不再要求重复输入。
 - 插件提供“定位查看”和“更换关联地址”。
@@ -490,7 +528,7 @@ stateDiagram-v2
 - 触发时机是用户确认已经复制 Change Log，并点击底部跳转按钮时。
 - Detail 使用发布组件创建实例，外层保持组件实例状态。
 - 写入 Frame Name、date、Body text、参考链接和 Change Log 目标链接。
-- 新 Detail 优先从目标 Slot 已有的合法 `PageUpdateLogDetail` 克隆，再使用 `slot.insertChild(0, detail)` 插入最上方；Slot 被手动清空时才从组件库导入新实例。
+- 新 Detail 从当前已确认的缓存组件创建，再使用 `slot.insertChild(0, detail)` 插入最上方。
 - Slot 中仅存在组件默认占位 Detail 且所有字段仍为默认值时，首次写入删除该占位内容。
 - 每条临时生成内容使用稳定操作标识写入 Detail pluginData；跳转失败后重试时不得产生重复 Detail。
 
@@ -595,6 +633,9 @@ stateDiagram-v2
 | Page 日志未绑定 | 当前 Page 没有有效的 Page Update Log 关联 | 不允许生成，要求粘贴 selection link | 请关联当前 Page 的 Page Update Log |
 | Page 日志链接错误 | 链接无 node-id、来自其他文件或节点不在当前 Page | 不保存关联 | 请复制当前 Page 内 Page Update Log 实例的链接 |
 | Page 日志组件不匹配 | selection link 指向其他节点或组件 | 不保存关联 | 链接指向的节点不是 Page Update Log |
+| 项目日志未绑定 | 当前文件没有有效的项目 Update Log 关联 | 不允许生成 | 请在插件设置中自动或手动绑定项目 Update Log |
+| 项目日志 Page 不匹配 | 手动链接不在 `change log` Page | 不保存关联 | 项目 Update Log 必须位于 change log Page |
+| 双写部分失败 | Page 或项目日志只有一个写入成功 | 保留临时内容并允许重试；已成功目标按 operationId 去重 | 显示两个目标各自的完成状态 |
 | 同名关联冲突 | 同名 Frame 对应多个目标 | 展示候选列表 | 请选择本次使用的 Change Log |
 | 组件导入失败 | 无权限、组件未发布或网络失败 | 不创建临时内容，允许重试 | 无法加载 Change Log 组件 |
 | 组件结构不兼容 | 缺少属性、文本节点或 Slot | 终止生成并列出缺失项 | Change Log 组件结构已变化 |
@@ -679,6 +720,9 @@ MVP 不需要新增埋点，也不接入外部埋点平台。插件处理的原�
 | Detail 字段 | 用户已手动复制，当前 Page 日志已绑定 | 用户点击生成日志并打开 Change Log | Detail 的 Frame Name、date、Body text 与两类链接符合映射 |
 | Frame Name 跳转 | 当前 Page 日志已绑定且本次归档属于顶层原型 Frame | 插件生成 PageUpdateLogDetail | Frame Name 显示顶层 Frame 名称，点击后打开并定位该 Frame |
 | Detail 置顶 | Slot 已包含历史 Detail | 用户点击生成日志并打开 Change Log | 新 Detail 位于 Slot 第 0 位，历史顺序保持 |
+| 项目日志自动创建 | 当前文件没有 `change log` Page | 用户在设置中点击自动绑定 | 创建 Change Log Page、Page Update Log 实例并完成项目绑定 |
+| 项目日志自动绑定 | `change log` Page 已有 Page Update Log 实例 | 用户点击自动绑定 | 不创建重复实例，直接保存项目绑定 |
+| Page 与项目双写 | 两类日志均已绑定 | 用户确认复制并打开目标 | 两个 Slot 顶部各出现一条字段完全相同的 Detail |
 | Detail 去重 | Detail 已生成但 openExternal 失败 | 用户再次点击跳转 | 插件复用本次 Detail，不重复创建 |
 | 跳转 | 用户已手动复制，目标为有效 selection link | 用户点击生成日志并打开 Change Log | Detail 生成后，Figma 打开目标链接并定位到对应节点 |
 | 跳转终态 | 插件已调用 `openExternal` | 用户尚未粘贴 | 插件只记录“跳转已发起”，不声称归档成功 |
@@ -704,7 +748,11 @@ MVP 不需要新增埋点，也不接入外部埋点平台。插件处理的原�
 - manifest 使用 Figma Design 编辑模式和动态页面访问要求。
 - 插件需要与 Figma Slots GA 对应的最新 `@figma/plugin-typings`。
 - 组件通过 `importComponentByKeyAsync` 导入。
-- 首次成功导入后保存组件节点 ID；后续运行先校验并复用 Change Log 与 PageUpdateLogDetail 组件，缓存失效时再按 component key 导入。
+- 正常生成优先使用文件内缓存的组件节点，不在每次生成时访问组件库。
+- 设置页提供“检查更新”；只有用户点击后才按 component key 导入已发布组件并与当前缓存的结构指纹比较。
+- 发现变化时显示待更新提示，用户点击“更新组件”后才把新组件节点设为后续生成来源；待确认状态会保存在当前 Figma 文件中。
+- PageUpdateLogDetail 不克隆 Slot 内可能过期的默认实例作为新记录来源，而是从当前已确认的缓存组件创建。
+- 组件应在原发布组件上迭代以保持 component key 稳定；如果删除并重建组件，需要同步更新插件内配置的 component key。
 - 文本写入前需要加载组件和原型使用的字体。
 - 超链接写入文本完整字符范围。
 - 目标跳转使用 `figma.openExternal`。

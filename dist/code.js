@@ -1,5 +1,244 @@
 "use strict";
 (() => {
+  // src/shared/constants.ts
+  var CHANGELOG_COMPONENT_KEY = "5066326dbc9ea07d30434abe6436382729ad5f99";
+  var CHANGELOG_CONTAINER_COMPONENT_KEY = "89fca6ef60dd6e9ee2e52e152ac9d78cd9bdde81";
+  var PAGE_UPDATE_LOG_COMPONENT_KEY = "1f0ba794b3e3695f9cd998d953df5d52a7d12c4d";
+  var PAGE_UPDATE_LOG_DETAIL_COMPONENT_KEY = "abd5613cc8bb31fb0254f58bbd78636b0369628f";
+  var PLUGIN_DATA_KEYS = {
+    binding: "prototypeChangelog.binding.v1",
+    bindingIndex: "prototypeChangelog.bindingIndex.v1",
+    fileIdentity: "prototypeChangelog.fileIdentity.v1",
+    componentNodeId: "prototypeChangelog.componentNodeId.v1",
+    changelogContainerComponentNodeId: "prototypeChangelog.changelogContainerComponentNodeId.v1",
+    pageUpdateLogComponentNodeId: "prototypeChangelog.pageUpdateLogComponentNodeId.v1",
+    pageUpdateLogBinding: "prototypeChangelog.pageUpdateLogBinding.v1",
+    projectUpdateLogBinding: "prototypeChangelog.projectUpdateLogBinding.v1",
+    pageUpdateLogDetailComponentNodeId: "prototypeChangelog.pageUpdateLogDetailComponentNodeId.v1",
+    pageUpdateLogDetailRecord: "prototypeChangelog.pageUpdateLogDetailRecord.v1",
+    componentFingerprints: "prototypeChangelog.componentFingerprints.v1",
+    pendingComponentUpdates: "prototypeChangelog.pendingComponentUpdates.v1",
+    temp: "prototypeChangelog.temp.v1",
+    tempIndex: "prototypeChangelog.tempIndex.v1"
+  };
+  var PROJECT_UPDATE_LOG_PAGE_NAME = "change log";
+  var CLIENT_STORAGE_KEYS = {
+    draftPrefix: "prototypeChangelog.draft.v1",
+    settings: "prototypeChangelog.settings.v1"
+  };
+  var LAYER_NAMES = {
+    changelog: "changelog",
+    changelogContainer: "Changelog",
+    changelogContainerSlot: "Slot",
+    changelogFrameName: "Frame name",
+    number: "Number",
+    body: "Body text",
+    date: "date",
+    linkContainer: "Link",
+    linkText: "Text",
+    slot: "Protpype Container",
+    pageUpdateLog: "Page Update Log",
+    pageUpdateLogSlot: "Slot",
+    pageUpdateLogDetail: "PageUpdateLogDetail",
+    pageUpdateFrameName: "Frame Name",
+    pageUpdateDate: "date",
+    pageUpdateBody: "Body text",
+    pageUpdateReferenceContainer: "Changelog Link",
+    pageUpdateReferenceText: "link",
+    pageUpdateChangelogLink: "Changelog Link"
+  };
+  var COMPONENT_PROPERTY_NAMES = {
+    showReference: "Show reference",
+    latest: "Latest",
+    prototypeSlot: "Protpype Container",
+    pageNameAliases: ["pagename", "Page Name", "Frame ID"]
+  };
+
+  // src/plugin/component-library.ts
+  var ASSETS = {
+    changelog: {
+      key: CHANGELOG_COMPONENT_KEY,
+      cacheKey: PLUGIN_DATA_KEYS.componentNodeId,
+      label: "Change Log"
+    },
+    "changelog-container": {
+      key: CHANGELOG_CONTAINER_COMPONENT_KEY,
+      cacheKey: PLUGIN_DATA_KEYS.changelogContainerComponentNodeId,
+      label: "Changelog \u76EE\u5F55"
+    },
+    "page-update-log": {
+      key: PAGE_UPDATE_LOG_COMPONENT_KEY,
+      cacheKey: PLUGIN_DATA_KEYS.pageUpdateLogComponentNodeId,
+      label: "Page Update Log"
+    },
+    "page-update-log-detail": {
+      key: PAGE_UPDATE_LOG_DETAIL_COMPONENT_KEY,
+      cacheKey: PLUGIN_DATA_KEYS.pageUpdateLogDetailComponentNodeId,
+      label: "PageUpdateLogDetail"
+    }
+  };
+  var ASSET_IDS = Object.keys(ASSETS);
+  var pendingComponents = /* @__PURE__ */ new Map();
+  var pendingFingerprints = /* @__PURE__ */ new Map();
+  async function getLibraryComponent(assetId) {
+    const cached = await getCachedComponent(assetId);
+    if (cached) return cached;
+    const component = await importAsset(assetId);
+    cacheComponent(assetId, component);
+    return component;
+  }
+  async function checkComponentUpdates() {
+    const storedFingerprints = readFingerprints();
+    const baselines = /* @__PURE__ */ new Map();
+    await Promise.all(
+      ASSET_IDS.map(async (assetId) => {
+        const stored = storedFingerprints[assetId];
+        if (stored) {
+          baselines.set(assetId, stored);
+          return;
+        }
+        const cached = await getCachedComponent(assetId);
+        baselines.set(
+          assetId,
+          cached ? await fingerprintComponent(cached) : void 0
+        );
+      })
+    );
+    const imported = await Promise.all(
+      ASSET_IDS.map(async (assetId) => ({
+        assetId,
+        component: await importAsset(assetId)
+      }))
+    );
+    const latest = await Promise.all(
+      imported.map(async ({ assetId, component }) => ({
+        assetId,
+        component,
+        fingerprint: await fingerprintComponent(component)
+      }))
+    );
+    pendingComponents = /* @__PURE__ */ new Map();
+    pendingFingerprints = /* @__PURE__ */ new Map();
+    const changedAssets = [];
+    const nextFingerprints = { ...storedFingerprints };
+    for (const item of latest) {
+      const baseline = baselines.get(item.assetId);
+      if (baseline && baseline !== item.fingerprint) {
+        changedAssets.push(item.assetId);
+        pendingComponents.set(item.assetId, item.component);
+        pendingFingerprints.set(item.assetId, item.fingerprint);
+        continue;
+      }
+      cacheComponent(item.assetId, item.component);
+      nextFingerprints[item.assetId] = item.fingerprint;
+    }
+    writeFingerprints(nextFingerprints);
+    writePendingAssets(changedAssets);
+    return {
+      changedAssets,
+      changedLabels: changedAssets.map(
+        (assetId) => ASSETS[assetId].label
+      )
+    };
+  }
+  async function applyComponentUpdates() {
+    const pendingAssets = readPendingAssets();
+    if (pendingAssets.length === 0) return [];
+    const fingerprints = readFingerprints();
+    const updatedLabels = [];
+    for (const assetId of pendingAssets) {
+      const component = pendingComponents.get(assetId) ?? await importAsset(assetId);
+      const fingerprint = pendingFingerprints.get(assetId) ?? await fingerprintComponent(component);
+      cacheComponent(assetId, component);
+      fingerprints[assetId] = fingerprint;
+      updatedLabels.push(ASSETS[assetId].label);
+    }
+    writeFingerprints(fingerprints);
+    writePendingAssets([]);
+    pendingComponents.clear();
+    pendingFingerprints.clear();
+    return updatedLabels;
+  }
+  function getPendingComponentUpdateLabels() {
+    return readPendingAssets().map((assetId) => ASSETS[assetId].label);
+  }
+  async function getCachedComponent(assetId) {
+    const asset = ASSETS[assetId];
+    const nodeId = figma.root.getPluginData(asset.cacheKey);
+    if (!nodeId) return void 0;
+    const node = await figma.getNodeByIdAsync(nodeId);
+    if (node?.type === "COMPONENT" && node.key === asset.key) {
+      return node;
+    }
+    figma.root.setPluginData(asset.cacheKey, "");
+    return void 0;
+  }
+  async function importAsset(assetId) {
+    return figma.importComponentByKeyAsync(ASSETS[assetId].key);
+  }
+  function cacheComponent(assetId, component) {
+    figma.root.setPluginData(ASSETS[assetId].cacheKey, component.id);
+  }
+  async function fingerprintComponent(component) {
+    const exported = await component.exportAsync({
+      format: "JSON_REST_V1"
+    });
+    const serialized = JSON.stringify(exported);
+    let first = 2166136261;
+    let second = 5381;
+    for (let index = 0; index < serialized.length; index += 1) {
+      const code = serialized.charCodeAt(index);
+      first = Math.imul(first ^ code, 16777619);
+      second = Math.imul(second, 33) ^ code;
+    }
+    return `${serialized.length}:${(first >>> 0).toString(16)}:${(second >>> 0).toString(16)}`;
+  }
+  function readFingerprints() {
+    const value = figma.root.getPluginData(
+      PLUGIN_DATA_KEYS.componentFingerprints
+    );
+    if (!value) return {};
+    try {
+      const parsed = JSON.parse(value);
+      const result = {};
+      for (const assetId of ASSET_IDS) {
+        if (typeof parsed[assetId] === "string") {
+          result[assetId] = parsed[assetId];
+        }
+      }
+      return result;
+    } catch {
+      return {};
+    }
+  }
+  function writeFingerprints(fingerprints) {
+    figma.root.setPluginData(
+      PLUGIN_DATA_KEYS.componentFingerprints,
+      JSON.stringify(fingerprints)
+    );
+  }
+  function readPendingAssets() {
+    const value = figma.root.getPluginData(
+      PLUGIN_DATA_KEYS.pendingComponentUpdates
+    );
+    if (!value) return [];
+    try {
+      const parsed = JSON.parse(value);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(
+        (value2) => typeof value2 === "string" && Object.prototype.hasOwnProperty.call(ASSETS, value2)
+      );
+    } catch {
+      return [];
+    }
+  }
+  function writePendingAssets(assetIds) {
+    figma.root.setPluginData(
+      PLUGIN_DATA_KEYS.pendingComponentUpdates,
+      assetIds.length > 0 ? JSON.stringify(assetIds) : ""
+    );
+  }
+
   // src/shared/utils.ts
   var FIGMA_HOSTS = /* @__PURE__ */ new Set(["figma.com", "www.figma.com"]);
   var SUPPORTED_FIGMA_FILE_TYPES = /* @__PURE__ */ new Set(["design", "file", "proto"]);
@@ -9,6 +248,14 @@
       linkTitle: "",
       linkUrl: ""
     };
+  }
+  function emptySettings() {
+    return {
+      changelogProjectUrl: ""
+    };
+  }
+  function isProjectUpdateLogPageName(value) {
+    return value.trim().toLowerCase() === PROJECT_UPDATE_LOG_PAGE_NAME;
   }
   function validateForm(form) {
     const errors = {};
@@ -117,6 +364,10 @@
     const separator = targetUrl.includes("?") ? "&" : "?";
     return `${targetUrl}${separator}node-id=${normalizedNodeId}`;
   }
+  function makeFigmaNodeUrl(fileKey, nodeId, fileName = "Prototype") {
+    const safeFileName = encodeURIComponent(fileName.trim() || "Prototype");
+    return `https://www.figma.com/design/${fileKey}/${safeFileName}?node-id=${nodeId.replaceAll(":", "-")}`;
+  }
   function propertyDisplayName(propertyName) {
     const marker = propertyName.lastIndexOf("#");
     return marker === -1 ? propertyName : propertyName.slice(0, marker);
@@ -187,48 +438,6 @@
   function inferTargetKind(nodeId) {
     return nodeId.startsWith("0:") ? "page" : "node";
   }
-
-  // src/shared/constants.ts
-  var CHANGELOG_COMPONENT_KEY = "5066326dbc9ea07d30434abe6436382729ad5f99";
-  var PAGE_UPDATE_LOG_COMPONENT_KEY = "1f0ba794b3e3695f9cd998d953df5d52a7d12c4d";
-  var PAGE_UPDATE_LOG_DETAIL_COMPONENT_KEY = "abd5613cc8bb31fb0254f58bbd78636b0369628f";
-  var PLUGIN_DATA_KEYS = {
-    binding: "prototypeChangelog.binding.v1",
-    bindingIndex: "prototypeChangelog.bindingIndex.v1",
-    fileIdentity: "prototypeChangelog.fileIdentity.v1",
-    componentNodeId: "prototypeChangelog.componentNodeId.v1",
-    pageUpdateLogBinding: "prototypeChangelog.pageUpdateLogBinding.v1",
-    pageUpdateLogDetailComponentNodeId: "prototypeChangelog.pageUpdateLogDetailComponentNodeId.v1",
-    pageUpdateLogDetailRecord: "prototypeChangelog.pageUpdateLogDetailRecord.v1",
-    temp: "prototypeChangelog.temp.v1",
-    tempIndex: "prototypeChangelog.tempIndex.v1"
-  };
-  var CLIENT_STORAGE_KEYS = {
-    draftPrefix: "prototypeChangelog.draft.v1"
-  };
-  var LAYER_NAMES = {
-    changelog: "changelog",
-    number: "Number",
-    body: "Body text",
-    date: "date",
-    linkContainer: "Link",
-    linkText: "Text",
-    slot: "Protpype Container",
-    pageUpdateLog: "Page Update Log",
-    pageUpdateLogSlot: "Slot",
-    pageUpdateLogDetail: "PageUpdateLogDetail",
-    pageUpdateFrameName: "Frame Name",
-    pageUpdateDate: "date",
-    pageUpdateBody: "Body text",
-    pageUpdateReferenceContainer: "Changelog Link",
-    pageUpdateReferenceText: "link",
-    pageUpdateChangelogLink: "Changelog Link"
-  };
-  var COMPONENT_PROPERTY_NAMES = {
-    showReference: "Show reference",
-    latest: "Latest",
-    prototypeSlot: "Protpype Container"
-  };
 
   // src/shared/types.ts
   var SCHEMA_VERSION = "1";
@@ -614,6 +823,18 @@
   }
 
   // src/plugin/persistence.ts
+  async function loadSettings() {
+    const value = await figma.clientStorage.getAsync(
+      CLIENT_STORAGE_KEYS.settings
+    );
+    return normalizeSettings(value);
+  }
+  async function saveSettings(settings) {
+    await figma.clientStorage.setAsync(
+      CLIENT_STORAGE_KEYS.settings,
+      settings
+    );
+  }
   async function getFileIdentity() {
     const existing = figma.root.getPluginData(PLUGIN_DATA_KEYS.fileIdentity);
     if (existing) return existing;
@@ -779,6 +1000,13 @@
       linkUrl: value.linkUrl
     };
   }
+  function normalizeSettings(value) {
+    if (!value || typeof value !== "object") return emptySettings();
+    const settings = value;
+    return {
+      changelogProjectUrl: typeof settings.changelogProjectUrl === "string" ? settings.changelogProjectUrl : ""
+    };
+  }
   function sharedDraftKey(fileIdentity) {
     return `${CLIENT_STORAGE_KEYS.draftPrefix}:${fileIdentity}:shared`;
   }
@@ -885,7 +1113,125 @@
   }
 
   // src/plugin/generator.ts
-  var cachedComponentPromise;
+  async function generateInitialChangelogContainer(ownerFrame, targetUrl) {
+    let container;
+    let prototypeClone;
+    let initialChangelog;
+    const archiveDate = formatLocalDateTime();
+    try {
+      const fileKey = figma.fileKey;
+      if (!fileKey) {
+        throw new Error(
+          "\u5F53\u524D\u63D2\u4EF6\u65E0\u6CD5\u8BFB\u53D6\u6587\u4EF6 key\uFF0C\u8BF7\u91CD\u65B0\u5BFC\u5165\u542F\u7528\u4E86 Private Plugin API \u7684 manifest.json"
+        );
+      }
+      const archiveContainer = getArchiveContainer(ownerFrame);
+      const componentPromise = Promise.all([
+        importChangelogContainerComponent(),
+        importChangelogComponent()
+      ]);
+      prototypeClone = materializeComponentNodes(ownerFrame.clone());
+      appendWithContext(
+        archiveContainer,
+        prototypeClone,
+        "\u65E0\u6CD5\u51C6\u5907\u521D\u59CB\u7248\u672C\u539F\u578B\u526F\u672C"
+      );
+      if (prototypeClone.type === "INSTANCE") {
+        prototypeClone = prototypeClone.detachInstance();
+      }
+      const cloneToFreeze = prototypeClone;
+      const freezePromise = (async () => {
+        await copyResolvedVariableModes(ownerFrame, cloneToFreeze);
+        await freezePrototypeClone(cloneToFreeze);
+      })();
+      const [componentResult, freezeResult] = await Promise.allSettled([
+        componentPromise,
+        freezePromise
+      ]);
+      if (componentResult.status === "rejected") {
+        throw componentResult.reason;
+      }
+      if (freezeResult.status === "rejected") {
+        throw freezeResult.reason;
+      }
+      const [containerComponent, changelogComponent] = componentResult.value;
+      container = containerComponent.createInstance();
+      container.name = LAYER_NAMES.changelogContainer;
+      appendWithContext(
+        archiveContainer,
+        container,
+        "\u65E0\u6CD5\u628A\u521D\u59CB Change Log \u653E\u5230\u539F\u578B\u753B\u5E03"
+      );
+      initialChangelog = changelogComponent.createInstance();
+      initialChangelog.name = LAYER_NAMES.changelog;
+      const changelogProperties = resolveRequiredProperties(
+        changelogComponent.componentPropertyDefinitions
+      );
+      initialChangelog.setProperties({
+        [changelogProperties.showReference]: false,
+        [changelogProperties.latest]: true
+      });
+      await Promise.all([
+        loadFontsInTree(container),
+        loadFontsInTree(initialChangelog)
+      ]);
+      const containerFields = resolveContainerFields(container);
+      const changelogFields = resolveTextFields(initialChangelog);
+      const frameLink = makeFigmaNodeUrl(
+        fileKey,
+        ownerFrame.id,
+        ownerFrame.name
+      );
+      setLinkedText(
+        containerFields.frameName,
+        ownerFrame.name,
+        frameLink
+      );
+      setText(changelogFields.number, archiveDate);
+      setText(changelogFields.body, "\u521D\u59CB\u7248\u672C");
+      prototypeClone.x = 0;
+      prototypeClone.y = 0;
+      clearSlot(changelogFields.slot);
+      appendWithContext(
+        changelogFields.slot,
+        prototypeClone,
+        "\u65E0\u6CD5\u628A\u521D\u59CB\u7248\u672C\u539F\u578B\u5199\u5165 Change Log Slot"
+      );
+      prototypeClone = void 0;
+      clearSlot(containerFields.slot);
+      appendWithContext(
+        containerFields.slot,
+        initialChangelog,
+        "\u65E0\u6CD5\u628A\u521D\u59CB\u7248\u672C\u8BB0\u5F55\u5199\u5165 Changelog Slot"
+      );
+      initialChangelog = void 0;
+      placeNextToSource(container, ownerFrame);
+      const temp = writeTempRecord(container, {
+        schemaVersion: SCHEMA_VERSION,
+        sourceFileIdentity: await getFileIdentity(),
+        contentNodeId: ownerFrame.id,
+        contentNodeName: ownerFrame.name,
+        sourceNodeId: ownerFrame.id,
+        sourceFrameName: ownerFrame.name,
+        targetUrl,
+        archiveKey: makeArchiveKey(),
+        createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+        archiveDate,
+        bodyText: "\u521D\u59CB\u7248\u672C",
+        referenceTitle: "",
+        referenceUrl: "",
+        kind: "initial-container"
+      });
+      figma.currentPage.selection = [container];
+      figma.viewport.scrollAndZoomIntoView([container]);
+      return { node: container, temp };
+    } catch (error) {
+      prototypeClone?.remove();
+      initialChangelog?.remove();
+      container?.remove();
+      throw error;
+    }
+  }
   async function generateChangelog(content, ownerFrame, binding, form) {
     let instance;
     let clone;
@@ -967,7 +1313,8 @@
         archiveDate,
         bodyText: form.bodyText.trim(),
         referenceTitle: form.linkTitle.trim(),
-        referenceUrl: form.linkUrl.trim()
+        referenceUrl: form.linkUrl.trim(),
+        kind: "archive"
       });
       figma.currentPage.selection = [instance];
       figma.viewport.scrollAndZoomIntoView([instance]);
@@ -980,39 +1327,21 @@
   }
   async function importChangelogComponent() {
     try {
-      cachedComponentPromise ??= loadCachedOrImportComponent();
-      const component = await cachedComponentPromise;
-      if (component.removed) {
-        cachedComponentPromise = void 0;
-        return importChangelogComponent();
-      }
-      return component;
+      return await getLibraryComponent("changelog");
     } catch (error) {
-      cachedComponentPromise = void 0;
       throw new Error(
         `\u65E0\u6CD5\u52A0\u8F7D Change Log \u7EC4\u4EF6\u3002\u8BF7\u786E\u8BA4\u7EC4\u4EF6\u5DF2\u53D1\u5E03\u4E14\u4F60\u6709\u8BBF\u95EE\u6743\u9650\u3002${detail(error)}`
       );
     }
   }
-  async function loadCachedOrImportComponent() {
-    const cachedNodeId = figma.root.getPluginData(
-      PLUGIN_DATA_KEYS.componentNodeId
-    );
-    if (cachedNodeId) {
-      const node = await figma.getNodeByIdAsync(cachedNodeId);
-      if (node?.type === "COMPONENT" && node.key === CHANGELOG_COMPONENT_KEY) {
-        return node;
-      }
-      figma.root.setPluginData(PLUGIN_DATA_KEYS.componentNodeId, "");
+  async function importChangelogContainerComponent() {
+    try {
+      return await getLibraryComponent("changelog-container");
+    } catch (error) {
+      throw new Error(
+        `\u65E0\u6CD5\u52A0\u8F7D Changelog \u5BB9\u5668\u7EC4\u4EF6\u3002\u8BF7\u786E\u8BA4\u7EC4\u4EF6\u5DF2\u53D1\u5E03\u4E14\u4F60\u6709\u8BBF\u95EE\u6743\u9650\u3002${detail(error)}`
+      );
     }
-    const component = await figma.importComponentByKeyAsync(
-      CHANGELOG_COMPONENT_KEY
-    );
-    figma.root.setPluginData(
-      PLUGIN_DATA_KEYS.componentNodeId,
-      component.id
-    );
-    return component;
   }
   function resolveRequiredProperties(definitions) {
     const showReference = findProperty(
@@ -1054,6 +1383,14 @@
     const slot = uniqueNamed(slots, LAYER_NAMES.slot);
     return { number, body, link, slot };
   }
+  function resolveContainerFields(instance) {
+    const texts = instance.findAllWithCriteria({ types: ["TEXT"] });
+    const slots = instance.findAllWithCriteria({ types: ["SLOT"] });
+    return {
+      frameName: uniqueNamed(texts, LAYER_NAMES.changelogFrameName),
+      slot: uniqueNamed(slots, LAYER_NAMES.changelogContainerSlot)
+    };
+  }
   function uniqueNamed(nodes, name) {
     const matches = nodes.filter((node) => node.name === name);
     if (matches.length !== 1 || !matches[0]) {
@@ -1084,6 +1421,13 @@
   }
   function setText(node, value) {
     node.characters = value;
+  }
+  function setLinkedText(node, value, url) {
+    node.characters = value;
+    node.setRangeHyperlink(0, value.length, {
+      type: "URL",
+      value: url
+    });
   }
   function clearSlot(slot) {
     for (const child of [...slot.children]) {
@@ -1120,7 +1464,164 @@
   }
 
   // src/plugin/page-update-log.ts
-  var cachedDetailComponentPromise;
+  async function findAndBindPageUpdateLog(page, previous) {
+    const candidates = page.children.filter(
+      (child) => child.type === "INSTANCE"
+    );
+    const resolved = await Promise.all(
+      candidates.map(async (instance) => {
+        try {
+          return {
+            instance,
+            main: await instance.getMainComponentAsync()
+          };
+        } catch {
+          return void 0;
+        }
+      })
+    );
+    const match = resolved.find(
+      (candidate) => candidate?.main?.key === PAGE_UPDATE_LOG_COMPONENT_KEY
+    );
+    if (!match) return void 0;
+    return bindPageUpdateLog(
+      page,
+      currentFileTarget(match.instance, page),
+      previous
+    );
+  }
+  async function getProjectUpdateLogBinding() {
+    const record = safeJsonParse(
+      figma.root.getPluginData(
+        PLUGIN_DATA_KEYS.projectUpdateLogBinding
+      )
+    );
+    if (!isPageUpdateLogBindingRecord(record)) return void 0;
+    try {
+      await requireBoundPageUpdateLogByRecord(record);
+      return record;
+    } catch {
+      figma.root.setPluginData(
+        PLUGIN_DATA_KEYS.projectUpdateLogBinding,
+        ""
+      );
+      return void 0;
+    }
+  }
+  async function bindProjectUpdateLog(target, previous) {
+    if (!target.nodeId) {
+      throw new Error(
+        "\u9879\u76EE Update Log \u5FC5\u987B\u4F7F\u7528\u7EC4\u4EF6\u5B9E\u4F8B\u7684 selection link"
+      );
+    }
+    if (figma.fileKey && target.fileKey !== figma.fileKey) {
+      throw new Error("\u9879\u76EE Update Log \u94FE\u63A5\u5FC5\u987B\u6765\u81EA\u5F53\u524D\u539F\u578B\u6587\u4EF6");
+    }
+    const node = await figma.getNodeByIdAsync(target.nodeId);
+    const page = node ? owningPage(node) : void 0;
+    if (node?.type !== "INSTANCE" || !page) {
+      throw new Error("\u94FE\u63A5\u6CA1\u6709\u6307\u5411\u5F53\u524D\u6587\u4EF6\u5185\u7684\u7EC4\u4EF6\u5B9E\u4F8B");
+    }
+    if (!isProjectUpdateLogPage(page)) {
+      throw new Error(
+        `\u9879\u76EE Update Log \u5FC5\u987B\u653E\u5728\u540D\u4E3A\u201C${PROJECT_UPDATE_LOG_PAGE_NAME}\u201D\u7684 Page \u4E2D`
+      );
+    }
+    if (!await hasMainComponentKey(node, PAGE_UPDATE_LOG_COMPONENT_KEY)) {
+      throw new Error(
+        "\u94FE\u63A5\u6307\u5411\u7684\u8282\u70B9\u4E0D\u662F\u6307\u5B9A\u7684 Page Update Log \u7EC4\u4EF6\u5B9E\u4F8B"
+      );
+    }
+    const record = makeBindingRecord(
+      page,
+      node,
+      target,
+      previous
+    );
+    figma.root.setPluginData(
+      PLUGIN_DATA_KEYS.projectUpdateLogBinding,
+      JSON.stringify(record)
+    );
+    return record;
+  }
+  async function autoBindOrCreateProjectUpdateLog(previous, onStatus) {
+    await figma.loadAllPagesAsync();
+    let page = figma.root.children.find(isProjectUpdateLogPage);
+    let createdPage = false;
+    if (!page) {
+      await onStatus?.("creating-page");
+      page = figma.createPage();
+      page.name = "Change Log";
+      createdPage = true;
+    }
+    await onStatus?.("binding");
+    const existing = await findPageUpdateLogInstance(page);
+    if (existing) {
+      const binding2 = await bindProjectUpdateLog(
+        currentFileTarget(existing, page),
+        previous
+      );
+      return {
+        binding: binding2,
+        node: existing,
+        createdPage,
+        createdLog: false
+      };
+    }
+    await onStatus?.("creating-log");
+    const created = await createAndBindPageUpdateLog(page);
+    const binding = await bindProjectUpdateLog(
+      currentFileTarget(created.node, page),
+      previous
+    );
+    return {
+      binding,
+      node: created.node,
+      createdPage,
+      createdLog: true
+    };
+  }
+  async function revealProjectUpdateLog(binding) {
+    const node = await requireBoundPageUpdateLogByRecord(binding);
+    const page = owningPage(node);
+    if (!page) throw new Error("\u9879\u76EE Update Log \u6240\u5C5E Page \u5DF2\u4E0D\u5B58\u5728");
+    await figma.setCurrentPageAsync(page);
+    page.selection = [node];
+    figma.viewport.scrollAndZoomIntoView([node]);
+  }
+  async function createAndBindPageUpdateLog(page, previous) {
+    let instance;
+    try {
+      const component = await importPageUpdateLogComponent();
+      const pageNameProperty = findTextPropertyByAliases(
+        component.componentPropertyDefinitions,
+        COMPONENT_PROPERTY_NAMES.pageNameAliases
+      );
+      if (!pageNameProperty) {
+        throw new Error(
+          `Page Update Log \u7EC4\u4EF6\u7F3A\u5C11\u9875\u9762\u540D\u79F0\u6587\u672C\u5C5E\u6027\uFF08\u652F\u6301\uFF1A${COMPONENT_PROPERTY_NAMES.pageNameAliases.join("\u3001")}\uFF09`
+        );
+      }
+      instance = component.createInstance();
+      instance.name = LAYER_NAMES.pageUpdateLog;
+      instance.setProperties({
+        [pageNameProperty]: page.name
+      });
+      page.appendChild(instance);
+      placeAtPageEnd(instance, page);
+      const binding = await bindPageUpdateLog(
+        page,
+        currentFileTarget(instance, page),
+        previous
+      );
+      return { binding, node: instance };
+    } catch (error) {
+      instance?.remove();
+      throw new Error(
+        `\u65E0\u6CD5\u81EA\u52A8\u521B\u5EFA Page Update Log\u3002${errorDetail(error)}`
+      );
+    }
+  }
   async function appendPageUpdateLogDetail(input) {
     const pageUpdateLog = await requireBoundPageUpdateLog(
       input.page,
@@ -1145,7 +1646,7 @@
       detail2.name = LAYER_NAMES.pageUpdateLogDetail;
       const fields = resolveDetailFields(detail2);
       await loadFontsInTree(detail2);
-      setLinkedText(
+      setLinkedText2(
         fields.frameName,
         input.frameName,
         replaceFigmaTargetNodeId(
@@ -1163,7 +1664,7 @@
       );
       fields.referenceContainer.visible = hasReference;
       if (hasReference) {
-        setLinkedText(
+        setLinkedText2(
           fields.reference,
           input.referenceTitle.trim(),
           input.referenceUrl.trim()
@@ -1216,21 +1717,20 @@
     return void 0;
   }
   async function createCompatibleDetail(slot) {
+    let template;
     for (const child of slot.children) {
       if (child.type !== "INSTANCE") continue;
-      let clone;
       try {
-        clone = child.clone();
-        const main = await clone.getMainComponentAsync();
+        const main = await child.getMainComponentAsync();
         if (main?.key === PAGE_UPDATE_LOG_DETAIL_COMPONENT_KEY) {
-          return { detail: clone, template: child };
+          template = child;
+          break;
         }
       } catch {
       }
-      if (clone && !clone.removed) clone.remove();
     }
     const component = await importPageUpdateLogDetailComponent();
-    return { detail: component.createInstance() };
+    return { detail: component.createInstance(), template };
   }
   async function bindPageUpdateLog(page, target, previous) {
     if (!target.nodeId) {
@@ -1252,18 +1752,7 @@
         "\u94FE\u63A5\u6307\u5411\u7684\u8282\u70B9\u4E0D\u662F\u6307\u5B9A\u7684 Page Update Log \u7EC4\u4EF6\u5B9E\u4F8B"
       );
     }
-    const now = (/* @__PURE__ */ new Date()).toISOString();
-    const record = {
-      schemaVersion: SCHEMA_VERSION,
-      pageId: page.id,
-      pageName: page.name,
-      nodeId: node.id,
-      nodeName: node.name,
-      targetUrl: target.url,
-      targetFileKey: target.fileKey,
-      createdAt: previous?.createdAt ?? now,
-      updatedAt: now
-    };
+    const record = makeBindingRecord(page, node, target, previous);
     page.setPluginData(
       PLUGIN_DATA_KEYS.pageUpdateLogBinding,
       JSON.stringify(record)
@@ -1305,48 +1794,65 @@
     }
     return node;
   }
+  async function requireBoundPageUpdateLogByRecord(binding) {
+    const node = await figma.getNodeByIdAsync(binding.nodeId);
+    const page = node ? owningPage(node) : void 0;
+    if (node?.type !== "INSTANCE" || !page || page.id !== binding.pageId || !isProjectUpdateLogPage(page) || !await hasMainComponentKey(node, PAGE_UPDATE_LOG_COMPONENT_KEY)) {
+      throw new Error(
+        "\u9879\u76EE Update Log \u5173\u8054\u7684\u7EC4\u4EF6\u5B9E\u4F8B\u4E0D\u5B58\u5728\u6216\u7EC4\u4EF6\u5DF2\u53D8\u5316"
+      );
+    }
+    return node;
+  }
+  async function findPageUpdateLogInstance(page) {
+    const candidates = page.children.filter(
+      (child) => child.type === "INSTANCE"
+    );
+    for (const instance of candidates) {
+      try {
+        if (await hasMainComponentKey(instance, PAGE_UPDATE_LOG_COMPONENT_KEY)) {
+          return instance;
+        }
+      } catch {
+      }
+    }
+    return void 0;
+  }
+  function makeBindingRecord(page, node, target, previous) {
+    const now = (/* @__PURE__ */ new Date()).toISOString();
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      pageId: page.id,
+      pageName: page.name,
+      nodeId: node.id,
+      nodeName: node.name,
+      targetUrl: target.url,
+      targetFileKey: target.fileKey,
+      createdAt: previous?.createdAt ?? now,
+      updatedAt: now
+    };
+  }
   async function hasMainComponentKey(instance, key) {
     const main = await instance.getMainComponentAsync();
     return main?.key === key;
   }
   async function importPageUpdateLogDetailComponent() {
     try {
-      cachedDetailComponentPromise ??= loadCachedOrImportDetailComponent();
-      const component = await cachedDetailComponentPromise;
-      if (component.removed) {
-        cachedDetailComponentPromise = void 0;
-        return importPageUpdateLogDetailComponent();
-      }
-      return component;
+      return await getLibraryComponent("page-update-log-detail");
     } catch (error) {
-      cachedDetailComponentPromise = void 0;
       throw new Error(
         `\u65E0\u6CD5\u52A0\u8F7D PageUpdateLogDetail \u7EC4\u4EF6\u3002\u8BF7\u786E\u8BA4\u7EC4\u4EF6\u5DF2\u53D1\u5E03\u4E14\u4F60\u6709\u8BBF\u95EE\u6743\u9650\u3002${errorDetail(error)}`
       );
     }
   }
-  async function loadCachedOrImportDetailComponent() {
-    const cachedNodeId = figma.root.getPluginData(
-      PLUGIN_DATA_KEYS.pageUpdateLogDetailComponentNodeId
-    );
-    if (cachedNodeId) {
-      const node = await figma.getNodeByIdAsync(cachedNodeId);
-      if (node?.type === "COMPONENT" && node.key === PAGE_UPDATE_LOG_DETAIL_COMPONENT_KEY) {
-        return node;
-      }
-      figma.root.setPluginData(
-        PLUGIN_DATA_KEYS.pageUpdateLogDetailComponentNodeId,
-        ""
+  async function importPageUpdateLogComponent() {
+    try {
+      return await getLibraryComponent("page-update-log");
+    } catch (error) {
+      throw new Error(
+        `\u65E0\u6CD5\u52A0\u8F7D Page Update Log \u7EC4\u4EF6\u3002\u8BF7\u786E\u8BA4\u7EC4\u4EF6\u5DF2\u53D1\u5E03\u4E14\u4F60\u6709\u8BBF\u95EE\u6743\u9650\u3002${errorDetail(error)}`
       );
     }
-    const component = await figma.importComponentByKeyAsync(
-      PAGE_UPDATE_LOG_DETAIL_COMPONENT_KEY
-    );
-    figma.root.setPluginData(
-      PLUGIN_DATA_KEYS.pageUpdateLogDetailComponentNodeId,
-      component.id
-    );
-    return component;
   }
   function resolveDetailFields(instance) {
     const texts = instance.findAllWithCriteria({ types: ["TEXT"] });
@@ -1419,7 +1925,7 @@
   function setText2(node, value) {
     node.characters = value;
   }
-  function setLinkedText(node, title, url) {
+  function setLinkedText2(node, title, url) {
     node.characters = title;
     node.setRangeHyperlink(0, title.length, { type: "URL", value: url });
   }
@@ -1435,10 +1941,48 @@
   function hasTimePrecision(value) {
     return Boolean(value && /\d{2}:\d{2}:\d{2}$/.test(value));
   }
+  function currentFileTarget(node, page) {
+    const fileKey = figma.fileKey;
+    if (!fileKey) {
+      throw new Error(
+        "\u5F53\u524D\u63D2\u4EF6\u65E0\u6CD5\u8BFB\u53D6\u6587\u4EF6 key\uFF0C\u8BF7\u91CD\u65B0\u5BFC\u5165\u542F\u7528\u4E86 Private Plugin API \u7684 manifest.json"
+      );
+    }
+    return {
+      url: makeFigmaNodeUrl(fileKey, node.id, page.name),
+      fileKey,
+      nodeId: node.id,
+      fileName: page.name,
+      kind: "node"
+    };
+  }
+  function findTextPropertyByAliases(definitions, aliases) {
+    const normalizedAliases = aliases.map((name) => name.toLowerCase());
+    return Object.entries(definitions).find(
+      ([name, definition]) => definition.type === "TEXT" && normalizedAliases.includes(propertyDisplayName(name).toLowerCase())
+    )?.[0];
+  }
+  function placeAtPageEnd(node, page) {
+    const siblings = page.children.filter((child) => child.id !== node.id);
+    const rightEdge = siblings.reduce(
+      (maximum, child) => Math.max(maximum, child.x + child.width),
+      0
+    );
+    node.x = rightEdge + 120;
+    node.y = siblings.length ? Math.min(...siblings.map((child) => child.y)) : 0;
+  }
   function belongsToPage(node, page) {
     let current = node;
     while (current && current.type !== "PAGE") current = current.parent;
     return current?.id === page.id;
+  }
+  function owningPage(node) {
+    let current = node;
+    while (current && current.type !== "PAGE") current = current.parent;
+    return current?.type === "PAGE" ? current : void 0;
+  }
+  function isProjectUpdateLogPage(page) {
+    return isProjectUpdateLogPageName(page.name);
   }
   function isPageUpdateLogBindingRecord(value) {
     if (!value || typeof value !== "object") return false;
@@ -1453,6 +1997,15 @@
   // src/code.ts
   var session = {
     form: emptyForm(),
+    pageUpdateLogAutoStatus: "idle",
+    projectUpdateLogAutoStatus: "idle",
+    componentUpdate: {
+      status: "idle",
+      changedLabels: []
+    },
+    settings: {
+      changelogProjectUrl: ""
+    },
     candidates: [],
     generating: false,
     openingTarget: false
@@ -1475,7 +2028,18 @@
   void initialize();
   async function initialize() {
     const fileIdentity = await getFileIdentity();
-    session.form = await loadSharedDraft(fileIdentity);
+    [session.form, session.settings] = await Promise.all([
+      loadSharedDraft(fileIdentity),
+      loadSettings()
+    ]);
+    session.projectUpdateLogBinding = await getProjectUpdateLogBinding();
+    const pendingComponentUpdates = getPendingComponentUpdateLabels();
+    if (pendingComponentUpdates.length > 0) {
+      session.componentUpdate = {
+        status: "update-available",
+        changedLabels: pendingComponentUpdates
+      };
+    }
     const recoverable = await findRecoverableTemp(fileIdentity);
     if (recoverable) {
       session.temp = recoverable;
@@ -1509,6 +2073,36 @@
           return;
         case "BIND_PAGE_UPDATE_LOG":
           await bindCurrentPageUpdateLog(message.targetUrl);
+          return;
+        case "AUTO_BIND_PAGE_UPDATE_LOG":
+          await autoBindCurrentPageUpdateLog();
+          return;
+        case "CREATE_PAGE_UPDATE_LOG":
+          await createCurrentPageUpdateLog();
+          return;
+        case "BIND_PROJECT_UPDATE_LOG":
+          await bindCurrentProjectUpdateLog(message.targetUrl);
+          return;
+        case "AUTO_BIND_PROJECT_UPDATE_LOG":
+          await autoBindCurrentProjectUpdateLog();
+          return;
+        case "REVEAL_PROJECT_UPDATE_LOG":
+          await revealBoundProjectUpdateLog();
+          return;
+        case "CHECK_COMPONENT_UPDATES":
+          await handleCheckComponentUpdates();
+          return;
+        case "APPLY_COMPONENT_UPDATES":
+          await handleApplyComponentUpdates();
+          return;
+        case "SAVE_SETTINGS":
+          await updateSettings(message.settings);
+          return;
+        case "OPEN_CHANGELOG_PROJECT":
+          openConfiguredChangelogProject();
+          return;
+        case "CREATE_CHANGELOG_CONTAINER":
+          await createInitialChangelog();
           return;
         case "USE_CANDIDATE":
           await useCandidate(message.archiveKey);
@@ -1546,6 +2140,20 @@
       session.error = errorMessage2(error);
       session.generating = false;
       session.openingTarget = false;
+      if (session.componentUpdate.status === "checking") {
+        session.componentUpdate = {
+          status: "idle",
+          changedLabels: []
+        };
+      } else if (session.componentUpdate.status === "updating") {
+        session.componentUpdate = {
+          status: "update-available",
+          changedLabels: getPendingComponentUpdateLabels()
+        };
+      }
+      if (session.projectUpdateLogAutoStatus !== "idle") {
+        session.projectUpdateLogAutoStatus = "idle";
+      }
       await postSnapshot();
     }
   }
@@ -1591,6 +2199,7 @@
       await postSnapshot();
       return;
     }
+    session.pageUpdateLogAutoStatus = "idle";
     await syncFromCurrentSelection();
   }
   async function bindTarget(targetUrl) {
@@ -1620,9 +2229,190 @@
       parsedTarget.target,
       session.pageUpdateLogBinding
     );
+    session.pageUpdateLogAutoStatus = "idle";
     session.error = void 0;
-    session.notice = "\u5DF2\u7ED1\u5B9A\u5F53\u524D\u9875\u9762\u7684\u66F4\u65B0\u65E5\u5FD7\u5BB9\u5668";
+    session.notice = "\u5DF2\u7ED1\u5B9A\u5F53\u524D\u9875\u9762\u7684\u66F4\u65B0\u65E5\u5FD7\u76EE\u5F55";
     await postSnapshot();
+  }
+  async function bindCurrentProjectUpdateLog(targetUrl) {
+    const parsedTarget = parseFigmaTargetUrlDetailed(targetUrl);
+    if (!parsedTarget.ok) throw new Error(parsedTarget.error);
+    session.projectUpdateLogBinding = await bindProjectUpdateLog(
+      parsedTarget.target,
+      session.projectUpdateLogBinding
+    );
+    session.projectUpdateLogAutoStatus = "idle";
+    session.error = void 0;
+    session.notice = "\u9879\u76EE Update Log \u5DF2\u7ED1\u5B9A";
+    await postSnapshot();
+  }
+  async function autoBindCurrentProjectUpdateLog() {
+    requireAcceptedComponentVersion();
+    session.projectUpdateLogAutoStatus = "binding";
+    session.error = void 0;
+    session.notice = "\u6B63\u5728\u67E5\u627E change log Page";
+    await postSnapshot();
+    const result = await autoBindOrCreateProjectUpdateLog(
+      session.projectUpdateLogBinding,
+      async (status) => {
+        session.projectUpdateLogAutoStatus = status;
+        session.notice = status === "creating-page" ? "\u672A\u627E\u5230 change log Page\uFF0C\u6B63\u5728\u521B\u5EFA" : status === "creating-log" ? "\u6B63\u5728\u521B\u5EFA\u9879\u76EE Update Log" : "\u6B63\u5728\u67E5\u627E\u9879\u76EE Update Log";
+        await postSnapshot();
+      }
+    );
+    session.projectUpdateLogBinding = result.binding;
+    session.projectUpdateLogAutoStatus = "idle";
+    session.notice = result.createdPage ? "\u5DF2\u521B\u5EFA Change Log Page\u3001\u9879\u76EE Update Log \u5E76\u5B8C\u6210\u7ED1\u5B9A" : result.createdLog ? "\u5DF2\u521B\u5EFA\u9879\u76EE Update Log \u5E76\u5B8C\u6210\u7ED1\u5B9A" : "\u5DF2\u627E\u5230\u5E76\u7ED1\u5B9A\u9879\u76EE Update Log";
+    await postSnapshot();
+  }
+  async function revealBoundProjectUpdateLog() {
+    if (!session.projectUpdateLogBinding) {
+      throw new Error("\u9879\u76EE Update Log \u5C1A\u672A\u7ED1\u5B9A");
+    }
+    await revealProjectUpdateLog(session.projectUpdateLogBinding);
+    session.notice = "\u5DF2\u5B9A\u4F4D\u9879\u76EE Update Log";
+    await postSnapshot();
+  }
+  async function autoBindCurrentPageUpdateLog() {
+    const page = figma.currentPage;
+    session.pageUpdateLogAutoStatus = "scanning";
+    session.error = void 0;
+    session.notice = "\u6B63\u5728\u626B\u63CF\u5F53\u524D Page \u7684\u9876\u5C42\u56FE\u5C42";
+    await postSnapshot();
+    const binding = await findAndBindPageUpdateLog(
+      page,
+      session.pageUpdateLogBinding
+    );
+    if (figma.currentPage.id !== page.id) {
+      session.pageUpdateLogAutoStatus = "idle";
+      await syncFromCurrentSelection();
+      return;
+    }
+    if (binding) {
+      session.pageUpdateLogBinding = binding;
+      session.pageUpdateLogAutoStatus = "idle";
+      session.notice = "\u5DF2\u81EA\u52A8\u627E\u5230\u5E76\u7ED1\u5B9A\u5F53\u524D\u9875\u9762\u7684\u66F4\u65B0\u65E5\u5FD7\u76EE\u5F55";
+    } else {
+      session.pageUpdateLogAutoStatus = "not-found";
+      session.notice = void 0;
+    }
+    await postSnapshot();
+  }
+  async function createCurrentPageUpdateLog() {
+    requireAcceptedComponentVersion();
+    const page = figma.currentPage;
+    session.pageUpdateLogAutoStatus = "creating";
+    session.error = void 0;
+    session.notice = "\u6B63\u5728\u521B\u5EFA\u5F53\u524D\u9875\u9762\u7684\u66F4\u65B0\u65E5\u5FD7\u76EE\u5F55";
+    await postSnapshot();
+    const result = await createAndBindPageUpdateLog(
+      page,
+      session.pageUpdateLogBinding
+    );
+    if (figma.currentPage.id !== page.id) {
+      session.pageUpdateLogAutoStatus = "idle";
+      await syncFromCurrentSelection();
+      return;
+    }
+    session.pageUpdateLogBinding = result.binding;
+    session.pageUpdateLogAutoStatus = "idle";
+    figma.currentPage.selection = [result.node];
+    figma.viewport.scrollAndZoomIntoView([result.node]);
+    session.notice = "Page Update Log \u5DF2\u521B\u5EFA\u5E76\u7ED1\u5B9A\u5230\u5F53\u524D\u9875\u9762";
+    await postSnapshot();
+  }
+  async function handleCheckComponentUpdates() {
+    if (session.componentUpdate.status === "checking" || session.componentUpdate.status === "updating") {
+      return;
+    }
+    session.componentUpdate = {
+      status: "checking",
+      changedLabels: []
+    };
+    session.error = void 0;
+    session.notice = void 0;
+    await postSnapshot();
+    const result = await checkComponentUpdates();
+    session.componentUpdate = result.changedAssets.length > 0 ? {
+      status: "update-available",
+      changedLabels: result.changedLabels
+    } : {
+      status: "current",
+      changedLabels: []
+    };
+    session.notice = result.changedAssets.length > 0 ? `\u53D1\u73B0 ${result.changedAssets.length} \u4E2A\u7EC4\u4EF6\u66F4\u65B0\uFF0C\u8BF7\u786E\u8BA4\u540E\u66F4\u65B0` : "\u5F53\u524D\u7EC4\u4EF6\u5DF2\u662F\u6700\u65B0\u53D1\u5E03\u7248\u672C";
+    await postSnapshot();
+  }
+  async function handleApplyComponentUpdates() {
+    if (session.componentUpdate.status !== "update-available") return;
+    session.componentUpdate = {
+      ...session.componentUpdate,
+      status: "updating"
+    };
+    session.error = void 0;
+    session.notice = void 0;
+    await postSnapshot();
+    const updatedLabels = await applyComponentUpdates();
+    session.componentUpdate = {
+      status: "current",
+      changedLabels: []
+    };
+    session.notice = updatedLabels.length > 0 ? `\u7EC4\u4EF6\u5DF2\u66F4\u65B0\uFF1A${updatedLabels.join("\u3001")}` : "\u5F53\u524D\u7EC4\u4EF6\u5DF2\u662F\u6700\u65B0\u53D1\u5E03\u7248\u672C";
+    await postSnapshot();
+  }
+  async function updateSettings(settings) {
+    const value = settings.changelogProjectUrl.trim();
+    if (!value) {
+      session.settings = { changelogProjectUrl: "" };
+    } else {
+      const parsed = parseFigmaTargetUrlDetailed(value);
+      if (!parsed.ok) throw new Error(parsed.error);
+      session.settings = {
+        changelogProjectUrl: parsed.target.url
+      };
+    }
+    await saveSettings(session.settings);
+    session.error = void 0;
+    session.notice = session.settings.changelogProjectUrl ? "Changelog \u9879\u76EE\u8DF3\u8F6C\u5730\u5740\u5DF2\u4FDD\u5B58" : "Changelog \u9879\u76EE\u8DF3\u8F6C\u5730\u5740\u5DF2\u6E05\u9664";
+    await postSnapshot();
+  }
+  function openConfiguredChangelogProject() {
+    const targetUrl = session.settings.changelogProjectUrl.trim();
+    if (!targetUrl) {
+      throw new Error("\u5C1A\u672A\u7ED1\u5B9A Changelog \u9879\u76EE\u8DF3\u8F6C\u5730\u5740");
+    }
+    figma.openExternal(targetUrl);
+  }
+  async function createInitialChangelog() {
+    requireAcceptedComponentVersion();
+    if (session.generating) return;
+    if (session.temp) {
+      throw new Error("\u8BF7\u5148\u5904\u7406\u753B\u5E03\u4E2D\u5DF2\u6709\u7684\u5F85\u590D\u5236\u5185\u5BB9");
+    }
+    const ownerFrame = await requireOwnerFrame();
+    const configuredUrl = session.settings.changelogProjectUrl.trim();
+    if (!configuredUrl) {
+      throw new Error("\u8BF7\u5148\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u914D\u7F6E Changelog \u9879\u76EE\u8DF3\u8F6C\u5730\u5740");
+    }
+    const parsed = parseFigmaTargetUrlDetailed(configuredUrl);
+    if (!parsed.ok) throw new Error(parsed.error);
+    session.generating = true;
+    session.error = void 0;
+    session.notice = "\u6B63\u5728\u521B\u5EFA\u521D\u59CB Change Log";
+    await postSnapshot();
+    try {
+      const result = await generateInitialChangelogContainer(
+        ownerFrame,
+        parsed.target.url
+      );
+      session.temp = result.temp;
+      session.generating = false;
+      session.notice = "\u521D\u59CB Change Log \u5DF2\u751F\u6210\u5E76\u9009\u4E2D\uFF0C\u8BF7\u4F7F\u7528 Figma \u539F\u751F\u5FEB\u6377\u952E\u590D\u5236";
+      await postSnapshot();
+    } catch (error) {
+      session.generating = false;
+      throw error;
+    }
   }
   async function useCandidate(archiveKey) {
     const frame = await requireOwnerFrame();
@@ -1639,6 +2429,7 @@
     await postSnapshot();
   }
   async function handleGenerate(form, targetUrl, pageUpdateLogUrl) {
+    requireAcceptedComponentVersion();
     if (session.generating) return;
     session.form = form;
     const errors = validateForm(form);
@@ -1685,6 +2476,10 @@
       throw new Error(
         "\u8BF7\u5148\u5173\u8054\u5F53\u524D Page \u7684 Page Update Log selection link"
       );
+    }
+    session.projectUpdateLogBinding = await getProjectUpdateLogBinding();
+    if (!session.projectUpdateLogBinding) {
+      throw new Error("\u8BF7\u5148\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u7ED1\u5B9A\u9879\u76EE Update Log");
     }
     if (session.binding.sourceFrameName !== ownerFrame.name) {
       const target = parseFigmaTargetUrl(session.binding.targetUrl);
@@ -1746,6 +2541,10 @@
     if (!temp) {
       throw new Error("\u751F\u6210\u5185\u5BB9\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u91CD\u65B0\u751F\u6210");
     }
+    if (temp.kind === "initial-container") {
+      await openInitialChangelogTarget(temp);
+      return;
+    }
     if (!session.binding) {
       const frame = await requireOwnerFrame();
       session.binding = getExactBinding(frame);
@@ -1764,12 +2563,19 @@
         "\u5F53\u524D Page \u7684 Page Update Log \u5173\u8054\u5DF2\u4E22\u5931\uFF0C\u8BF7\u91CD\u65B0\u751F\u6210\u5E76\u7ED1\u5B9A"
       );
     }
+    session.projectUpdateLogBinding = session.projectUpdateLogBinding ?? await getProjectUpdateLogBinding();
+    if (!session.projectUpdateLogBinding) {
+      throw new Error(
+        "\u9879\u76EE Update Log \u5173\u8054\u5DF2\u4E22\u5931\uFF0C\u8BF7\u5148\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u91CD\u65B0\u7ED1\u5B9A"
+      );
+    }
     session.error = void 0;
-    session.notice = "\u6B63\u5728\u751F\u6210\u9875\u9762\u66F4\u65B0\u65E5\u5FD7\u5E76\u6253\u5F00 Change Log";
+    session.notice = "\u6B63\u5728\u751F\u6210\u9875\u9762\u4E0E\u9879\u76EE\u66F4\u65B0\u65E5\u5FD7\u5E76\u6253\u5F00 Change Log";
     await postSnapshot();
     let pageUpdateLogCompleted = false;
+    let projectUpdateLogCompleted = false;
     try {
-      await appendPageUpdateLogDetail({
+      const detailInput = {
         page: ownerPage,
         binding: session.pageUpdateLogBinding,
         operationId: `${temp.archiveKey}:${temp.createdAt}`,
@@ -1781,26 +2587,63 @@
         referenceTitle: temp.referenceTitle ?? session.form.linkTitle.trim(),
         referenceUrl: temp.referenceUrl ?? session.form.linkUrl.trim(),
         changelogTargetUrl: temp.targetUrl
-      });
+      };
+      await appendPageUpdateLogDetail(detailInput);
       pageUpdateLogCompleted = true;
+      await appendPageUpdateLogDetail({
+        ...detailInput,
+        page: await requirePageById(
+          session.projectUpdateLogBinding.pageId
+        ),
+        binding: session.projectUpdateLogBinding
+      });
+      projectUpdateLogCompleted = true;
       figma.openExternal(temp.targetUrl);
     } catch (error) {
       session.openingTarget = false;
-      if (pageUpdateLogCompleted) {
+      if (pageUpdateLogCompleted || projectUpdateLogCompleted) {
         postMessage({
           type: "COPY_TEXT",
           text: temp.targetUrl
         });
         throw new Error(
-          `\u9875\u9762\u66F4\u65B0\u65E5\u5FD7\u5DF2\u751F\u6210\uFF0C\u4F46\u65E0\u6CD5\u6253\u5F00 Change Log\uFF1B\u5DF2\u5C1D\u8BD5\u590D\u5236\u76EE\u6807\u94FE\u63A5\u3002${errorMessage2(error)}`
+          `${pageUpdateLogCompleted ? "\u9875\u9762\u66F4\u65B0\u65E5\u5FD7\u5DF2\u751F\u6210" : "\u9875\u9762\u66F4\u65B0\u65E5\u5FD7\u672A\u5B8C\u6210"}\uFF0C${projectUpdateLogCompleted ? "\u9879\u76EE\u66F4\u65B0\u65E5\u5FD7\u5DF2\u751F\u6210" : "\u9879\u76EE\u66F4\u65B0\u65E5\u5FD7\u672A\u5B8C\u6210"}\uFF1B\u5DF2\u5C1D\u8BD5\u590D\u5236\u76EE\u6807\u94FE\u63A5\u3002${errorMessage2(error)}`
         );
       }
       throw error;
     }
     await removeCurrentTemp();
     session.openingTarget = false;
-    session.notice = "\u9875\u9762\u66F4\u65B0\u65E5\u5FD7\u5DF2\u7F6E\u9876\uFF0CChange Log \u8DF3\u8F6C\u5DF2\u53D1\u8D77\u3002\u8BF7\u5728\u76EE\u6807\u4F4D\u7F6E\u7C98\u8D34\u5E76\u7F6E\u9876\uFF0CLatest \u72B6\u6001\u7531\u4F60\u624B\u52A8\u7EF4\u62A4\u3002";
+    session.notice = "\u9875\u9762\u4E0E\u9879\u76EE\u66F4\u65B0\u65E5\u5FD7\u5747\u5DF2\u7F6E\u9876\uFF0CChange Log \u8DF3\u8F6C\u5DF2\u53D1\u8D77\u3002\u8BF7\u5728\u76EE\u6807\u4F4D\u7F6E\u7C98\u8D34\u5E76\u7F6E\u9876\uFF0CLatest \u72B6\u6001\u7531\u4F60\u624B\u52A8\u7EF4\u62A4\u3002";
     await postSnapshot();
+  }
+  async function openInitialChangelogTarget(temp) {
+    const ownerFrame = await requireOwnerFrame();
+    const parsed = parseFigmaTargetUrlDetailed(temp.targetUrl);
+    if (!parsed.ok) {
+      session.openingTarget = false;
+      throw new Error("\u5DF2\u914D\u7F6E\u7684 Changelog \u9879\u76EE\u5730\u5740\u65E0\u6548\uFF0C\u8BF7\u91CD\u65B0\u914D\u7F6E");
+    }
+    session.error = void 0;
+    session.notice = "\u6B63\u5728\u7ED1\u5B9A\u5F53\u524D Frame \u5E76\u6253\u5F00 Changelog \u9879\u76EE";
+    await postSnapshot();
+    try {
+      session.binding = await saveBinding(
+        ownerFrame,
+        parsed.target,
+        session.binding
+      );
+      figma.openExternal(parsed.target.url);
+      await removeCurrentTemp();
+      figma.currentPage.selection = [ownerFrame];
+      session.openingTarget = false;
+      session.candidates = getSameNameCandidates(ownerFrame);
+      session.notice = "\u5DF2\u7ED1\u5B9A Changelog \u9879\u76EE\u5E76\u5220\u9664\u672C\u5730\u4E34\u65F6\u5185\u5BB9\uFF0C\u8BF7\u5728\u76EE\u6807\u6587\u4EF6\u4E2D\u7C98\u8D34\u5E76\u653E\u5230\u5408\u9002\u4F4D\u7F6E";
+      await postSnapshot();
+    } catch (error) {
+      session.openingTarget = false;
+      throw error;
+    }
   }
   function openBoundTarget() {
     if (!session.binding) {
@@ -1920,6 +2763,11 @@
       form: session.form,
       binding: session.binding,
       pageUpdateLogBinding: session.pageUpdateLogBinding,
+      pageUpdateLogAutoStatus: session.pageUpdateLogAutoStatus,
+      projectUpdateLogBinding: session.projectUpdateLogBinding,
+      projectUpdateLogAutoStatus: session.projectUpdateLogAutoStatus,
+      componentUpdate: session.componentUpdate,
+      settings: session.settings,
       candidates: session.candidates.map((candidate) => ({
         ...candidate,
         isExact: false
@@ -1931,6 +2779,21 @@
       error: session.error
     };
     postMessage({ type: "SNAPSHOT", snapshot });
+  }
+  async function requirePageById(pageId) {
+    const node = await figma.getNodeByIdAsync(pageId);
+    if (node?.type !== "PAGE") {
+      throw new Error("\u9879\u76EE Update Log \u6240\u5C5E Page \u5DF2\u4E0D\u5B58\u5728");
+    }
+    return node;
+  }
+  function requireAcceptedComponentVersion() {
+    if (session.componentUpdate.status === "update-available") {
+      throw new Error("\u53D1\u73B0\u7EC4\u4EF6\u65B0\u7248\u672C\uFF0C\u8BF7\u5148\u5728\u8BBE\u7F6E\u4E2D\u5B8C\u6210\u7EC4\u4EF6\u66F4\u65B0");
+    }
+    if (session.componentUpdate.status === "checking" || session.componentUpdate.status === "updating") {
+      throw new Error("\u7EC4\u4EF6\u7248\u672C\u5904\u7406\u4E2D\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5");
+    }
   }
   async function selectionForSnapshot() {
     if (session.temp && session.sourceNodeId) {

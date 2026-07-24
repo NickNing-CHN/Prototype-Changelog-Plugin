@@ -4,12 +4,22 @@ import {
   dedupeByTargetUrl,
   findArchiveOwnerFrameIndex,
   formatLocalDateTime,
+  isProjectUpdateLogPageName,
   isSupportedFrameAncestorPath,
+  makeFigmaNodeUrl,
   parseFigmaTargetUrl,
   propertyDisplayName,
   replaceFigmaTargetNodeId,
   validateForm,
 } from "../src/shared/utils";
+
+describe("isProjectUpdateLogPageName", () => {
+  it("matches the project log Page name without case or outer spaces", () => {
+    expect(isProjectUpdateLogPageName("change log")).toBe(true);
+    expect(isProjectUpdateLogPageName(" Change Log ")).toBe(true);
+    expect(isProjectUpdateLogPageName("changelog")).toBe(false);
+  });
+});
 
 describe("validateForm", () => {
   it("accepts body text without a version field", () => {
@@ -141,6 +151,14 @@ describe("shared helpers", () => {
       ),
     ).toBe(
       "https://www.figma.com/design/file-key/File?node-id=42-99&t=abc",
+    );
+  });
+
+  it("builds a current-file selection link", () => {
+    expect(
+      makeFigmaNodeUrl("file-key", "13:321", "商品管理"),
+    ).toBe(
+      "https://www.figma.com/design/file-key/%E5%95%86%E5%93%81%E7%AE%A1%E7%90%86?node-id=13-321",
     );
   });
 
