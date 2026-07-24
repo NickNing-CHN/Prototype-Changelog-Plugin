@@ -168,7 +168,32 @@ export async function bindFromCandidate(
 }
 
 export function clearBinding(frame: ArchiveOwnerNode): void {
-  frame.setPluginData(PLUGIN_DATA_KEYS.binding, "");
+  const previousFrameValue = frame.getPluginData(
+    PLUGIN_DATA_KEYS.binding,
+  );
+  const previousIndexValue = figma.root.getPluginData(
+    PLUGIN_DATA_KEYS.bindingIndex,
+  );
+  const nextIndex = getBindingIndex().filter(
+    (record) => record.sourceNodeId !== frame.id,
+  );
+  try {
+    frame.setPluginData(PLUGIN_DATA_KEYS.binding, "");
+    figma.root.setPluginData(
+      PLUGIN_DATA_KEYS.bindingIndex,
+      JSON.stringify(nextIndex),
+    );
+  } catch (error) {
+    frame.setPluginData(
+      PLUGIN_DATA_KEYS.binding,
+      previousFrameValue,
+    );
+    figma.root.setPluginData(
+      PLUGIN_DATA_KEYS.bindingIndex,
+      previousIndexValue,
+    );
+    throw error;
+  }
 }
 
 export function markPendingTargetBinding(

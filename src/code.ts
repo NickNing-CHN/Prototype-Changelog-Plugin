@@ -1223,9 +1223,10 @@ async function revealBoundPageUpdateLog(): Promise<void> {
 async function handleClearBinding(): Promise<void> {
   const frame = await requireOwnerFrame();
   clearBinding(frame);
+  clearPendingTargetBinding(frame.id);
   session.binding = undefined;
   session.candidates = getSameNameCandidates(frame);
-  session.notice = "精确关联已移除，请输入新的目标链接";
+  session.notice = "原型变更日志关联已清空";
   await postSnapshot();
 }
 

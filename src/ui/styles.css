@@ -638,6 +638,20 @@ textarea[aria-invalid="true"] {
   margin-top: 14px;
 }
 
+.sheet-actions.with-clear {
+  justify-content: space-between;
+}
+
+.sheet-actions-main {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.clear-binding-action {
+  align-self: center;
+}
+
 .sheet-result {
   display: grid;
   gap: 5px;

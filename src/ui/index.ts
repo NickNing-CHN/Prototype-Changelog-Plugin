@@ -938,11 +938,18 @@ function renderBottomSheet(): string {
       ${
         showSaveActions
           ? `
-            <div class="sheet-actions">
-              <button class="button" type="button" data-action="close-sheet">取消</button>
-              <button class="button primary" type="button" data-action="save-sheet" ${savingSheet ? "disabled" : ""}>
-                ${savingSheet ? "正在保存" : isWecomWebhook ? "保存 Webhook" : "保存关联"}
-              </button>
+            <div class="sheet-actions ${activeSheet === "changelog" && snapshot?.binding ? "with-clear" : ""}">
+              ${
+                activeSheet === "changelog" && snapshot?.binding
+                  ? `<button class="text-button danger clear-binding-action" type="button" data-action="clear-binding">一键清空</button>`
+                  : ""
+              }
+              <div class="sheet-actions-main">
+                <button class="button" type="button" data-action="close-sheet">取消</button>
+                <button class="button primary" type="button" data-action="save-sheet" ${savingSheet ? "disabled" : ""}>
+                  ${savingSheet ? "正在保存" : isWecomWebhook ? "保存 Webhook" : "保存关联"}
+                </button>
+              </div>
             </div>
           `
           : ""
@@ -1383,6 +1390,20 @@ function handleAction(element: HTMLElement): void {
       savingSheet = false;
       sheetReturnTarget = undefined;
       render();
+      return;
+    case "clear-binding":
+      if (
+        window.confirm(
+          "确认清空当前原型变更日志关联吗？清空后需要重新绑定或创建。",
+        )
+      ) {
+        targetUrl = "";
+        activeSheet = undefined;
+        savingSheet = false;
+        sheetReturnTarget = undefined;
+        post({ type: "CLEAR_BINDING" });
+        render();
+      }
       return;
     case "save-sheet":
       if (activeSheet === "changelog") {

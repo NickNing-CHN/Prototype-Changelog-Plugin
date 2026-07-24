@@ -644,6 +644,20 @@ textarea[aria-invalid="true"] {
   margin-top: 14px;
 }
 
+.sheet-actions.with-clear {
+  justify-content: space-between;
+}
+
+.sheet-actions-main {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.clear-binding-action {
+  align-self: center;
+}
+
 .sheet-result {
   display: grid;
   gap: 5px;
@@ -1164,7 +1178,7 @@ textarea[aria-invalid="true"] {
   </head>
   <body>
     <main id="app" aria-live="polite"></main>
-    <script>"use strict";(()=>{var te=new Set(["figma.com","www.figma.com"]),ne=new Set(["design","file","proto"]);function P(e){let t={},o=e.bodyText.trim(),a=e.linkTitle.trim(),r=e.linkUrl.trim();return o||(t.bodyText="\u8BF7\u8F93\u5165\u672C\u6B21\u66F4\u65B0\u5185\u5BB9"),a&&!r?t.linkUrl="\u586B\u5199\u94FE\u63A5\u6807\u9898\u540E\uFF0C\u4E5F\u9700\u8981\u586B\u5199\u5730\u5740":!a&&r&&(t.linkTitle="\u586B\u5199\u94FE\u63A5\u5730\u5740\u540E\uFF0C\u4E5F\u9700\u8981\u586B\u5199\u6807\u9898"),r&&!ae(r)&&(t.linkUrl="\u8BF7\u8F93\u5165\u4EE5 http:// \u6216 https:// \u5F00\u5934\u7684\u6709\u6548\u5730\u5740"),t}function I(e){return Object.keys(e).length>0}function W(e){return Object.values(e).some(t=>t.trim().length>0)}function $(e){let t=re(e);if(!t)return{ok:!1,error:"\u8BF7\u7C98\u8D34 Figma Change Log \u76EE\u6807\u94FE\u63A5"};let o=t.match(/^([a-z][a-z\d+.-]*):\/\/([^/?#]+)(\/[^?#]*)?(?:\?([^#]*))?(?:#.*)?$/i);if(!o)return{ok:!1,error:"\u65E0\u6CD5\u8BC6\u522B\u94FE\u63A5\u683C\u5F0F\uFF0C\u8BF7\u91CD\u65B0\u590D\u5236 Figma \u94FE\u63A5"};let a=o[1]?.toLowerCase(),r=o[2]?.toLowerCase(),c=o[3]??"/",m=o[4]??"";if(!a||!["http","https"].includes(a)||!r||!te.has(r))return{ok:!1,error:"\u76EE\u6807\u5FC5\u987B\u662F figma.com \u7684\u6587\u4EF6\u94FE\u63A5"};let y=c.split("/").filter(Boolean),k=y[0]?.toLowerCase();if(!k||!ne.has(k))return{ok:!1,error:"\u8BF7\u9009\u62E9 Figma Design \u6587\u4EF6\u94FE\u63A5\uFF0C\u4E0D\u652F\u6301 FigJam\u3001Slides \u6216\u793E\u533A\u9875\u9762"};if(!y[1])return{ok:!1,error:"\u94FE\u63A5\u4E2D\u7F3A\u5C11 Figma file key\uFF0C\u8BF7\u91CD\u65B0\u590D\u5236\u6587\u4EF6\u94FE\u63A5"};let R=y[1],Q=N(y.length>=3?y.at(-1)??"Figma Design":"Figma Design"),D=(F(m,"node-id")??F(m,"node_id"))?.trim(),_=D?oe(D):void 0,Z=_?ie(_):"file",ee=k==="proto"?c.replace(/^\/proto(?=\/)/i,"/design"):c;return{ok:!0,target:{url:`https://${r}${ee}${m?`?${m}`:""}`,fileKey:R,nodeId:_,fileName:Q,kind:Z}}}function A(e){let t=e.trim();if(!t)return{ok:!1,error:"\u8BF7\u7C98\u8D34\u4F01\u4E1A\u5FAE\u4FE1\u7FA4\u673A\u5668\u4EBA\u7684 Webhook \u5730\u5740"};let o=t.match(/^https:\/\/qyapi\.weixin\.qq\.com\/cgi-bin\/webhook\/send\?([^#\s]+)$/i);return o?.[1]?F(o[1],"key")?.trim()?{ok:!0,url:t}:{ok:!1,error:"Webhook \u5730\u5740\u4E2D\u7F3A\u5C11 key \u53C2\u6570"}:{ok:!1,error:"\u8BF7\u8F93\u5165 qyapi.weixin.qq.com \u7684\u7FA4\u673A\u5668\u4EBA Webhook \u5730\u5740"}}function oe(e){return e.replaceAll("-",":")}function ae(e){let t=e.trim();return/^https?:\/\/[^/?#\s]+(?:[/?#]\S*)?$/i.test(t)}function re(e){let t=e.trim();return t?(/^(?:www\.)?figma\.com\//i.test(t)&&(t=`https://${t}`),t):""}function N(e){try{return decodeURIComponent(e)}catch{return e}}function F(e,t){for(let o of e.split("&")){if(!o)continue;let a=o.indexOf("="),r=a===-1?o:o.slice(0,a),c=a===-1?"":o.slice(a+1);if(N(r)===t)return N(c.replaceAll("+"," "))}}function ie(e){return e.startsWith("0:")?"page":"node"}var H=qe(),n,u={bodyText:"",linkTitle:"",linkUrl:""},h="",p="",U="",v="",E="",T="main",S=new Map,i,b=!1,g,x=!1,G,w=new Set,L;window.onmessage=e=>{let t=e.data.pluginMessage;if(t){if(t.type==="SNAPSHOT"){let o=x||!!n?.wecomSending,a=n?.selection.nodeId!==t.snapshot.selection.nodeId,r=n?.currentPageId!==t.snapshot.currentPageId;n=t.snapshot,u=t.snapshot.form,o&&!t.snapshot.wecomSending&&t.snapshot.wecomWebhookConfigured&&(E=""),x=t.snapshot.wecomSending;let c=t.snapshot.targetBindingRequired&&t.snapshot.selection.ownerFrameId?t.snapshot.selection.ownerFrameId:void 0;c&&G!==c&&!i&&(i="changelog",h="",G=c),a&&i!=="changelog"&&(h=""),r&&(p=S.get(t.snapshot.currentPageId)??"",i==="page-update-log"&&(i=void 0)),b&&((i==="changelog"&&t.snapshot.binding||i==="page-update-log"&&t.snapshot.pageUpdateLogBinding||i==="project-update-log"&&t.snapshot.projectUpdateLogBinding||i==="changelog-project"&&t.snapshot.settings.changelogProjectUrl||i==="wecom-webhook"&&t.snapshot.wecomWebhookConfigured)&&!t.snapshot.error&&(i=g,g=void 0),b=!1),i==="page-update-log-auto"&&t.snapshot.pageUpdateLogBinding&&!t.snapshot.error&&(i=g,g=void 0),d();return}if(t.type==="FOCUS_FIELD"){w.add(t.field),d(),requestAnimationFrame(()=>{document.querySelector(`[name="${t.field}"]`)?.focus()});return}if(t.type==="COPY_TEXT"){Re(t.text);return}if(t.type==="CONFIG_EXPORT"){De(t.filename,t.content);return}t.type==="SEND_WECOM_RICH_MESSAGE"&&He(t.webhookUrl,t.content)}};s({type:"UI_READY"});function d(){if(!n){H.innerHTML=`
+    <script>"use strict";(()=>{var te=new Set(["figma.com","www.figma.com"]),ne=new Set(["design","file","proto"]);function P(e){let t={},o=e.bodyText.trim(),a=e.linkTitle.trim(),r=e.linkUrl.trim();return o||(t.bodyText="\u8BF7\u8F93\u5165\u672C\u6B21\u66F4\u65B0\u5185\u5BB9"),a&&!r?t.linkUrl="\u586B\u5199\u94FE\u63A5\u6807\u9898\u540E\uFF0C\u4E5F\u9700\u8981\u586B\u5199\u5730\u5740":!a&&r&&(t.linkTitle="\u586B\u5199\u94FE\u63A5\u5730\u5740\u540E\uFF0C\u4E5F\u9700\u8981\u586B\u5199\u6807\u9898"),r&&!ae(r)&&(t.linkUrl="\u8BF7\u8F93\u5165\u4EE5 http:// \u6216 https:// \u5F00\u5934\u7684\u6709\u6548\u5730\u5740"),t}function I(e){return Object.keys(e).length>0}function W(e){return Object.values(e).some(t=>t.trim().length>0)}function $(e){let t=re(e);if(!t)return{ok:!1,error:"\u8BF7\u7C98\u8D34 Figma Change Log \u76EE\u6807\u94FE\u63A5"};let o=t.match(/^([a-z][a-z\d+.-]*):\/\/([^/?#]+)(\/[^?#]*)?(?:\?([^#]*))?(?:#.*)?$/i);if(!o)return{ok:!1,error:"\u65E0\u6CD5\u8BC6\u522B\u94FE\u63A5\u683C\u5F0F\uFF0C\u8BF7\u91CD\u65B0\u590D\u5236 Figma \u94FE\u63A5"};let a=o[1]?.toLowerCase(),r=o[2]?.toLowerCase(),c=o[3]??"/",m=o[4]??"";if(!a||!["http","https"].includes(a)||!r||!te.has(r))return{ok:!1,error:"\u76EE\u6807\u5FC5\u987B\u662F figma.com \u7684\u6587\u4EF6\u94FE\u63A5"};let y=c.split("/").filter(Boolean),k=y[0]?.toLowerCase();if(!k||!ne.has(k))return{ok:!1,error:"\u8BF7\u9009\u62E9 Figma Design \u6587\u4EF6\u94FE\u63A5\uFF0C\u4E0D\u652F\u6301 FigJam\u3001Slides \u6216\u793E\u533A\u9875\u9762"};if(!y[1])return{ok:!1,error:"\u94FE\u63A5\u4E2D\u7F3A\u5C11 Figma file key\uFF0C\u8BF7\u91CD\u65B0\u590D\u5236\u6587\u4EF6\u94FE\u63A5"};let R=y[1],Q=N(y.length>=3?y.at(-1)??"Figma Design":"Figma Design"),D=(F(m,"node-id")??F(m,"node_id"))?.trim(),_=D?oe(D):void 0,Z=_?ie(_):"file",ee=k==="proto"?c.replace(/^\/proto(?=\/)/i,"/design"):c;return{ok:!0,target:{url:`https://${r}${ee}${m?`?${m}`:""}`,fileKey:R,nodeId:_,fileName:Q,kind:Z}}}function A(e){let t=e.trim();if(!t)return{ok:!1,error:"\u8BF7\u7C98\u8D34\u4F01\u4E1A\u5FAE\u4FE1\u7FA4\u673A\u5668\u4EBA\u7684 Webhook \u5730\u5740"};let o=t.match(/^https:\/\/qyapi\.weixin\.qq\.com\/cgi-bin\/webhook\/send\?([^#\s]+)$/i);return o?.[1]?F(o[1],"key")?.trim()?{ok:!0,url:t}:{ok:!1,error:"Webhook \u5730\u5740\u4E2D\u7F3A\u5C11 key \u53C2\u6570"}:{ok:!1,error:"\u8BF7\u8F93\u5165 qyapi.weixin.qq.com \u7684\u7FA4\u673A\u5668\u4EBA Webhook \u5730\u5740"}}function oe(e){return e.replaceAll("-",":")}function ae(e){let t=e.trim();return/^https?:\/\/[^/?#\s]+(?:[/?#]\S*)?$/i.test(t)}function re(e){let t=e.trim();return t?(/^(?:www\.)?figma\.com\//i.test(t)&&(t=`https://${t}`),t):""}function N(e){try{return decodeURIComponent(e)}catch{return e}}function F(e,t){for(let o of e.split("&")){if(!o)continue;let a=o.indexOf("="),r=a===-1?o:o.slice(0,a),c=a===-1?"":o.slice(a+1);if(N(r)===t)return N(c.replaceAll("+"," "))}}function ie(e){return e.startsWith("0:")?"page":"node"}var G=qe(),n,u={bodyText:"",linkTitle:"",linkUrl:""},f="",p="",U="",v="",E="",T="main",S=new Map,i,b=!1,g,x=!1,H,L=new Set,w;window.onmessage=e=>{let t=e.data.pluginMessage;if(t){if(t.type==="SNAPSHOT"){let o=x||!!n?.wecomSending,a=n?.selection.nodeId!==t.snapshot.selection.nodeId,r=n?.currentPageId!==t.snapshot.currentPageId;n=t.snapshot,u=t.snapshot.form,o&&!t.snapshot.wecomSending&&t.snapshot.wecomWebhookConfigured&&(E=""),x=t.snapshot.wecomSending;let c=t.snapshot.targetBindingRequired&&t.snapshot.selection.ownerFrameId?t.snapshot.selection.ownerFrameId:void 0;c&&H!==c&&!i&&(i="changelog",f="",H=c),a&&i!=="changelog"&&(f=""),r&&(p=S.get(t.snapshot.currentPageId)??"",i==="page-update-log"&&(i=void 0)),b&&((i==="changelog"&&t.snapshot.binding||i==="page-update-log"&&t.snapshot.pageUpdateLogBinding||i==="project-update-log"&&t.snapshot.projectUpdateLogBinding||i==="changelog-project"&&t.snapshot.settings.changelogProjectUrl||i==="wecom-webhook"&&t.snapshot.wecomWebhookConfigured)&&!t.snapshot.error&&(i=g,g=void 0),b=!1),i==="page-update-log-auto"&&t.snapshot.pageUpdateLogBinding&&!t.snapshot.error&&(i=g,g=void 0),d();return}if(t.type==="FOCUS_FIELD"){L.add(t.field),d(),requestAnimationFrame(()=>{document.querySelector(`[name="${t.field}"]`)?.focus()});return}if(t.type==="COPY_TEXT"){Re(t.text);return}if(t.type==="CONFIG_EXPORT"){De(t.filename,t.content);return}t.type==="SEND_WECOM_RICH_MESSAGE"&&Ge(t.webhookUrl,t.content)}};s({type:"UI_READY"});function d(){if(!n){G.innerHTML=`
       <div class="shell">
         <header class="topbar">
           <h1>Prototype Changelog</h1>
@@ -1178,7 +1192,7 @@ textarea[aria-invalid="true"] {
           </div>
         </div>
       </div>
-    `;return}H.innerHTML=`
+    `;return}G.innerHTML=`
     <div class="shell">
       ${se()}
       <div class="content">
@@ -1280,7 +1294,7 @@ textarea[aria-invalid="true"] {
       <input
         name="pageUpdateLogUrl"
         type="url"
-        value="${f(p)}"
+        value="${h(p)}"
         placeholder="\u7C98\u8D34\u5F53\u524D Page \u5185\u7EC4\u4EF6\u5B9E\u4F8B\u7684 Figma URL"
         aria-invalid="${t}"
       />
@@ -1290,7 +1304,7 @@ textarea[aria-invalid="true"] {
         ${t?"":"hidden"}
       >${t?l(e.ok?"":e.error):""}</div>
     </label>
-  `}function be(){if(!n)return"";let e=n.targetBindingRequired?[]:n.candidates,t=$(h),o=h.length>0&&!t.ok;return`
+  `}function be(){if(!n)return"";let e=n.targetBindingRequired?[]:n.candidates,t=$(f),o=f.length>0&&!t.ok;return`
     ${e.length?`
           <div class="candidates">
             ${e.map(Pe).join("")}
@@ -1302,7 +1316,7 @@ textarea[aria-invalid="true"] {
       <input
         name="targetUrl"
         type="url"
-        value="${f(h)}"
+        value="${h(f)}"
         placeholder="\u7C98\u8D34 Figma URL"
         aria-invalid="${o}"
       />
@@ -1341,7 +1355,7 @@ textarea[aria-invalid="true"] {
       ${Te(!0)}
       ${Ee()}
       ${ke()}
-      ${we()}
+      ${Le()}
     </div>
   `}function ve(){if(!n)return"";let e=n?.wecomWebhookConfigured??!1,t=n.wecomSelection,o=t.status==="valid"?"valid":t.status==="invalid"?"invalid":"empty",a=t.status==="valid"?`
         <div class="wecom-selection-list">
@@ -1396,7 +1410,7 @@ textarea[aria-invalid="true"] {
         data-action="confirm-wecom-send"
         ${e||!n.wecomWebhookConfigured||!n.projectUpdateLogBinding||n.wecomSelection.status!=="valid"?"disabled":""}
       >${e?"\u6B63\u5728\u53D1\u9001":"\u786E\u8BA4\u53D1\u9001"}</button>
-      ${j()}
+      ${B()}
     </div>
   `}function Ue(){let e=E.trim(),t=e?A(e):void 0,o=t&&!t.ok?t.error:"";return`
     <label class="field">
@@ -1406,7 +1420,7 @@ textarea[aria-invalid="true"] {
       <input
         name="wecomWebhookUrl"
         type="password"
-        value="${f(E)}"
+        value="${h(E)}"
         placeholder="\u7C98\u8D34\u4F01\u4E1A\u5FAE\u4FE1\u7FA4\u673A\u5668\u4EBA Webhook"
         autocomplete="off"
         spellcheck="false"
@@ -1430,7 +1444,7 @@ textarea[aria-invalid="true"] {
         <button class="button ${e?"":"primary"} small" type="button" data-action="configure-changelog-project">${e?"\u66F4\u6539":"\u7ED1\u5B9A\u5730\u5740"}</button>
       </div>
     </div>
-  `}function $e(){let e=B(v),t=v.length>0&&!e.ok;return`
+  `}function $e(){let e=j(v),t=v.length>0&&!e.ok;return`
     <label class="field">
       <span class="label-row">
         <span class="label">\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6</span>
@@ -1438,7 +1452,7 @@ textarea[aria-invalid="true"] {
       <input
         name="settingsChangelogUrl"
         type="url"
-        value="${f(v)}"
+        value="${h(v)}"
         placeholder="\u7C98\u8D34\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u6587\u4EF6\u7684 Figma URL"
         aria-invalid="${t}"
       />
@@ -1486,20 +1500,20 @@ textarea[aria-invalid="true"] {
             `}
       </div>
     </div>
-  `}function Le(){let e=C(U),t=U.length>0&&!e.ok;return`
+  `}function we(){let e=C(U),t=U.length>0&&!e.ok;return`
     <label class="field">
       <span class="label-row"><span class="label">\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740</span></span>
       <input
         name="projectUpdateLogUrl"
         type="url"
-        value="${f(U)}"
+        value="${h(U)}"
         placeholder="\u7C98\u8D34 Change Log Page \u5185\u7EC4\u4EF6\u5B9E\u4F8B\u7684 selection link"
         aria-invalid="${t}"
       />
       <div class="field-error" data-project-update-log-error ${t?"":"hidden"}>${t?l(e.ok?"":e.error):""}</div>
       <p class="hint field-hint">\u76EE\u6807\u5FC5\u987B\u4F4D\u4E8E\u5F53\u524D\u6587\u4EF6\u540D\u4E3A\u201Cchange log\u201D\u7684 Page \u4E2D\u3002</p>
     </label>
-  `}function we(){let e=n?.componentUpdate;if(!e)return"";let t=e.status==="checking",o=e.status==="updating",a=e.status==="update-available",r=e.status==="current",c=a?`\u53D1\u73B0\u65B0\u7248\uFF1A${l(e.changedLabels.join("\u3001"))}`:r?"\u5F53\u524D\u7F13\u5B58\u4E0E\u6700\u65B0\u53D1\u5E03\u7248\u672C\u4E00\u81F4":t?"\u6B63\u5728\u8BFB\u53D6\u5DF2\u53D1\u5E03\u7EC4\u4EF6\u5E76\u6BD4\u8F83\u7ED3\u6784":o?"\u6B63\u5728\u5207\u6362\u5230\u5DF2\u786E\u8BA4\u7684\u65B0\u7EC4\u4EF6":"\u6B63\u5E38\u751F\u6210\u53EA\u4F7F\u7528\u672C\u5730\u7F13\u5B58\uFF0C\u4E0D\u4F1A\u8BBF\u95EE\u7EC4\u4EF6\u5E93";return`
+  `}function Le(){let e=n?.componentUpdate;if(!e)return"";let t=e.status==="checking",o=e.status==="updating",a=e.status==="update-available",r=e.status==="current",c=a?`\u53D1\u73B0\u65B0\u7248\uFF1A${l(e.changedLabels.join("\u3001"))}`:r?"\u5F53\u524D\u7F13\u5B58\u4E0E\u6700\u65B0\u53D1\u5E03\u7248\u672C\u4E00\u81F4":t?"\u6B63\u5728\u8BFB\u53D6\u5DF2\u53D1\u5E03\u7EC4\u4EF6\u5E76\u6BD4\u8F83\u7ED3\u6784":o?"\u6B63\u5728\u5207\u6362\u5230\u5DF2\u786E\u8BA4\u7684\u65B0\u7EC4\u4EF6":"\u6B63\u5E38\u751F\u6210\u53EA\u4F7F\u7528\u672C\u5730\u7F13\u5B58\uFF0C\u4E0D\u4F1A\u8BBF\u95EE\u7EC4\u4EF6\u5E93";return`
     <div class="settings-block component-update-card ${a?"update-available":""}">
       <div class="component-update-copy">
         <div class="settings-block-title">
@@ -1521,7 +1535,7 @@ textarea[aria-invalid="true"] {
             >${t?"\u6B63\u5728\u68C0\u67E5":o?"\u6B63\u5728\u66F4\u65B0":r?"\u91CD\u65B0\u68C0\u67E5":"\u68C0\u67E5\u66F4\u65B0"}</button>
           `}
     </div>
-  `}function Ce(){if(!i)return"";let e=i==="page-update-log",t=i==="changelog-project",o=i==="project-update-log",a=i==="page-update-log-auto",r=i==="wecom-webhook",c=i==="settings",m=c?"\u63D2\u4EF6\u8BBE\u7F6E":r?n?.wecomWebhookConfigured?"\u66F4\u6539\u4F01\u4E1A\u5FAE\u4FE1 Webhook":"\u7ED1\u5B9A\u4F01\u4E1A\u5FAE\u4FE1 Webhook":t?n?.settings.changelogProjectUrl?"\u66F4\u6539\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6":"\u7ED1\u5B9A\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6":o?n?.projectUpdateLogBinding?"\u66F4\u6539\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740":"\u624B\u52A8\u7ED1\u5B9A\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740":a?"\u81EA\u52A8\u7ED1\u5B9A\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7":e?n?.pageUpdateLogBinding?"\u66F4\u6539\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7":"\u914D\u7F6E\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7":n?.targetBindingRequired?"\u7ED1\u5B9A\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u5730\u5740":n?.binding?"\u66F4\u6539\u539F\u578B\u53D8\u66F4\u65E5\u5FD7":"\u914D\u7F6E\u539F\u578B\u53D8\u66F4\u65E5\u5FD7",y=c?"\u914D\u7F6E\u5F53\u524D Figma \u9879\u76EE\u4F7F\u7528\u7684\u65E5\u5FD7\u5730\u5740":r?"Webhook \u5C06\u4FDD\u5B58\u5728\u5F53\u524D\u7528\u6237\u7684\u672C\u673A Figma \u73AF\u5883":t?"\u7C98\u8D34\u7528\u4E8E\u6C47\u603B\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u7684 Figma \u6587\u4EF6\u5730\u5740":o?"\u7C98\u8D34\u5F53\u524D Figma \u6587\u4EF6\u7684\u66F4\u65B0\u603B\u65E5\u5FD7\u5730\u5740":a?"\u4EC5\u626B\u63CF\u5F53\u524D Page \u7684\u9876\u5C42\u7EC4\u4EF6\u5B9E\u4F8B":e?"\u7C98\u8D34\u5F53\u524D Page \u5185\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7\u5B9E\u4F8B\u7684 selection link":n?.targetBindingRequired?"\u7C98\u8D34\u521A\u521A\u521B\u5EFA\u5E76\u653E\u5165 Changelog \u9879\u76EE\u7684\u5BB9\u5668 selection link":"\u7C98\u8D34\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u76EE\u6807\u5BB9\u5668\u7684 Figma selection link",k=c?he():r?Ue():t?$e():o?Le():a?fe():e?me():be();return`
+  `}function Ce(){if(!i)return"";let e=i==="page-update-log",t=i==="changelog-project",o=i==="project-update-log",a=i==="page-update-log-auto",r=i==="wecom-webhook",c=i==="settings",m=c?"\u63D2\u4EF6\u8BBE\u7F6E":r?n?.wecomWebhookConfigured?"\u66F4\u6539\u4F01\u4E1A\u5FAE\u4FE1 Webhook":"\u7ED1\u5B9A\u4F01\u4E1A\u5FAE\u4FE1 Webhook":t?n?.settings.changelogProjectUrl?"\u66F4\u6539\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6":"\u7ED1\u5B9A\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6":o?n?.projectUpdateLogBinding?"\u66F4\u6539\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740":"\u624B\u52A8\u7ED1\u5B9A\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740":a?"\u81EA\u52A8\u7ED1\u5B9A\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7":e?n?.pageUpdateLogBinding?"\u66F4\u6539\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7":"\u914D\u7F6E\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7":n?.targetBindingRequired?"\u7ED1\u5B9A\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u5730\u5740":n?.binding?"\u66F4\u6539\u539F\u578B\u53D8\u66F4\u65E5\u5FD7":"\u914D\u7F6E\u539F\u578B\u53D8\u66F4\u65E5\u5FD7",y=c?"\u914D\u7F6E\u5F53\u524D Figma \u9879\u76EE\u4F7F\u7528\u7684\u65E5\u5FD7\u5730\u5740":r?"Webhook \u5C06\u4FDD\u5B58\u5728\u5F53\u524D\u7528\u6237\u7684\u672C\u673A Figma \u73AF\u5883":t?"\u7C98\u8D34\u7528\u4E8E\u6C47\u603B\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u7684 Figma \u6587\u4EF6\u5730\u5740":o?"\u7C98\u8D34\u5F53\u524D Figma \u6587\u4EF6\u7684\u66F4\u65B0\u603B\u65E5\u5FD7\u5730\u5740":a?"\u4EC5\u626B\u63CF\u5F53\u524D Page \u7684\u9876\u5C42\u7EC4\u4EF6\u5B9E\u4F8B":e?"\u7C98\u8D34\u5F53\u524D Page \u5185\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7\u5B9E\u4F8B\u7684 selection link":n?.targetBindingRequired?"\u7C98\u8D34\u521A\u521A\u521B\u5EFA\u5E76\u653E\u5165 Changelog \u9879\u76EE\u7684\u5BB9\u5668 selection link":"\u7C98\u8D34\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u76EE\u6807\u5BB9\u5668\u7684 Figma selection link",k=c?he():r?Ue():t?$e():o?we():a?fe():e?me():be();return`
     <div class="sheet-backdrop" data-action="close-sheet" aria-hidden="true"></div>
     <section class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
       <div class="sheet-handle" aria-hidden="true"></div>
@@ -1544,11 +1558,14 @@ textarea[aria-invalid="true"] {
         ${k}
       </div>
       ${!a&&!c?`
-            <div class="sheet-actions">
-              <button class="button" type="button" data-action="close-sheet">\u53D6\u6D88</button>
-              <button class="button primary" type="button" data-action="save-sheet" ${b?"disabled":""}>
-                ${b?"\u6B63\u5728\u4FDD\u5B58":r?"\u4FDD\u5B58 Webhook":"\u4FDD\u5B58\u5173\u8054"}
-              </button>
+            <div class="sheet-actions ${i==="changelog"&&n?.binding?"with-clear":""}">
+              ${i==="changelog"&&n?.binding?'<button class="text-button danger clear-binding-action" type="button" data-action="clear-binding">\u4E00\u952E\u6E05\u7A7A</button>':""}
+              <div class="sheet-actions-main">
+                <button class="button" type="button" data-action="close-sheet">\u53D6\u6D88</button>
+                <button class="button primary" type="button" data-action="save-sheet" ${b?"disabled":""}>
+                  ${b?"\u6B63\u5728\u4FDD\u5B58":r?"\u4FDD\u5B58 Webhook":"\u4FDD\u5B58\u5173\u8054"}
+                </button>
+              </div>
             </div>
           `:""}
     </section>
@@ -1558,14 +1575,14 @@ textarea[aria-invalid="true"] {
         <div>
           <div class="candidate-name">${l(e.targetFileName)}</div>
           <div class="candidate-meta">
-            ${l(je(e.targetNodeId))} \xB7 ${Be(e.updatedAt)}
+            ${l(Be(e.targetNodeId))} \xB7 ${je(e.updatedAt)}
           </div>
         </div>
         <button
           class="button small"
           type="button"
           data-action="use-candidate"
-          data-archive-key="${f(e.archiveKey)}"
+          data-archive-key="${h(e.archiveKey)}"
         >\u4F7F\u7528</button>
       </div>
     </div>
@@ -1591,7 +1608,7 @@ textarea[aria-invalid="true"] {
       >
         ${n?.openingTarget?e?"\u6B63\u5728\u6253\u5F00 Changelog \u9879\u76EE":"\u6B63\u5728\u751F\u6210\u9875\u9762\u65E5\u5FD7\u5E76\u8DF3\u8F6C":e?"\u5DF2\u590D\u5236\uFF0C\u53BB\u7C98\u8D34":"\u5DF2\u590D\u5236\uFF0C\u751F\u6210\u65E5\u5FD7\u5E76\u6253\u5F00 Change Log"}
       </button>
-      ${j()}
+      ${B()}
     </div>
   `}function Ae(){if(!n)return"";let e=P(u),t=n.selection.status==="valid",o=!!n.binding,a=!!n.pageUpdateLogBinding,r=!!n.projectUpdateLogBinding,c=n.componentUpdate.status==="checking"||n.componentUpdate.status==="updating",m=n.componentUpdate.status==="update-available",y=n.stage==="generating"||c||m||!t||I(e)||!o||!a||!r,k=n.stage==="generating"?'<span class="loading-text">\u6B63\u5728\u751F\u6210</span>':c?"\u7EC4\u4EF6\u7248\u672C\u5904\u7406\u4E2D":m?"\u8BF7\u5148\u786E\u8BA4\u7EC4\u4EF6\u66F4\u65B0":n.binding&&n.pageUpdateLogBinding&&n.projectUpdateLogBinding?"\u751F\u6210\u5F52\u6863\u5185\u5BB9":"\u8BF7\u5148\u5B8C\u6210\u5173\u8054\u914D\u7F6E";return`
     <div class="footer">
@@ -1601,9 +1618,9 @@ textarea[aria-invalid="true"] {
         data-action="generate"
         ${y?"disabled":""}
       >${k}</button>
-      ${j()}
+      ${B()}
     </div>
-  `}function j(){return`
+  `}function B(){return`
     <button class="text-button help-manual-link" type="button" data-action="open-help-manual">
       \u67E5\u770B\u5E2E\u52A9\u624B\u518C
     </button>
@@ -1619,14 +1636,14 @@ textarea[aria-invalid="true"] {
   `}function _e(){if(!n)return"";let e=n.notice&&/企微|Webhook/.test(n.notice)?n.notice:void 0;return`
     ${n.error?`<div class="alert error" role="alert">${l(n.error)}</div>`:""}
     ${e?`<div class="alert notice">${l(e)}</div>`:""}
-  `}function O(e){let t=w.has(e.name)&&e.error,o=e.textarea?`<textarea name="${e.name}" placeholder="${f(e.placeholder)}" aria-invalid="${!!t}">${l(e.value)}</textarea>`:`<input
+  `}function O(e){let t=L.has(e.name)&&e.error,o=e.textarea?`<textarea name="${e.name}" placeholder="${h(e.placeholder)}" aria-invalid="${!!t}">${l(e.value)}</textarea>`:`<input
         name="${e.name}"
         type="text"
-        value="${f(e.value)}"
-        placeholder="${f(e.placeholder)}"
+        value="${h(e.value)}"
+        placeholder="${h(e.placeholder)}"
         aria-invalid="${!!t}"
-        ${e.inputMode?`inputmode="${f(e.inputMode)}"`:""}
-        ${e.pattern?`pattern="${f(e.pattern)}"`:""}
+        ${e.inputMode?`inputmode="${h(e.inputMode)}"`:""}
+        ${e.pattern?`pattern="${h(e.pattern)}"`:""}
       />`;return`
     <label class="field">
       <span class="label-row">
@@ -1640,7 +1657,7 @@ textarea[aria-invalid="true"] {
         ${t?"":"hidden"}
       >${t?l(e.error??""):""}</div>
     </label>
-  `}function Ne(){document.querySelectorAll("input[name], textarea[name]").forEach(e=>{e.addEventListener("input",Fe),e.addEventListener("blur",Ie)}),document.querySelector('input[name="configImportFile"]')?.addEventListener("change",We),document.querySelectorAll("[data-action]").forEach(e=>{e.addEventListener("click",()=>Oe(e))})}function Fe(e){let t=e.currentTarget;if(t.name==="targetUrl"){h=t.value,Y(),M();return}if(t.name==="pageUpdateLogUrl"){p=t.value,n&&S.set(n.currentPageId,p),J(),M();return}if(t.name==="settingsChangelogUrl"){v=t.value,z();return}if(t.name==="wecomWebhookUrl"){E=t.value,X();return}if(t.name==="projectUpdateLogUrl"){U=t.value,q();return}if(K(t.name)){let o=t.value;u={...u,[t.name]:o},Me(),V(),M()}}function Ie(e){let t=e.currentTarget;K(t.name)&&(w.add(t.name),V())}function Oe(e){switch(e.dataset.action){case"generate":w=new Set(["bodyText","linkTitle","linkUrl"]),s({type:"GENERATE",form:u});return;case"use-candidate":e.dataset.archiveKey&&(b=!0,s({type:"USE_CANDIDATE",archiveKey:e.dataset.archiveKey}),d());return;case"configure-changelog":i="changelog",h=n?.binding?.targetUrl??"",d();return;case"create-changelog":if(!n?.settings.changelogProjectUrl){i="settings",v="",d();return}s({type:"CREATE_CHANGELOG_CONTAINER"});return;case"open-bound":s({type:"OPEN_BOUND_TARGET"});return;case"reveal-page-update-log":s({type:"REVEAL_PAGE_UPDATE_LOG"});return;case"configure-page-update-log":g=i==="settings"?"settings":void 0,i="page-update-log",p=n?.pageUpdateLogBinding?.targetUrl??(n?S.get(n.currentPageId)??"":""),n&&S.set(n.currentPageId,p),d();return;case"auto-bind-page-update-log":g=i==="settings"?"settings":g,i="page-update-log-auto",s({type:"AUTO_BIND_PAGE_UPDATE_LOG"}),d();return;case"create-page-update-log":s({type:"CREATE_PAGE_UPDATE_LOG"});return;case"manual-page-update-log":i="page-update-log",p=n?.pageUpdateLogBinding?.targetUrl??(n?S.get(n.currentPageId)??"":""),d();return;case"open-settings":g=void 0,i="settings",v=n?.settings.changelogProjectUrl??"",d();return;case"export-config":s({type:"EXPORT_CONFIG"});return;case"import-config":document.querySelector('input[name="configImportFile"]')?.click();return;case"open-wecom":T="wecom",i=void 0,g=void 0,d();return;case"close-wecom":T="main",i=void 0,g=void 0,d();return;case"configure-wecom-webhook":g=i==="settings"?"settings":void 0,i="wecom-webhook",E="",d();return;case"open-changelog-project":s({type:"OPEN_CHANGELOG_PROJECT"});return;case"open-help-manual":s({type:"OPEN_HELP_MANUAL"});return;case"configure-changelog-project":g=i==="settings"?"settings":void 0,i="changelog-project",v=n?.settings.changelogProjectUrl??"",d();return;case"configure-project-update-log":g=i==="settings"?"settings":void 0,i="project-update-log",U=n?.projectUpdateLogBinding?.targetUrl??"",d();return;case"auto-bind-project-update-log":s({type:"AUTO_BIND_PROJECT_UPDATE_LOG"});return;case"reveal-project-update-log":s({type:"REVEAL_PROJECT_UPDATE_LOG"});return;case"open-project-update-log":s({type:"OPEN_PROJECT_UPDATE_LOG"});return;case"check-component-updates":s({type:"CHECK_COMPONENT_UPDATES"});return;case"confirm-wecom-send":{if(!n?.wecomWebhookConfigured||n.wecomSelection.status!=="valid")return;x=!0,s({type:"TEST_WECOM_RICH_MESSAGE"}),d();return}case"apply-component-updates":s({type:"APPLY_COMPONENT_UPDATES"});return;case"close-sheet":i=void 0,b=!1,g=void 0,d();return;case"save-sheet":if(i==="changelog"){if(!$(h).ok){Y();return}b=!0,s({type:"BIND_TARGET",targetUrl:h}),d()}else if(i==="page-update-log"){if(!C(p).ok){J();return}b=!0,s({type:"BIND_PAGE_UPDATE_LOG",targetUrl:p}),d()}else if(i==="changelog-project"){if(!B(v).ok){z();return}b=!0,s({type:"SAVE_SETTINGS",settings:{changelogProjectUrl:v}}),d()}else if(i==="wecom-webhook"){let o=E.trim(),a=A(o);if(!a.ok){X();return}b=!0,s({type:"SAVE_WECOM_WEBHOOK",webhookUrl:a.url}),d()}else if(i==="project-update-log"){if(!C(U).ok){q();return}b=!0,s({type:"BIND_PROJECT_UPDATE_LOG",targetUrl:U}),d()}return;case"clear-form":window.confirm("\u786E\u8BA4\u6E05\u9664\u66F4\u65B0\u5185\u5BB9\u548C\u8D44\u6E90\u94FE\u63A5\u5417\uFF1F\u6B64\u64CD\u4F5C\u4E0D\u4F1A\u5220\u9664\u5DF2\u751F\u6210\u7684\u753B\u5E03\u5185\u5BB9\u3002")&&(L!==void 0&&(window.clearTimeout(L),L=void 0),u={bodyText:"",linkTitle:"",linkUrl:""},w=new Set,s({type:"CLEAR_FORM"}),d());return;case"open-target":s({type:"OPEN_TARGET"});return}}function q(){let e=document.querySelector("[data-project-update-log-error]"),t=document.querySelector('[name="projectUpdateLogUrl"]');if(!e||!t)return;let o=C(U),a=o.ok?"":o.error;t.setAttribute("aria-invalid",String(!!a)),e.textContent=a,e.hidden=!a}function Me(){L!==void 0&&window.clearTimeout(L),L=window.setTimeout(()=>{s({type:"SAVE_FORM",form:u})},300)}function s(e){parent.postMessage({pluginMessage:e},"*")}function je(e){return e?`\u5B9A\u4F4D\u8282\u70B9 ${e}`:"\u6587\u4EF6\u9996\u9875"}function Be(e){let t=new Date(e);return Number.isNaN(t.getTime())?"\u66F4\u65B0\u65F6\u95F4\u672A\u77E5":`${t.getFullYear()}/${String(t.getMonth()+1).padStart(2,"0")}/${String(t.getDate()).padStart(2,"0")}`}async function Re(e){try{await navigator.clipboard.writeText(e)}catch{let t=document.createElement("textarea");t.value=e,t.style.position="fixed",t.style.opacity="0",document.body.appendChild(t),t.select(),document.execCommand("copy"),t.remove()}}function De(e,t){let o=new Blob([t],{type:"application/json;charset=utf-8"}),a=URL.createObjectURL(o),r=document.createElement("a");r.href=a,r.download=e,r.style.display="none",document.body.appendChild(r),r.click(),r.remove(),window.setTimeout(()=>URL.revokeObjectURL(a),0)}async function We(e){let t=e.currentTarget,o=t.files?.[0];if(t.value="",!o)return;if(o.size>512*1024){window.alert("\u914D\u7F6E\u6587\u4EF6\u8D85\u8FC7 512 KB\uFF0C\u8BF7\u786E\u8BA4\u9009\u62E9\u4E86\u6B63\u786E\u7684\u6587\u4EF6\u3002");return}if(window.confirm("\u5BFC\u5165\u4F1A\u8986\u76D6\u5F53\u524D\u57FA\u7840\u8BBE\u7F6E\u548C\u4F01\u5FAE Webhook\uFF0C\u5E76\u5408\u5E76\u65E5\u5FD7\u7ED1\u5B9A\u8BB0\u5F55\u3002\u786E\u8BA4\u7EE7\u7EED\u5417\uFF1F"))try{s({type:"IMPORT_CONFIG",content:await o.text()})}catch{window.alert("\u65E0\u6CD5\u8BFB\u53D6\u914D\u7F6E\u6587\u4EF6\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002")}}function K(e){return["bodyText","linkTitle","linkUrl"].includes(e)}function l(e){return e.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;")}function f(e){return l(e)}function M(){let e=document.querySelector('[data-action="generate"]');if(!e||!n)return;let t=!!n.binding,o=!!n.pageUpdateLogBinding;e.disabled=n.stage==="generating"||n.selection.status!=="valid"||I(P(u))||!t||!o}function V(){let e=P(u);["bodyText","linkTitle","linkUrl"].forEach(o=>{let a=document.querySelector(`[data-field-error="${o}"]`);if(!a)return;let r=w.has(o)?e[o]:void 0;a.textContent=r??"",a.hidden=!r})}function Y(){let e=document.querySelector("[data-target-error]"),t=document.querySelector('[name="targetUrl"]');if(!e||!t)return;let o=$(h),a=h.length>0&&!o.ok?o.error:"";t.setAttribute("aria-invalid",String(!!a)),e.textContent=a,e.hidden=!a}function J(){let e=document.querySelector("[data-page-update-log-error]"),t=document.querySelector('[name="pageUpdateLogUrl"]');if(!e||!t)return;let o=C(p),a=p.length>0&&!o.ok?o.error:"";t.setAttribute("aria-invalid",String(!!a)),e.textContent=a,e.hidden=!a}function z(){let e=document.querySelector("[data-settings-error]"),t=document.querySelector('[name="settingsChangelogUrl"]');if(!e||!t)return;let o=B(v),a=o.ok?"":o.error;t.setAttribute("aria-invalid",String(!!a)),e.textContent=a,e.hidden=!a}function X(){let e=document.querySelector("[data-wecom-webhook-error]"),t=document.querySelector('[name="wecomWebhookUrl"]');if(!e||!t)return;let o=E.trim(),a=A(o),r=a.ok?"":a.error;t.setAttribute("aria-invalid",String(!!r)),e.textContent=r,e.hidden=!r}async function He(e,t){await Ge(e,{msgtype:"markdown_v2",markdown_v2:{content:t}})}async function Ge(e,t){try{await fetch(e,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify(t)}),s({type:"WECOM_SEND_RESULT",ok:!0})}catch(o){s({type:"WECOM_SEND_RESULT",ok:!1,error:o instanceof Error?o.message:"\u6D4F\u89C8\u5668\u672A\u80FD\u53D1\u51FA\u4F01\u5FAE\u6D4B\u8BD5\u8BF7\u6C42"})}}function C(e){let t=$(e);return t.ok?t.target.nodeId?{ok:!0}:{ok:!1,error:"\u8BF7\u590D\u5236\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7\u7EC4\u4EF6\u5B9E\u4F8B\u7684 selection link\uFF0C\u94FE\u63A5\u4E2D\u9700\u8981\u5305\u542B node-id"}:t}function B(e){if(!e.trim())return{ok:!1,error:"\u8BF7\u7C98\u8D34\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u6587\u4EF6\u7684 Figma URL"};let t=$(e);return t.ok?{ok:!0}:t}function qe(){let e=document.querySelector("#app");if(!e)throw new Error("Missing app root");return e}})();
+  `}function Ne(){document.querySelectorAll("input[name], textarea[name]").forEach(e=>{e.addEventListener("input",Fe),e.addEventListener("blur",Ie)}),document.querySelector('input[name="configImportFile"]')?.addEventListener("change",We),document.querySelectorAll("[data-action]").forEach(e=>{e.addEventListener("click",()=>Oe(e))})}function Fe(e){let t=e.currentTarget;if(t.name==="targetUrl"){f=t.value,Y(),M();return}if(t.name==="pageUpdateLogUrl"){p=t.value,n&&S.set(n.currentPageId,p),J(),M();return}if(t.name==="settingsChangelogUrl"){v=t.value,z();return}if(t.name==="wecomWebhookUrl"){E=t.value,X();return}if(t.name==="projectUpdateLogUrl"){U=t.value,q();return}if(K(t.name)){let o=t.value;u={...u,[t.name]:o},Me(),V(),M()}}function Ie(e){let t=e.currentTarget;K(t.name)&&(L.add(t.name),V())}function Oe(e){switch(e.dataset.action){case"generate":L=new Set(["bodyText","linkTitle","linkUrl"]),s({type:"GENERATE",form:u});return;case"use-candidate":e.dataset.archiveKey&&(b=!0,s({type:"USE_CANDIDATE",archiveKey:e.dataset.archiveKey}),d());return;case"configure-changelog":i="changelog",f=n?.binding?.targetUrl??"",d();return;case"create-changelog":if(!n?.settings.changelogProjectUrl){i="settings",v="",d();return}s({type:"CREATE_CHANGELOG_CONTAINER"});return;case"open-bound":s({type:"OPEN_BOUND_TARGET"});return;case"reveal-page-update-log":s({type:"REVEAL_PAGE_UPDATE_LOG"});return;case"configure-page-update-log":g=i==="settings"?"settings":void 0,i="page-update-log",p=n?.pageUpdateLogBinding?.targetUrl??(n?S.get(n.currentPageId)??"":""),n&&S.set(n.currentPageId,p),d();return;case"auto-bind-page-update-log":g=i==="settings"?"settings":g,i="page-update-log-auto",s({type:"AUTO_BIND_PAGE_UPDATE_LOG"}),d();return;case"create-page-update-log":s({type:"CREATE_PAGE_UPDATE_LOG"});return;case"manual-page-update-log":i="page-update-log",p=n?.pageUpdateLogBinding?.targetUrl??(n?S.get(n.currentPageId)??"":""),d();return;case"open-settings":g=void 0,i="settings",v=n?.settings.changelogProjectUrl??"",d();return;case"export-config":s({type:"EXPORT_CONFIG"});return;case"import-config":document.querySelector('input[name="configImportFile"]')?.click();return;case"open-wecom":T="wecom",i=void 0,g=void 0,d();return;case"close-wecom":T="main",i=void 0,g=void 0,d();return;case"configure-wecom-webhook":g=i==="settings"?"settings":void 0,i="wecom-webhook",E="",d();return;case"open-changelog-project":s({type:"OPEN_CHANGELOG_PROJECT"});return;case"open-help-manual":s({type:"OPEN_HELP_MANUAL"});return;case"configure-changelog-project":g=i==="settings"?"settings":void 0,i="changelog-project",v=n?.settings.changelogProjectUrl??"",d();return;case"configure-project-update-log":g=i==="settings"?"settings":void 0,i="project-update-log",U=n?.projectUpdateLogBinding?.targetUrl??"",d();return;case"auto-bind-project-update-log":s({type:"AUTO_BIND_PROJECT_UPDATE_LOG"});return;case"reveal-project-update-log":s({type:"REVEAL_PROJECT_UPDATE_LOG"});return;case"open-project-update-log":s({type:"OPEN_PROJECT_UPDATE_LOG"});return;case"check-component-updates":s({type:"CHECK_COMPONENT_UPDATES"});return;case"confirm-wecom-send":{if(!n?.wecomWebhookConfigured||n.wecomSelection.status!=="valid")return;x=!0,s({type:"TEST_WECOM_RICH_MESSAGE"}),d();return}case"apply-component-updates":s({type:"APPLY_COMPONENT_UPDATES"});return;case"close-sheet":i=void 0,b=!1,g=void 0,d();return;case"clear-binding":window.confirm("\u786E\u8BA4\u6E05\u7A7A\u5F53\u524D\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u5173\u8054\u5417\uFF1F\u6E05\u7A7A\u540E\u9700\u8981\u91CD\u65B0\u7ED1\u5B9A\u6216\u521B\u5EFA\u3002")&&(f="",i=void 0,b=!1,g=void 0,s({type:"CLEAR_BINDING"}),d());return;case"save-sheet":if(i==="changelog"){if(!$(f).ok){Y();return}b=!0,s({type:"BIND_TARGET",targetUrl:f}),d()}else if(i==="page-update-log"){if(!C(p).ok){J();return}b=!0,s({type:"BIND_PAGE_UPDATE_LOG",targetUrl:p}),d()}else if(i==="changelog-project"){if(!j(v).ok){z();return}b=!0,s({type:"SAVE_SETTINGS",settings:{changelogProjectUrl:v}}),d()}else if(i==="wecom-webhook"){let o=E.trim(),a=A(o);if(!a.ok){X();return}b=!0,s({type:"SAVE_WECOM_WEBHOOK",webhookUrl:a.url}),d()}else if(i==="project-update-log"){if(!C(U).ok){q();return}b=!0,s({type:"BIND_PROJECT_UPDATE_LOG",targetUrl:U}),d()}return;case"clear-form":window.confirm("\u786E\u8BA4\u6E05\u9664\u66F4\u65B0\u5185\u5BB9\u548C\u8D44\u6E90\u94FE\u63A5\u5417\uFF1F\u6B64\u64CD\u4F5C\u4E0D\u4F1A\u5220\u9664\u5DF2\u751F\u6210\u7684\u753B\u5E03\u5185\u5BB9\u3002")&&(w!==void 0&&(window.clearTimeout(w),w=void 0),u={bodyText:"",linkTitle:"",linkUrl:""},L=new Set,s({type:"CLEAR_FORM"}),d());return;case"open-target":s({type:"OPEN_TARGET"});return}}function q(){let e=document.querySelector("[data-project-update-log-error]"),t=document.querySelector('[name="projectUpdateLogUrl"]');if(!e||!t)return;let o=C(U),a=o.ok?"":o.error;t.setAttribute("aria-invalid",String(!!a)),e.textContent=a,e.hidden=!a}function Me(){w!==void 0&&window.clearTimeout(w),w=window.setTimeout(()=>{s({type:"SAVE_FORM",form:u})},300)}function s(e){parent.postMessage({pluginMessage:e},"*")}function Be(e){return e?`\u5B9A\u4F4D\u8282\u70B9 ${e}`:"\u6587\u4EF6\u9996\u9875"}function je(e){let t=new Date(e);return Number.isNaN(t.getTime())?"\u66F4\u65B0\u65F6\u95F4\u672A\u77E5":`${t.getFullYear()}/${String(t.getMonth()+1).padStart(2,"0")}/${String(t.getDate()).padStart(2,"0")}`}async function Re(e){try{await navigator.clipboard.writeText(e)}catch{let t=document.createElement("textarea");t.value=e,t.style.position="fixed",t.style.opacity="0",document.body.appendChild(t),t.select(),document.execCommand("copy"),t.remove()}}function De(e,t){let o=new Blob([t],{type:"application/json;charset=utf-8"}),a=URL.createObjectURL(o),r=document.createElement("a");r.href=a,r.download=e,r.style.display="none",document.body.appendChild(r),r.click(),r.remove(),window.setTimeout(()=>URL.revokeObjectURL(a),0)}async function We(e){let t=e.currentTarget,o=t.files?.[0];if(t.value="",!o)return;if(o.size>512*1024){window.alert("\u914D\u7F6E\u6587\u4EF6\u8D85\u8FC7 512 KB\uFF0C\u8BF7\u786E\u8BA4\u9009\u62E9\u4E86\u6B63\u786E\u7684\u6587\u4EF6\u3002");return}if(window.confirm("\u5BFC\u5165\u4F1A\u8986\u76D6\u5F53\u524D\u57FA\u7840\u8BBE\u7F6E\u548C\u4F01\u5FAE Webhook\uFF0C\u5E76\u5408\u5E76\u65E5\u5FD7\u7ED1\u5B9A\u8BB0\u5F55\u3002\u786E\u8BA4\u7EE7\u7EED\u5417\uFF1F"))try{s({type:"IMPORT_CONFIG",content:await o.text()})}catch{window.alert("\u65E0\u6CD5\u8BFB\u53D6\u914D\u7F6E\u6587\u4EF6\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002")}}function K(e){return["bodyText","linkTitle","linkUrl"].includes(e)}function l(e){return e.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;")}function h(e){return l(e)}function M(){let e=document.querySelector('[data-action="generate"]');if(!e||!n)return;let t=!!n.binding,o=!!n.pageUpdateLogBinding;e.disabled=n.stage==="generating"||n.selection.status!=="valid"||I(P(u))||!t||!o}function V(){let e=P(u);["bodyText","linkTitle","linkUrl"].forEach(o=>{let a=document.querySelector(`[data-field-error="${o}"]`);if(!a)return;let r=L.has(o)?e[o]:void 0;a.textContent=r??"",a.hidden=!r})}function Y(){let e=document.querySelector("[data-target-error]"),t=document.querySelector('[name="targetUrl"]');if(!e||!t)return;let o=$(f),a=f.length>0&&!o.ok?o.error:"";t.setAttribute("aria-invalid",String(!!a)),e.textContent=a,e.hidden=!a}function J(){let e=document.querySelector("[data-page-update-log-error]"),t=document.querySelector('[name="pageUpdateLogUrl"]');if(!e||!t)return;let o=C(p),a=p.length>0&&!o.ok?o.error:"";t.setAttribute("aria-invalid",String(!!a)),e.textContent=a,e.hidden=!a}function z(){let e=document.querySelector("[data-settings-error]"),t=document.querySelector('[name="settingsChangelogUrl"]');if(!e||!t)return;let o=j(v),a=o.ok?"":o.error;t.setAttribute("aria-invalid",String(!!a)),e.textContent=a,e.hidden=!a}function X(){let e=document.querySelector("[data-wecom-webhook-error]"),t=document.querySelector('[name="wecomWebhookUrl"]');if(!e||!t)return;let o=E.trim(),a=A(o),r=a.ok?"":a.error;t.setAttribute("aria-invalid",String(!!r)),e.textContent=r,e.hidden=!r}async function Ge(e,t){await He(e,{msgtype:"markdown_v2",markdown_v2:{content:t}})}async function He(e,t){try{await fetch(e,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify(t)}),s({type:"WECOM_SEND_RESULT",ok:!0})}catch(o){s({type:"WECOM_SEND_RESULT",ok:!1,error:o instanceof Error?o.message:"\u6D4F\u89C8\u5668\u672A\u80FD\u53D1\u51FA\u4F01\u5FAE\u6D4B\u8BD5\u8BF7\u6C42"})}}function C(e){let t=$(e);return t.ok?t.target.nodeId?{ok:!0}:{ok:!1,error:"\u8BF7\u590D\u5236\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7\u7EC4\u4EF6\u5B9E\u4F8B\u7684 selection link\uFF0C\u94FE\u63A5\u4E2D\u9700\u8981\u5305\u542B node-id"}:t}function j(e){if(!e.trim())return{ok:!1,error:"\u8BF7\u7C98\u8D34\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u6587\u4EF6\u7684 Figma URL"};let t=$(e);return t.ok?{ok:!0}:t}function qe(){let e=document.querySelector("#app");if(!e)throw new Error("Missing app root");return e}})();
 </script>
   </body>
 </html>
