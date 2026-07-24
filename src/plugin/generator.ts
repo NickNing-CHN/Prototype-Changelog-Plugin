@@ -5,6 +5,7 @@ import {
 import {
   SCHEMA_VERSION,
   type ArchiveForm,
+  type ArchiveOwnerNode,
   type BindingRecord,
   type TempRecord,
 } from "../shared/types";
@@ -24,8 +25,9 @@ import { getFileIdentity, writeTempRecord } from "./persistence";
 import { getArchiveContainer } from "./selection";
 
 export async function generateInitialChangelogContainer(
-  ownerFrame: FrameNode,
+  ownerFrame: ArchiveOwnerNode,
   targetUrl: string,
+  creatorName: string,
 ): Promise<{ node: InstanceNode; temp: TempRecord }> {
   let container: InstanceNode | undefined;
   let prototypeClone: SceneNode | undefined;
@@ -109,6 +111,7 @@ export async function generateInitialChangelogContainer(
     );
     setText(changelogFields.number, archiveDate);
     setText(changelogFields.body, "初始版本");
+    setText(changelogFields.creatorName, creatorName);
 
     prototypeClone.x = 0;
     prototypeClone.y = 0;
@@ -140,6 +143,7 @@ export async function generateInitialChangelogContainer(
       archiveKey: makeArchiveKey(),
       createdAt: new Date().toISOString(),
       archiveDate,
+      creatorName,
       bodyText: "初始版本",
       referenceTitle: "",
       referenceUrl: "",
@@ -159,9 +163,10 @@ export async function generateInitialChangelogContainer(
 
 export async function generateChangelog(
   content: SceneNode,
-  ownerFrame: FrameNode,
+  ownerFrame: ArchiveOwnerNode,
   binding: BindingRecord,
   form: ArchiveForm,
+  creatorName: string,
 ): Promise<{ node: InstanceNode; temp: TempRecord }> {
   let instance: InstanceNode | undefined;
   let clone: SceneNode | undefined;
@@ -218,6 +223,7 @@ export async function generateChangelog(
     await loadFontsInTree(instance);
     setText(fields.number, archiveDate);
     setText(fields.body, form.bodyText.trim());
+    setText(fields.creatorName, creatorName);
 
     if (form.linkTitle.trim() && form.linkUrl.trim()) {
       const title = form.linkTitle.trim();
@@ -251,6 +257,7 @@ export async function generateChangelog(
       archiveKey: binding.archiveKey,
       createdAt: new Date().toISOString(),
       archiveDate,
+      creatorName,
       bodyText: form.bodyText.trim(),
       referenceTitle: form.linkTitle.trim(),
       referenceUrl: form.linkUrl.trim(),
@@ -338,6 +345,7 @@ function resolveTextFields(instance: InstanceNode): {
   number: TextNode;
   body: TextNode;
   link: TextNode;
+  creatorName: TextNode;
   slot: SlotNode;
 } {
   const textNodes = instance.findAllWithCriteria({ types: ["TEXT"] });
@@ -345,9 +353,15 @@ function resolveTextFields(instance: InstanceNode): {
   const number = uniqueNamed(textNodes, LAYER_NAMES.number);
   const body = uniqueNamed(textNodes, LAYER_NAMES.body);
   const link = uniqueLinkText(textNodes);
+  const creatorName = uniqueTextInContainer(
+    instance,
+    textNodes,
+    LAYER_NAMES.creatorContainer,
+    LAYER_NAMES.creatorName,
+  );
   const slot = uniqueNamed(slots, LAYER_NAMES.slot);
 
-  return { number, body, link, slot };
+  return { number, body, link, creatorName, slot };
 }
 
 function resolveContainerFields(instance: InstanceNode): {
@@ -388,6 +402,34 @@ function uniqueLinkText(nodes: TextNode[]): TextNode {
   if (matches.length !== 1 || !matches[0]) {
     throw new Error(
       `Change Log 组件结构已变化：Link 内的“Text”应有且仅有一个，实际找到 ${matches.length} 个`,
+    );
+  }
+  return matches[0];
+}
+
+function uniqueTextInContainer(
+  root: InstanceNode,
+  nodes: TextNode[],
+  containerName: string,
+  textName: string,
+): TextNode {
+  const matches = nodes.filter((node) => {
+    if (node.name !== textName) return false;
+    let parent: BaseNode | null = node.parent;
+    while (parent && parent.id !== root.id) {
+      if (
+        "name" in parent &&
+        parent.name === containerName
+      ) {
+        return true;
+      }
+      parent = parent.parent;
+    }
+    return false;
+  });
+  if (matches.length !== 1 || !matches[0]) {
+    throw new Error(
+      `Change Log 组件结构已变化：${containerName} 内的“${textName}”应有且仅有一个，实际找到 ${matches.length} 个`,
     );
   }
   return matches[0];
@@ -440,7 +482,10 @@ async function copyResolvedVariableModes(
   );
 }
 
-function placeNextToSource(instance: InstanceNode, source: FrameNode): void {
+function placeNextToSource(
+  instance: InstanceNode,
+  source: ArchiveOwnerNode,
+): void {
   const gap = 120;
   instance.x = source.x + source.width + gap;
   instance.y = source.y;

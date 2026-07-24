@@ -5,6 +5,7 @@ import {
 import {
   SCHEMA_VERSION,
   type ArchiveForm,
+  type ArchiveOwnerNode,
   type BindingCandidate,
   type BindingRecord,
   type ParsedTarget,
@@ -63,7 +64,9 @@ export async function getFileIdentity(): Promise<string> {
   return identity;
 }
 
-export function getExactBinding(frame: FrameNode): BindingRecord | undefined {
+export function getExactBinding(
+  frame: ArchiveOwnerNode,
+): BindingRecord | undefined {
   const binding = safeJsonParse<BindingRecord>(
     frame.getPluginData(PLUGIN_DATA_KEYS.binding),
   );
@@ -95,7 +98,7 @@ export function mergeBindingIndex(
 }
 
 export function getSameNameCandidates(
-  frame: FrameNode,
+  frame: ArchiveOwnerNode,
 ): BindingCandidate[] {
   const matches = getBindingIndex()
     .filter((record) => record.sourceFrameName === frame.name)
@@ -106,7 +109,7 @@ export function getSameNameCandidates(
 }
 
 export async function saveBinding(
-  frame: FrameNode,
+  frame: ArchiveOwnerNode,
   target: ParsedTarget,
   previous?: BindingRecord,
 ): Promise<BindingRecord> {
@@ -151,7 +154,7 @@ export async function saveBinding(
 }
 
 export async function bindFromCandidate(
-  frame: FrameNode,
+  frame: ArchiveOwnerNode,
   candidate: BindingRecord,
 ): Promise<BindingRecord> {
   const target: ParsedTarget = {
@@ -164,11 +167,13 @@ export async function bindFromCandidate(
   return saveBinding(frame, target);
 }
 
-export function clearBinding(frame: FrameNode): void {
+export function clearBinding(frame: ArchiveOwnerNode): void {
   frame.setPluginData(PLUGIN_DATA_KEYS.binding, "");
 }
 
-export function markPendingTargetBinding(frame: FrameNode): void {
+export function markPendingTargetBinding(
+  frame: ArchiveOwnerNode,
+): void {
   figma.root.setPluginData(
     PLUGIN_DATA_KEYS.pendingTargetBinding,
     frame.id,

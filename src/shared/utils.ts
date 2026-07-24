@@ -281,9 +281,14 @@ export function isSupportedFrameAncestorPath(types: string[]): boolean {
 }
 
 export function findArchiveOwnerFrameIndex(types: string[]): number {
+  const supportedOwnerTypes = new Set([
+    "FRAME",
+    "COMPONENT",
+    "INSTANCE",
+  ]);
   return types.findIndex(
     (type, index) =>
-      type === "FRAME" &&
+      supportedOwnerTypes.has(type) &&
       isSupportedFrameAncestorPath(types.slice(index + 1)),
   );
 }

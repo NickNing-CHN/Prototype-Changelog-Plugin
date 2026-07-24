@@ -260,6 +260,34 @@ describe("shared helpers", () => {
     ).toBe(2);
   });
 
+  it("supports top-level components and component instances", () => {
+    expect(
+      findArchiveOwnerFrameIndex([
+        "COMPONENT",
+        "SECTION",
+        "PAGE",
+      ]),
+    ).toBe(0);
+    expect(
+      findArchiveOwnerFrameIndex([
+        "TEXT",
+        "INSTANCE",
+        "PAGE",
+      ]),
+    ).toBe(1);
+  });
+
+  it("keeps using the outer prototype frame for nested instances", () => {
+    expect(
+      findArchiveOwnerFrameIndex([
+        "TEXT",
+        "INSTANCE",
+        "FRAME",
+        "PAGE",
+      ]),
+    ).toBe(2);
+  });
+
   it("rejects local content without a page-level prototype frame", () => {
     expect(
       findArchiveOwnerFrameIndex(["TEXT", "GROUP", "SECTION", "PAGE"]),

@@ -31,6 +31,7 @@ interface PageUpdateLogDetailInput {
   frameName: string;
   archiveDate?: string;
   createdAt: string;
+  creatorName: string;
   bodyText: string;
   referenceTitle: string;
   referenceUrl: string;
@@ -315,6 +316,9 @@ export async function appendPageUpdateLogDetail(
   );
   const existing = findExistingDetail(slot, input.operationId);
   if (existing?.type === "INSTANCE") {
+    const fields = resolveDetailFields(existing);
+    await loadFontsInTree(existing);
+    setText(fields.creatorName, input.creatorName);
     return { node: existing, reused: true };
   }
 
@@ -346,6 +350,7 @@ export async function appendPageUpdateLogDetail(
         : formatLocalDateTime(new Date(input.createdAt)),
     );
     setText(fields.body, input.bodyText);
+    setText(fields.creatorName, input.creatorName);
 
     const hasReference = Boolean(
       input.referenceTitle.trim() && input.referenceUrl.trim(),
@@ -621,6 +626,7 @@ function resolveDetailFields(instance: InstanceNode): {
   frameName: TextNode;
   date: TextNode;
   body: TextNode;
+  creatorName: TextNode;
   referenceContainer: FrameNode;
   reference: TextNode;
   changelogLink: TextNode;
@@ -640,6 +646,13 @@ function resolveDetailFields(instance: InstanceNode): {
   const body = uniqueNamed(
     texts,
     LAYER_NAMES.pageUpdateBody,
+    "PageUpdateLogDetail",
+  );
+  const creatorName = uniqueTextInContainer(
+    instance,
+    texts,
+    LAYER_NAMES.creatorContainer,
+    LAYER_NAMES.creatorName,
     "PageUpdateLogDetail",
   );
   const referenceContainer = uniqueNamed(
@@ -665,6 +678,7 @@ function resolveDetailFields(instance: InstanceNode): {
     frameName,
     date,
     body,
+    creatorName,
     referenceContainer,
     reference: referenceMatches[0],
     changelogLink,
@@ -711,6 +725,35 @@ function uniqueNamed<T extends SceneNode>(
   if (matches.length !== 1 || !matches[0]) {
     throw new Error(
       `${componentName} 结构已变化：图层“${name}”应有且仅有一个，实际找到 ${matches.length} 个`,
+    );
+  }
+  return matches[0];
+}
+
+function uniqueTextInContainer(
+  root: InstanceNode,
+  nodes: TextNode[],
+  containerName: string,
+  textName: string,
+  componentName: string,
+): TextNode {
+  const matches = nodes.filter((node) => {
+    if (node.name !== textName) return false;
+    let parent: BaseNode | null = node.parent;
+    while (parent && parent.id !== root.id) {
+      if (
+        "name" in parent &&
+        parent.name === containerName
+      ) {
+        return true;
+      }
+      parent = parent.parent;
+    }
+    return false;
+  });
+  if (matches.length !== 1 || !matches[0]) {
+    throw new Error(
+      `${componentName} 结构已变化：${containerName} 内的“${textName}”应有且仅有一个，实际找到 ${matches.length} 个`,
     );
   }
   return matches[0];

@@ -54,6 +54,8 @@ export const LAYER_NAMES = {
   date: "date",
   linkContainer: "Link",
   linkText: "Text",
+  creatorContainer: "Creator",
+  creatorName: "Name",
   slot: "Protpype Container",
   pageUpdateLog: "Page Update Log",
   pageUpdateLogSlot: "Slot",

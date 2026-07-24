@@ -19,7 +19,7 @@
 
 ## 当前能力
 
-- 接受原型 Frame 内的单个局部图层，包括嵌套 Frame、Group、组件实例、文字和图形。
+- 接受原型 Frame 内的单个局部图层，也支持页面级 Component、Instance 及其内部图层，包括嵌套 Frame、Group、文字和图形。
 - 收集更新内容和可选资源链接，生成时间自动写入 Change Log 的 `Number`。
 - 通过 component key 导入已发布的 `Section` 组件。
 - 动态解析 `Show reference`、`Latest` 和 `Protpype Container` 属性。

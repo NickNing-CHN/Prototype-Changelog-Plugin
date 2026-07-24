@@ -1,6 +1,7 @@
 import type {
   AppSnapshot,
   ArchiveForm,
+  ArchiveOwnerNode,
   BindingRecord,
   ComponentUpdateState,
   FigmaCurrentUserState,
@@ -191,7 +192,7 @@ async function initialize(): Promise<void> {
   const pendingFrameId = getPendingTargetBindingFrameId();
   if (pendingFrameId) {
     const pendingFrame = await figma.getNodeByIdAsync(pendingFrameId);
-    if (pendingFrame?.type === "FRAME") {
+    if (isArchivableFrame(pendingFrame)) {
       const pendingPage = findOwningPage(pendingFrame);
       if (pendingPage && figma.currentPage.id !== pendingPage.id) {
         await figma.setCurrentPageAsync(pendingPage);
@@ -818,6 +819,26 @@ function readCurrentFigmaUserState(): FigmaCurrentUserState {
   }
 }
 
+function requireCurrentFigmaUserName(): string {
+  const state = readCurrentFigmaUserState();
+  if (state.status === "available" && state.name) {
+    return state.name;
+  }
+  if (state.status === "permission-missing") {
+    throw new Error(
+      "无法读取当前 Figma 账号名称，请重新导入已声明 currentuser 权限的插件",
+    );
+  }
+  if (state.status === "anonymous") {
+    throw new Error(
+      "当前 Figma 用户为匿名状态，无法写入操作人名称",
+    );
+  }
+  throw new Error(
+    "暂时无法读取当前 Figma 账号名称，请确认已登录后重试",
+  );
+}
+
 async function resolveWecomWebhook(
   webhookInput?: string,
 ): Promise<string> {
@@ -880,6 +901,7 @@ async function createInitialChangelog(): Promise<void> {
     throw new Error("请先处理画布中已有的待复制内容");
   }
   const ownerFrame = await requireOwnerFrame();
+  const creatorName = requireCurrentFigmaUserName();
   const configuredUrl = session.settings.changelogProjectUrl.trim();
   if (!configuredUrl) {
     throw new Error("请先在插件设置中配置 Changelog 项目跳转地址");
@@ -896,6 +918,7 @@ async function createInitialChangelog(): Promise<void> {
     const result = await generateInitialChangelogContainer(
       ownerFrame,
       navigationUrl,
+      creatorName,
     );
     session.temp = result.temp;
     session.generating = false;
@@ -920,7 +943,7 @@ async function useCandidate(archiveKey: string): Promise<void> {
   session.binding = await bindFromCandidate(frame, candidate);
   session.candidates = getSameNameCandidates(frame);
   session.error = undefined;
-  session.notice = "已为当前 Frame 建立精确关联";
+  session.notice = "已为当前归档主体建立精确关联";
   await postSnapshot();
 }
 
@@ -1005,12 +1028,14 @@ async function handleGenerate(
   await postSnapshot();
 
   try {
+    const creatorName = requireCurrentFigmaUserName();
     const generationStartedAt = Date.now();
     const result = await generateChangelog(
       content,
       ownerFrame,
       session.binding,
       form,
+      creatorName,
     );
     const generationSeconds = (
       (Date.now() - generationStartedAt) /
@@ -1105,6 +1130,8 @@ async function openTargetAndCleanUp(): Promise<void> {
       frameName: temp.sourceFrameName,
       archiveDate: temp.archiveDate,
       createdAt: temp.createdAt,
+      creatorName:
+        temp.creatorName ?? requireCurrentFigmaUserName(),
       bodyText: temp.bodyText ?? session.form.bodyText.trim(),
       referenceTitle:
         temp.referenceTitle ?? session.form.linkTitle.trim(),
@@ -1175,7 +1202,7 @@ async function openInitialChangelogTarget(
 
 function openBoundTarget(): void {
   if (!session.binding) {
-    throw new Error("当前 Frame 尚未关联 Change Log 目标");
+    throw new Error("当前归档主体尚未关联 Change Log 目标");
   }
   figma.openExternal(session.binding.targetUrl);
 }
@@ -1209,7 +1236,7 @@ async function restoreSourceContext(
   session.sourceNodeId = contentNodeId;
   session.ownerFrameId = ownerFrameId;
   const owner = await figma.getNodeByIdAsync(ownerFrameId);
-  if (!owner || owner.type !== "FRAME") {
+  if (!isArchivableFrame(owner)) {
     session.binding = undefined;
     session.candidates = [];
     return;
@@ -1239,7 +1266,7 @@ async function clearForm(): Promise<void> {
 
 function requireCurrentSelection(): {
   content: SceneNode;
-  ownerFrame: FrameNode;
+  ownerFrame: ArchiveOwnerNode;
 } {
   const { node, ownerFrame } = readSelection();
   if (
@@ -1264,19 +1291,21 @@ async function requireContentNode(): Promise<SceneNode> {
   const ownerFrame = findArchiveOwnerFrame(node);
   if (!ownerFrame || ownerFrame.id !== session.ownerFrameId) {
     throw new Error(
-      "归档内容已被移动到另一个顶层原型 Frame",
+      "归档内容已被移动到另一个页面级归档主体",
     );
   }
   return node;
 }
 
-async function requireOwnerFrame(): Promise<FrameNode> {
+async function requireOwnerFrame(): Promise<ArchiveOwnerNode> {
   if (!session.ownerFrameId) {
-    throw new Error("没有找到归档内容所属的顶层原型 Frame");
+    throw new Error(
+      "没有找到归档内容所属的页面级原型、组件或组件实例",
+    );
   }
   const node = await figma.getNodeByIdAsync(session.ownerFrameId);
-  if (!node || node.type !== "FRAME" || !isArchivableFrame(node)) {
-    throw new Error("用于目标关联的顶层原型 Frame 已不存在");
+  if (!isArchivableFrame(node)) {
+    throw new Error("用于目标关联的页面级归档主体已不存在");
   }
   return node;
 }
@@ -1387,7 +1416,7 @@ async function selectionForSnapshot(): Promise<
     const owner = session.ownerFrameId
       ? await figma.getNodeByIdAsync(session.ownerFrameId)
       : undefined;
-    if (isSceneNode(source) && owner?.type === "FRAME") {
+    if (isSceneNode(source) && isArchivableFrame(owner)) {
       return {
         status: "valid",
         nodeId: source.id,
@@ -1404,7 +1433,9 @@ async function selectionForSnapshot(): Promise<
       nodeId: session.temp.contentNodeId,
       name: session.temp.contentNodeName,
       pageName:
-        owner?.type === "FRAME" ? findOwningPage(owner)?.name : undefined,
+        isArchivableFrame(owner)
+          ? findOwningPage(owner)?.name
+          : undefined,
       ownerFrameId: session.temp.sourceNodeId,
       ownerFrameName: session.temp.sourceFrameName,
       message: "已生成待复制内容",

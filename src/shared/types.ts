@@ -1,5 +1,10 @@
 export const SCHEMA_VERSION = "1" as const;
 
+export type ArchiveOwnerNode =
+  | FrameNode
+  | ComponentNode
+  | InstanceNode;
+
 export type SelectionStatus =
   | "valid"
   | "none"
@@ -126,6 +131,7 @@ export interface TempRecord {
   archiveKey: string;
   createdAt: string;
   archiveDate?: string;
+  creatorName?: string;
   bodyText?: string;
   referenceTitle?: string;
   referenceUrl?: string;

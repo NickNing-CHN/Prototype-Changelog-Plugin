@@ -1,4 +1,7 @@
-import type { SelectionSummary } from "../shared/types";
+import type {
+  ArchiveOwnerNode,
+  SelectionSummary,
+} from "../shared/types";
 import {
   findArchiveOwnerFrameIndex,
   isSupportedFrameAncestorPath,
@@ -7,7 +10,7 @@ import {
 export function readSelection(): {
   summary: SelectionSummary;
   node?: SceneNode;
-  ownerFrame?: FrameNode;
+  ownerFrame?: ArchiveOwnerNode;
 } {
   const selection = figma.currentPage.selection;
 
@@ -15,7 +18,8 @@ export function readSelection(): {
     return {
       summary: {
         status: "none",
-        message: "请选择原型 Frame 内需要归档的局部图层",
+        message:
+          "请选择页面级原型、组件、组件实例或其内部需要归档的图层",
       },
     };
   }
@@ -49,7 +53,7 @@ export function readSelection(): {
         nodeType: node.type,
         pageName: findOwningPage(node)?.name,
         message:
-          "没有找到该图层所属的页面级原型 Frame",
+          "没有找到该图层所属的页面级原型、组件或组件实例",
       },
     };
   }
@@ -73,7 +77,7 @@ export function readSelection(): {
 
 export function findArchiveOwnerFrame(
   node: SceneNode,
-): FrameNode | undefined {
+): ArchiveOwnerNode | undefined {
   const ancestry: BaseNode[] = [];
   let current: BaseNode | null = node;
   while (current && current.type !== "DOCUMENT") {
@@ -85,11 +89,13 @@ export function findArchiveOwnerFrame(
     ancestry.map((ancestor) => ancestor.type),
   );
   const owner = ancestry[ownerIndex];
-  return owner?.type === "FRAME" ? owner : undefined;
+  return isArchiveOwnerNode(owner) ? owner : undefined;
 }
 
-export function isArchivableFrame(node: BaseNode | null): boolean {
-  if (!node || node.type !== "FRAME") return false;
+export function isArchivableFrame(
+  node: BaseNode | null | undefined,
+): node is ArchiveOwnerNode {
+  if (!isArchiveOwnerNode(node)) return false;
 
   const ancestorTypes: string[] = [];
   let current = node.parent;
@@ -111,11 +117,24 @@ export function findOwningPage(node: BaseNode): PageNode | undefined {
 }
 
 export function getArchiveContainer(
-  frame: FrameNode,
+  frame: ArchiveOwnerNode,
 ): PageNode | SectionNode {
   const parent = frame.parent;
   if (parent?.type === "PAGE" || parent?.type === "SECTION") {
     return parent;
   }
-  throw new Error("原型 Frame 不在可归档的 Page 或 Section 层级中");
+  throw new Error(
+    "归档主体不在可归档的 Page 或 Section 层级中",
+  );
+}
+
+function isArchiveOwnerNode(
+  node: BaseNode | undefined | null,
+): node is ArchiveOwnerNode {
+  return Boolean(
+    node &&
+      (node.type === "FRAME" ||
+        node.type === "COMPONENT" ||
+        node.type === "INSTANCE"),
+  );
 }
