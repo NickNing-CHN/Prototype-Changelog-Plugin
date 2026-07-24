@@ -137,7 +137,7 @@
 | PageUpdateLogDetail | PageUpdateLogDetail | 每次 Change Log 归档对应的一条页面级摘要记录。 | 用户确认复制时生成，并插入 Page Update Log Slot 的第 0 位。 |
 | 项目 Update Log | Project Update Log | 汇总当前 Figma 文件内所有 Page 变更的总日志。 | 复用 Page Update Log 组件；绑定保存在文件根节点，目标位于 `change log` Page。 |
 | Changelog 容器 | Changelog 容器 | 用于某个原型 Frame 首次建立完整历史结构的外层组件。 | 节点 `0:10`；包含 Frame name 与承载单条记录的 Slot。 |
-| Changelog 项目跳转地址 | Changelog 项目跳转地址 | 用户在插件设置中预先配置的另一 Figma Design 文件或目标地址。 | 保存在本机 clientStorage；“创建”流程复制完成后打开并作为 Frame 关联目标。 |
+| Changelog 项目跳转地址 | Changelog 项目跳转地址 | 用户在插件设置中预先配置的另一 Figma Design 文件地址。 | 保存在当前 Figma 文件根节点的 pluginData，仅用于导航，不作为 Frame 的精确关联。 |
 
 ### 3.1 组件依赖与字段映射
 
@@ -222,15 +222,16 @@
 
 ### 3.3 首次创建 Changelog 容器
 
-1. 插件设置中提供 `Changelog 项目跳转地址`，使用本机 clientStorage 保存。
+1. 插件设置中提供 `Changelog 项目跳转地址`，使用当前 Figma 文件根节点的 pluginData 保存；不同 Figma 文件之间不得复用或预填。
 2. 地址已绑定时以只读状态展示“已绑定：目标名称”及“查看”“更改”按钮，不继续展示输入框；未绑定或点击“更改”后才展示输入框。
 3. 当前顶层原型 Frame 未绑定时，同时展示“配置”和“创建”。
 4. 点击“创建”后导入 `Changelog` 容器组件 `0:10`。
 5. 容器内 `Frame name` 写入当前顶层 Frame 名称，并对完整文本设置指向该 Frame 的 selection link。
 6. 容器 Slot 中只放置一条 Change Log 记录：`Number` 写入当前本地时间，`Body text` 固定为“初始版本”，`Show reference=false`，`Latest=true`。
 7. 初始记录的原型 Slot 放入当前顶层 Frame 的冻结副本。
-8. 用户手动复制完整容器后点击“已复制，去粘贴”；插件将预设项目地址写为当前 Frame 的正式关联，打开目标地址并删除原型文件内的临时容器。
-9. 插件无法得知用户粘贴后产生的新 node-id，因此首次创建后的自动关联目标是预设项目地址，而不是粘贴后实例的 selection link。用户可随后通过“更改”改成精确容器链接。
+8. 用户手动复制完整容器后点击“已复制，去粘贴”；插件打开预设项目地址并删除原型文件内的临时容器，但不得将项目导航地址写成 Frame 的精确关联。
+9. 插件无法得知用户粘贴后产生的新 node-id。用户粘贴后复制新容器的 selection link；返回原型文件并再次打开插件时，插件自动弹出 Change Log 容器绑定面板，但不得自动获取或预填目标链接。
+10. 用户粘贴 selection link 并保存后，插件清除待绑定状态并建立当前 Frame 的精确关联。
 
 ### 3.4 项目 Update Log
 

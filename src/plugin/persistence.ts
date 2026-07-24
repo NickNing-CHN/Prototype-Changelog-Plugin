@@ -11,27 +11,46 @@ import {
   type PluginSettings,
   type TempRecord,
 } from "../shared/types";
+import { isBindingRecord } from "../shared/config-backup";
 import {
   dedupeByTargetUrl,
   emptyForm,
   emptySettings,
   makeArchiveKey,
+  removeFigmaNodeTarget,
   safeJsonParse,
 } from "../shared/utils";
 
 export async function loadSettings(): Promise<PluginSettings> {
-  const value = await figma.clientStorage.getAsync(
-    CLIENT_STORAGE_KEYS.settings,
+  return normalizeSettings(
+    safeJsonParse<unknown>(
+      figma.root.getPluginData(PLUGIN_DATA_KEYS.settings),
+    ),
   );
-  return normalizeSettings(value);
 }
 
 export async function saveSettings(
   settings: PluginSettings,
 ): Promise<void> {
+  figma.root.setPluginData(
+    PLUGIN_DATA_KEYS.settings,
+    JSON.stringify(normalizeSettings(settings)),
+  );
+}
+
+export async function loadWecomWebhook(): Promise<string> {
+  const value = await figma.clientStorage.getAsync(
+    CLIENT_STORAGE_KEYS.wecomWebhook,
+  );
+  return typeof value === "string" ? value.trim() : "";
+}
+
+export async function saveWecomWebhook(
+  webhookUrl: string,
+): Promise<void> {
   await figma.clientStorage.setAsync(
-    CLIENT_STORAGE_KEYS.settings,
-    settings,
+    CLIENT_STORAGE_KEYS.wecomWebhook,
+    webhookUrl.trim(),
   );
 }
 
@@ -59,6 +78,20 @@ export function getBindingIndex(): BindingRecord[] {
   );
   if (!Array.isArray(parsed)) return [];
   return parsed.filter(isBindingRecord);
+}
+
+export function mergeBindingIndex(
+  importedRecords: BindingRecord[],
+): number {
+  const merged = importedRecords.reduce(
+    (records, record) => upsertBinding(records, record),
+    getBindingIndex(),
+  );
+  figma.root.setPluginData(
+    PLUGIN_DATA_KEYS.bindingIndex,
+    JSON.stringify(merged),
+  );
+  return importedRecords.length;
 }
 
 export function getSameNameCandidates(
@@ -133,6 +166,27 @@ export async function bindFromCandidate(
 
 export function clearBinding(frame: FrameNode): void {
   frame.setPluginData(PLUGIN_DATA_KEYS.binding, "");
+}
+
+export function markPendingTargetBinding(frame: FrameNode): void {
+  figma.root.setPluginData(
+    PLUGIN_DATA_KEYS.pendingTargetBinding,
+    frame.id,
+  );
+}
+
+export function getPendingTargetBindingFrameId(): string | undefined {
+  return (
+    figma.root
+      .getPluginData(PLUGIN_DATA_KEYS.pendingTargetBinding)
+      .trim() || undefined
+  );
+}
+
+export function clearPendingTargetBinding(frameId?: string): void {
+  const pendingFrameId = getPendingTargetBindingFrameId();
+  if (frameId && pendingFrameId !== frameId) return;
+  figma.root.setPluginData(PLUGIN_DATA_KEYS.pendingTargetBinding, "");
 }
 
 export async function loadDraft(
@@ -266,23 +320,6 @@ function upsertBinding(
   ];
 }
 
-function isBindingRecord(value: unknown): value is BindingRecord {
-  if (!value || typeof value !== "object") return false;
-  const record = value as Partial<BindingRecord>;
-  return (
-    record.schemaVersion === SCHEMA_VERSION &&
-    typeof record.archiveKey === "string" &&
-    typeof record.sourceFileIdentity === "string" &&
-    typeof record.sourceNodeId === "string" &&
-    typeof record.sourceFrameName === "string" &&
-    typeof record.targetUrl === "string" &&
-    typeof record.targetFileKey === "string" &&
-    typeof record.targetFileName === "string" &&
-    typeof record.createdAt === "string" &&
-    typeof record.updatedAt === "string"
-  );
-}
-
 function isArchiveForm(value: unknown): value is ArchiveForm {
   if (!value || typeof value !== "object") return false;
   const form = value as Partial<ArchiveForm>;
@@ -308,7 +345,7 @@ function normalizeSettings(value: unknown): PluginSettings {
   return {
     changelogProjectUrl:
       typeof settings.changelogProjectUrl === "string"
-        ? settings.changelogProjectUrl
+        ? removeFigmaNodeTarget(settings.changelogProjectUrl)
         : "",
   };
 }

@@ -34,6 +34,23 @@ export interface PluginSettings {
   changelogProjectUrl: string;
 }
 
+export interface FigmaCurrentUserState {
+  status:
+    | "available"
+    | "permission-missing"
+    | "anonymous"
+    | "unavailable";
+  name?: string;
+  pluginId?: string;
+}
+
+export interface WecomSelectionSummary {
+  status: "none" | "valid" | "invalid";
+  count: number;
+  names: string[];
+  message: string;
+}
+
 export interface ArchiveForm {
   bodyText: string;
   linkTitle: string;
@@ -127,7 +144,12 @@ export interface AppSnapshot {
   projectUpdateLogAutoStatus: ProjectUpdateLogAutoStatus;
   componentUpdate: ComponentUpdateState;
   settings: PluginSettings;
+  wecomWebhookConfigured: boolean;
+  wecomSending: boolean;
+  wecomSelection: WecomSelectionSummary;
+  figmaCurrentUser: FigmaCurrentUserState;
   candidates: BindingCandidate[];
+  targetBindingRequired: boolean;
   temp?: TempRecord;
   stage: WorkflowStage;
   openingTarget: boolean;
@@ -137,6 +159,8 @@ export interface AppSnapshot {
 
 export type UiToPluginMessage =
   | { type: "UI_READY" }
+  | { type: "EXPORT_CONFIG" }
+  | { type: "IMPORT_CONFIG"; content: string }
   | { type: "SAVE_FORM"; form: ArchiveForm }
   | { type: "CLEAR_FORM" }
   | { type: "BIND_TARGET"; targetUrl: string }
@@ -146,10 +170,19 @@ export type UiToPluginMessage =
   | { type: "BIND_PROJECT_UPDATE_LOG"; targetUrl: string }
   | { type: "AUTO_BIND_PROJECT_UPDATE_LOG" }
   | { type: "REVEAL_PROJECT_UPDATE_LOG" }
+  | { type: "OPEN_PROJECT_UPDATE_LOG" }
   | { type: "CHECK_COMPONENT_UPDATES" }
   | { type: "APPLY_COMPONENT_UPDATES" }
   | { type: "SAVE_SETTINGS"; settings: PluginSettings }
+  | { type: "SAVE_WECOM_WEBHOOK"; webhookUrl: string }
+  | { type: "TEST_WECOM_RICH_MESSAGE"; webhookUrl?: string }
+  | {
+      type: "WECOM_SEND_RESULT";
+      ok: boolean;
+      error?: string;
+    }
   | { type: "OPEN_CHANGELOG_PROJECT" }
+  | { type: "OPEN_HELP_MANUAL" }
   | { type: "CREATE_CHANGELOG_CONTAINER" }
   | { type: "USE_CANDIDATE"; archiveKey: string }
   | {
@@ -168,5 +201,15 @@ export type UiToPluginMessage =
 
 export type PluginToUiMessage =
   | { type: "SNAPSHOT"; snapshot: AppSnapshot }
+  | {
+      type: "CONFIG_EXPORT";
+      filename: string;
+      content: string;
+    }
+  | {
+      type: "SEND_WECOM_RICH_MESSAGE";
+      webhookUrl: string;
+      content: string;
+    }
   | { type: "COPY_TEXT"; text: string }
   | { type: "FOCUS_FIELD"; field: keyof FormErrors };

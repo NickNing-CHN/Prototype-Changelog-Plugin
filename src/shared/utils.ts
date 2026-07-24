@@ -13,6 +13,10 @@ export type FigmaTargetParseResult =
   | { ok: true; target: ParsedTarget }
   | { ok: false; error: string };
 
+export type WecomWebhookValidationResult =
+  | { ok: true; url: string }
+  | { ok: false; error: string };
+
 export function emptyForm(): ArchiveForm {
   return {
     bodyText: "",
@@ -147,6 +151,54 @@ export function parseFigmaTargetUrlDetailed(
       kind,
     },
   };
+}
+
+export function validateWecomWebhookUrl(
+  input: string,
+): WecomWebhookValidationResult {
+  const value = input.trim();
+  if (!value) {
+    return { ok: false, error: "请粘贴企业微信群机器人的 Webhook 地址" };
+  }
+
+  const match = value.match(
+    /^https:\/\/qyapi\.weixin\.qq\.com\/cgi-bin\/webhook\/send\?([^#\s]+)$/i,
+  );
+  if (!match?.[1]) {
+    return {
+      ok: false,
+      error: "请输入 qyapi.weixin.qq.com 的群机器人 Webhook 地址",
+    };
+  }
+
+  const key = readQueryParameter(match[1], "key")?.trim();
+  if (!key) {
+    return { ok: false, error: "Webhook 地址中缺少 key 参数" };
+  }
+
+  return { ok: true, url: value };
+}
+
+export function removeFigmaNodeTarget(targetUrl: string): string {
+  const hashIndex = targetUrl.indexOf("#");
+  const withoutHash =
+    hashIndex === -1 ? targetUrl : targetUrl.slice(0, hashIndex);
+  const queryIndex = withoutHash.indexOf("?");
+  if (queryIndex === -1) return withoutHash;
+
+  const pathname = withoutHash.slice(0, queryIndex);
+  const retained = withoutHash
+    .slice(queryIndex + 1)
+    .split("&")
+    .filter(Boolean)
+    .filter((parameter) => {
+      const name = parameter.split("=", 1)[0]?.toLowerCase();
+      return name !== "node-id" && name !== "node_id";
+    });
+
+  return retained.length > 0
+    ? `${pathname}?${retained.join("&")}`
+    : pathname;
 }
 
 export function normalizeNodeId(value: string): string {

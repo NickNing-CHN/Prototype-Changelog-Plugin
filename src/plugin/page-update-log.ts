@@ -11,6 +11,7 @@ import {
   type PageUpdateLogBindingRecord,
   type ParsedTarget,
 } from "../shared/types";
+import { isPageUpdateLogBindingRecord } from "../shared/config-backup";
 import {
   formatLocalDateTime,
   makeFigmaNodeUrl,
@@ -93,6 +94,66 @@ export async function getProjectUpdateLogBinding(): Promise<
     );
     return undefined;
   }
+}
+
+export function readStoredProjectUpdateLogBinding():
+  | PageUpdateLogBindingRecord
+  | undefined {
+  const record = safeJsonParse<unknown>(
+    figma.root.getPluginData(
+      PLUGIN_DATA_KEYS.projectUpdateLogBinding,
+    ),
+  );
+  return isPageUpdateLogBindingRecord(record)
+    ? record
+    : undefined;
+}
+
+export function readStoredPageUpdateLogBindings():
+  PageUpdateLogBindingRecord[] {
+  return figma.root.children
+    .map((page) =>
+      safeJsonParse<unknown>(
+        page.getPluginData(
+          PLUGIN_DATA_KEYS.pageUpdateLogBinding,
+        ),
+      ),
+    )
+    .filter(isPageUpdateLogBindingRecord);
+}
+
+export function importStoredUpdateLogBindings(
+  projectBinding: PageUpdateLogBindingRecord | undefined,
+  pageBindings: PageUpdateLogBindingRecord[],
+): { imported: number; skipped: number } {
+  let imported = 0;
+  let skipped = 0;
+
+  if (projectBinding) {
+    figma.root.setPluginData(
+      PLUGIN_DATA_KEYS.projectUpdateLogBinding,
+      JSON.stringify(projectBinding),
+    );
+    imported += 1;
+  }
+
+  const pages = new Map(
+    figma.root.children.map((page) => [page.id, page]),
+  );
+  for (const binding of pageBindings) {
+    const page = pages.get(binding.pageId);
+    if (!page) {
+      skipped += 1;
+      continue;
+    }
+    page.setPluginData(
+      PLUGIN_DATA_KEYS.pageUpdateLogBinding,
+      JSON.stringify(binding),
+    );
+    imported += 1;
+  }
+
+  return { imported, skipped };
 }
 
 export async function bindProjectUpdateLog(
@@ -265,10 +326,7 @@ export async function appendPageUpdateLogDetail(
     const removeDefaultPlaceholder =
       detailSource.template !== undefined &&
       slot.children.length === 1 &&
-      !detail.getPluginData(
-        PLUGIN_DATA_KEYS.pageUpdateLogDetailRecord,
-      ) &&
-      isPristineDetail(detail);
+      isDefaultPlaceholder(detailSource.template);
     detail.name = LAYER_NAMES.pageUpdateLogDetail;
     const fields = resolveDetailFields(detail);
     await loadFontsInTree(detail);
@@ -631,6 +689,19 @@ function isPristineDetail(detail: InstanceNode): boolean {
   return pristine;
 }
 
+function isDefaultPlaceholder(detail: InstanceNode): boolean {
+  try {
+    return (
+      !detail.getPluginData(
+        PLUGIN_DATA_KEYS.pageUpdateLogDetailRecord,
+      ) && isPristineDetail(detail)
+    );
+  } catch {
+    // If the existing Slot child cannot be inspected safely, preserve it.
+    return false;
+  }
+}
+
 function uniqueNamed<T extends SceneNode>(
   nodes: T[],
   name: string,
@@ -725,24 +796,6 @@ function owningPage(node: BaseNode): PageNode | undefined {
 
 function isProjectUpdateLogPage(page: PageNode): boolean {
   return isProjectUpdateLogPageName(page.name);
-}
-
-function isPageUpdateLogBindingRecord(
-  value: unknown,
-): value is PageUpdateLogBindingRecord {
-  if (!value || typeof value !== "object") return false;
-  const record = value as Partial<PageUpdateLogBindingRecord>;
-  return (
-    record.schemaVersion === SCHEMA_VERSION &&
-    typeof record.pageId === "string" &&
-    typeof record.pageName === "string" &&
-    typeof record.nodeId === "string" &&
-    typeof record.nodeName === "string" &&
-    typeof record.targetUrl === "string" &&
-    typeof record.targetFileKey === "string" &&
-    typeof record.createdAt === "string" &&
-    typeof record.updatedAt === "string"
-  );
 }
 
 function errorDetail(error: unknown): string {

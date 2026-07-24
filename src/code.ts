@@ -3,6 +3,7 @@ import type {
   ArchiveForm,
   BindingRecord,
   ComponentUpdateState,
+  FigmaCurrentUserState,
   PageUpdateLogAutoStatus,
   PageUpdateLogBindingRecord,
   PluginSettings,
@@ -12,17 +13,32 @@ import type {
   UiToPluginMessage,
 } from "./shared/types";
 import {
+  CONFIG_BACKUP_KIND,
+  CONFIG_BACKUP_MAX_BYTES,
+  CONFIG_BACKUP_VERSION,
+  parseConfigBackup,
+  type PluginConfigBackup,
+} from "./shared/config-backup";
+import {
   applyComponentUpdates,
   checkComponentUpdates,
   getPendingComponentUpdateLabels,
 } from "./plugin/component-library";
 import {
   emptyForm,
+  formatLocalDateTime,
   hasFormErrors,
   parseFigmaTargetUrl,
   parseFigmaTargetUrlDetailed,
+  removeFigmaNodeTarget,
+  validateWecomWebhookUrl,
   validateForm,
 } from "./shared/utils";
+import {
+  formatWecomUpdateMessage,
+  utf8ByteLength,
+  WECOM_MARKDOWN_V2_MAX_BYTES,
+} from "./shared/wecom-message";
 import {
   generateChangelog,
   generateInitialChangelogContainer,
@@ -36,11 +52,19 @@ import {
   findAndBindPageUpdateLog,
   getPageUpdateLogBinding,
   getProjectUpdateLogBinding,
+  importStoredUpdateLogBindings,
+  readStoredPageUpdateLogBindings,
+  readStoredProjectUpdateLogBinding,
   revealPageUpdateLog,
   revealProjectUpdateLog,
 } from "./plugin/page-update-log";
 import {
+  readSelectedPageUpdateLogDetails,
+  summarizePageUpdateLogSelection,
+} from "./plugin/wecom-page-update-log";
+import {
   bindFromCandidate,
+  clearPendingTargetBinding,
   clearTempIndex,
   clearBinding,
   clearSharedDraft,
@@ -48,13 +72,18 @@ import {
   getBindingIndex,
   getExactBinding,
   getFileIdentity,
+  getPendingTargetBindingFrameId,
   getSameNameCandidates,
   loadSharedDraft,
   loadSettings,
+  loadWecomWebhook,
+  markPendingTargetBinding,
+  mergeBindingIndex,
   readTempRecord,
   saveBinding,
   saveSharedDraft,
   saveSettings,
+  saveWecomWebhook,
 } from "./plugin/persistence";
 import {
   findArchiveOwnerFrame,
@@ -74,6 +103,9 @@ interface Session {
   projectUpdateLogAutoStatus: ProjectUpdateLogAutoStatus;
   componentUpdate: ComponentUpdateState;
   settings: PluginSettings;
+  wecomWebhookConfigured: boolean;
+  wecomSending: boolean;
+  wecomSendKind?: "rich";
   candidates: BindingRecord[];
   temp?: TempRecord;
   generating: boolean;
@@ -93,6 +125,8 @@ const session: Session = {
   settings: {
     changelogProjectUrl: "",
   },
+  wecomWebhookConfigured: false,
+  wecomSending: false,
   candidates: [],
   generating: false,
   openingTarget: false,
@@ -121,10 +155,16 @@ void initialize();
 
 async function initialize(): Promise<void> {
   const fileIdentity = await getFileIdentity();
-  [session.form, session.settings] = await Promise.all([
+  const [form, settings, wecomWebhook] = await Promise.all([
     loadSharedDraft(fileIdentity),
     loadSettings(),
+    loadWecomWebhook(),
   ]);
+  session.form = form;
+  session.settings = settings;
+  session.wecomWebhookConfigured = wecomWebhook
+    ? validateWecomWebhookUrl(wecomWebhook).ok
+    : false;
   session.projectUpdateLogBinding =
     await getProjectUpdateLogBinding();
   const pendingComponentUpdates =
@@ -148,6 +188,22 @@ async function initialize(): Promise<void> {
     await postSnapshot();
     return;
   }
+  const pendingFrameId = getPendingTargetBindingFrameId();
+  if (pendingFrameId) {
+    const pendingFrame = await figma.getNodeByIdAsync(pendingFrameId);
+    if (pendingFrame?.type === "FRAME") {
+      const pendingPage = findOwningPage(pendingFrame);
+      if (pendingPage && figma.currentPage.id !== pendingPage.id) {
+        await figma.setCurrentPageAsync(pendingPage);
+      }
+      figma.currentPage.selection = [pendingFrame];
+      await restoreSourceContext(pendingFrame.id, pendingFrame.id);
+      session.notice = "请粘贴新建 Change Log 容器的 selection link";
+      await postSnapshot();
+      return;
+    }
+    clearPendingTargetBinding();
+  }
   await syncFromCurrentSelection();
 }
 
@@ -156,6 +212,12 @@ async function handleMessage(message: UiToPluginMessage): Promise<void> {
     switch (message.type) {
       case "UI_READY":
         await postSnapshot();
+        return;
+      case "EXPORT_CONFIG":
+        await exportConfig();
+        return;
+      case "IMPORT_CONFIG":
+        await importConfig(message.content);
         return;
       case "SAVE_FORM":
         session.form = message.form;
@@ -185,6 +247,9 @@ async function handleMessage(message: UiToPluginMessage): Promise<void> {
       case "REVEAL_PROJECT_UPDATE_LOG":
         await revealBoundProjectUpdateLog();
         return;
+      case "OPEN_PROJECT_UPDATE_LOG":
+        openBoundProjectUpdateLog();
+        return;
       case "CHECK_COMPONENT_UPDATES":
         await handleCheckComponentUpdates();
         return;
@@ -194,8 +259,20 @@ async function handleMessage(message: UiToPluginMessage): Promise<void> {
       case "SAVE_SETTINGS":
         await updateSettings(message.settings);
         return;
+      case "SAVE_WECOM_WEBHOOK":
+        await updateWecomWebhook(message.webhookUrl);
+        return;
+      case "TEST_WECOM_RICH_MESSAGE":
+        await testWecomRichMessage(message.webhookUrl);
+        return;
+      case "WECOM_SEND_RESULT":
+        await handleWecomSendResult(message.ok, message.error);
+        return;
       case "OPEN_CHANGELOG_PROJECT":
         openConfiguredChangelogProject();
+        return;
+      case "OPEN_HELP_MANUAL":
+        openHelpManual();
         return;
       case "CREATE_CHANGELOG_CONTAINER":
         await createInitialChangelog();
@@ -236,6 +313,13 @@ async function handleMessage(message: UiToPluginMessage): Promise<void> {
     session.error = errorMessage(error);
     session.generating = false;
     session.openingTarget = false;
+    if (
+      message.type === "TEST_WECOM_RICH_MESSAGE" ||
+      message.type === "WECOM_SEND_RESULT"
+    ) {
+      session.wecomSending = false;
+      session.wecomSendKind = undefined;
+    }
     if (session.componentUpdate.status === "checking") {
       session.componentUpdate = {
         status: "idle",
@@ -324,6 +408,7 @@ async function bindTarget(targetUrl: string): Promise<void> {
     parsedTarget.target,
     session.binding,
   );
+  clearPendingTargetBinding(frame.id);
   session.candidates = getSameNameCandidates(frame);
   session.error = undefined;
   session.notice = "Change Log 目标已关联";
@@ -401,6 +486,15 @@ async function revealBoundProjectUpdateLog(): Promise<void> {
   await revealProjectUpdateLog(session.projectUpdateLogBinding);
   session.notice = "已定位项目 Update Log";
   await postSnapshot();
+}
+
+function openBoundProjectUpdateLog(): void {
+  if (!session.projectUpdateLogBinding) {
+    throw new Error("文件更新日志地址尚未绑定");
+  }
+  figma.openExternal(
+    session.projectUpdateLogBinding.targetUrl,
+  );
 }
 
 async function autoBindCurrentPageUpdateLog(): Promise<void> {
@@ -518,7 +612,7 @@ async function updateSettings(settings: PluginSettings): Promise<void> {
     const parsed = parseFigmaTargetUrlDetailed(value);
     if (!parsed.ok) throw new Error(parsed.error);
     session.settings = {
-      changelogProjectUrl: parsed.target.url,
+      changelogProjectUrl: removeFigmaNodeTarget(parsed.target.url),
     };
   }
   await saveSettings(session.settings);
@@ -529,12 +623,254 @@ async function updateSettings(settings: PluginSettings): Promise<void> {
   await postSnapshot();
 }
 
+async function exportConfig(): Promise<void> {
+  const backup: PluginConfigBackup = {
+    kind: CONFIG_BACKUP_KIND,
+    version: CONFIG_BACKUP_VERSION,
+    exportedAt: new Date().toISOString(),
+    pluginId: figma.pluginId ?? "",
+    settings: await loadSettings(),
+    wecomWebhook: await loadWecomWebhook(),
+    bindingIndex: getBindingIndex(),
+    projectUpdateLogBinding:
+      readStoredProjectUpdateLogBinding(),
+    pageUpdateLogBindings:
+      readStoredPageUpdateLogBindings(),
+  };
+  const content = JSON.stringify(backup, null, 2);
+  if (utf8ByteLength(content) > CONFIG_BACKUP_MAX_BYTES) {
+    throw new Error("配置内容超过 512 KB，暂时无法导出");
+  }
+  postMessage({
+    type: "CONFIG_EXPORT",
+    filename: configBackupFilename(new Date()),
+    content,
+  });
+}
+
+async function importConfig(content: string): Promise<void> {
+  if (utf8ByteLength(content) > CONFIG_BACKUP_MAX_BYTES) {
+    throw new Error("配置文件超过 512 KB，请确认选择了正确的文件");
+  }
+  const parsed = parseConfigBackup(content);
+  if (!parsed.ok) throw new Error(parsed.error);
+  const { backup } = parsed;
+
+  const normalizedSettings =
+    normalizeImportedSettings(backup.settings);
+  const webhook = backup.wecomWebhook.trim();
+  if (webhook) {
+    const validation = validateWecomWebhookUrl(webhook);
+    if (!validation.ok) throw new Error(validation.error);
+  }
+  for (const record of backup.bindingIndex) {
+    requireImportedFigmaUrl(record.targetUrl);
+  }
+  if (backup.projectUpdateLogBinding) {
+    requireImportedFigmaUrl(
+      backup.projectUpdateLogBinding.targetUrl,
+    );
+  }
+  for (const record of backup.pageUpdateLogBindings) {
+    requireImportedFigmaUrl(record.targetUrl);
+  }
+
+  await saveSettings(normalizedSettings);
+  await saveWecomWebhook(webhook);
+  mergeBindingIndex(backup.bindingIndex);
+  const bindingResult = importStoredUpdateLogBindings(
+    backup.projectUpdateLogBinding,
+    backup.pageUpdateLogBindings,
+  );
+
+  session.settings = await loadSettings();
+  const storedWebhook = await loadWecomWebhook();
+  session.wecomWebhookConfigured = storedWebhook
+    ? validateWecomWebhookUrl(storedWebhook).ok
+    : false;
+  session.projectUpdateLogBinding =
+    await getProjectUpdateLogBinding();
+  await syncFromCurrentSelection();
+  session.error = undefined;
+  session.notice = [
+    "配置导入完成",
+    `恢复 ${backup.bindingIndex.length} 条历史绑定`,
+    `导入 ${bindingResult.imported} 条日志绑定`,
+    bindingResult.skipped > 0
+      ? `跳过 ${bindingResult.skipped} 条不属于当前文件的页面绑定`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("；");
+  await postSnapshot();
+}
+
+function normalizeImportedSettings(
+  settings: PluginSettings,
+): PluginSettings {
+  const value = settings.changelogProjectUrl.trim();
+  if (!value) return { changelogProjectUrl: "" };
+  const parsed = parseFigmaTargetUrlDetailed(value);
+  if (!parsed.ok) throw new Error(parsed.error);
+  return {
+    changelogProjectUrl: removeFigmaNodeTarget(
+      parsed.target.url,
+    ),
+  };
+}
+
+function requireImportedFigmaUrl(value: string): void {
+  const parsed = parseFigmaTargetUrlDetailed(value);
+  if (!parsed.ok) {
+    throw new Error(`配置文件包含无效的 Figma 地址：${parsed.error}`);
+  }
+}
+
+function configBackupFilename(date: Date): string {
+  const digits = (value: number) => String(value).padStart(2, "0");
+  return [
+    "prototype-changelog-config-",
+    date.getFullYear(),
+    digits(date.getMonth() + 1),
+    digits(date.getDate()),
+    "-",
+    digits(date.getHours()),
+    digits(date.getMinutes()),
+    digits(date.getSeconds()),
+    ".json",
+  ].join("");
+}
+
+async function testWecomRichMessage(
+  webhookInput?: string,
+): Promise<void> {
+  if (session.wecomSending) return;
+
+  const webhookUrl = await resolveWecomWebhook(webhookInput);
+  const details = await readSelectedPageUpdateLogDetails(
+    figma.currentPage.selection,
+  );
+  session.projectUpdateLogBinding =
+    await getProjectUpdateLogBinding();
+  if (!session.projectUpdateLogBinding) {
+    throw new Error(
+      "请先在插件设置中绑定“文件更新日志地址”",
+    );
+  }
+  const content = formatWecomUpdateMessage({
+    pageUrl: session.projectUpdateLogBinding.targetUrl,
+    details,
+    sentAt: formatLocalDateTime(),
+    senderName: readCurrentFigmaUserState().name,
+  });
+  const messageBytes = utf8ByteLength(content);
+  if (messageBytes > WECOM_MARKDOWN_V2_MAX_BYTES) {
+    throw new Error(
+      `格式化后的消息为 ${messageBytes} 字节，超过企微 markdown_v2 的 ${WECOM_MARKDOWN_V2_MAX_BYTES} 字节限制，请减少所选更新记录`,
+    );
+  }
+
+  session.wecomSending = true;
+  session.wecomSendKind = "rich";
+  session.error = undefined;
+  session.notice = `正在发送 ${details.length} 条更新记录的格式文本消息`;
+  await postSnapshot();
+
+  postMessage({
+    type: "SEND_WECOM_RICH_MESSAGE",
+    webhookUrl,
+    content,
+  });
+}
+
+async function updateWecomWebhook(webhookInput: string): Promise<void> {
+  const validation = validateWecomWebhookUrl(webhookInput.trim());
+  if (!validation.ok) throw new Error(validation.error);
+  await saveWecomWebhook(validation.url);
+  session.wecomWebhookConfigured = true;
+  session.error = undefined;
+  session.notice = "企业微信群机器人 Webhook 已绑定";
+  await postSnapshot();
+}
+
+function readCurrentFigmaUserState(): FigmaCurrentUserState {
+  const pluginId = figma.pluginId;
+  try {
+    const name = figma.currentUser?.name.trim();
+    if (!name) {
+      return { status: "unavailable", pluginId };
+    }
+    if (name.toLowerCase() === "anonymous") {
+      return { status: "anonymous", pluginId };
+    }
+    return { status: "available", name, pluginId };
+  } catch (error) {
+    // Figma keeps the permission set from the manifest that was originally
+    // imported. Keep notification sending available until the user reimports
+    // the plugin with the currentuser permission.
+    const message = errorMessage(error).toLowerCase();
+    return {
+      status: message.includes("currentuser")
+        ? "permission-missing"
+        : "unavailable",
+      pluginId,
+    };
+  }
+}
+
+async function resolveWecomWebhook(
+  webhookInput?: string,
+): Promise<string> {
+  let webhookUrl = webhookInput?.trim() ?? "";
+  if (webhookUrl) {
+    const validation = validateWecomWebhookUrl(webhookUrl);
+    if (!validation.ok) throw new Error(validation.error);
+    webhookUrl = validation.url;
+    await saveWecomWebhook(webhookUrl);
+    session.wecomWebhookConfigured = true;
+  } else {
+    webhookUrl = await loadWecomWebhook();
+  }
+
+  if (!webhookUrl) {
+    throw new Error("请先粘贴企业微信群机器人的 Webhook 地址");
+  }
+  const validation = validateWecomWebhookUrl(webhookUrl);
+  if (!validation.ok) throw new Error(validation.error);
+  return validation.url;
+}
+
+async function handleWecomSendResult(
+  ok: boolean,
+  error?: string,
+): Promise<void> {
+  if (!session.wecomSending) return;
+  const sendKind = session.wecomSendKind;
+  session.wecomSending = false;
+  session.wecomSendKind = undefined;
+  if (!ok) {
+    throw new Error(error || "企微测试请求发送失败，请检查网络后重试");
+  }
+  session.error = undefined;
+  session.notice =
+    sendKind === "rich"
+        ? "企微消息已发出，请前往目标群聊确认"
+      : "企微测试请求已发出，请前往目标群聊确认是否收到";
+  await postSnapshot();
+}
+
 function openConfiguredChangelogProject(): void {
   const targetUrl = session.settings.changelogProjectUrl.trim();
   if (!targetUrl) {
     throw new Error("尚未绑定 Changelog 项目跳转地址");
   }
-  figma.openExternal(targetUrl);
+  figma.openExternal(removeFigmaNodeTarget(targetUrl));
+}
+
+function openHelpManual(): void {
+  figma.openExternal(
+    "https://xcnkdr7a342z.feishu.cn/wiki/PK2Ywmm46iD3mwkcSd1cfqW8nCf?from=from_copylink",
+  );
 }
 
 async function createInitialChangelog(): Promise<void> {
@@ -550,6 +886,7 @@ async function createInitialChangelog(): Promise<void> {
   }
   const parsed = parseFigmaTargetUrlDetailed(configuredUrl);
   if (!parsed.ok) throw new Error(parsed.error);
+  const navigationUrl = removeFigmaNodeTarget(parsed.target.url);
 
   session.generating = true;
   session.error = undefined;
@@ -558,7 +895,7 @@ async function createInitialChangelog(): Promise<void> {
   try {
     const result = await generateInitialChangelogContainer(
       ownerFrame,
-      parsed.target.url,
+      navigationUrl,
     );
     session.temp = result.temp;
     session.generating = false;
@@ -618,6 +955,7 @@ async function handleGenerate(
       parsedTarget.target,
       session.binding,
     );
+    clearPendingTargetBinding(ownerFrame.id);
   }
   if (!session.binding) {
     throw new Error("请先关联 Change Log 目标");
@@ -816,21 +1154,18 @@ async function openInitialChangelogTarget(
   }
 
   session.error = undefined;
-  session.notice = "正在绑定当前 Frame 并打开 Changelog 项目";
+  session.notice = "正在打开 Changelog 项目";
   await postSnapshot();
   try {
-    session.binding = await saveBinding(
-      ownerFrame,
-      parsed.target,
-      session.binding,
-    );
-    figma.openExternal(parsed.target.url);
+    markPendingTargetBinding(ownerFrame);
+    figma.openExternal(removeFigmaNodeTarget(parsed.target.url));
     await removeCurrentTemp();
     figma.currentPage.selection = [ownerFrame];
     session.openingTarget = false;
+    session.binding = getExactBinding(ownerFrame);
     session.candidates = getSameNameCandidates(ownerFrame);
     session.notice =
-      "已绑定 Changelog 项目并删除本地临时内容，请在目标文件中粘贴并放到合适位置";
+      "已打开 Changelog 项目。粘贴后请复制新容器的 selection link，返回原型文件完成精确关联";
     await postSnapshot();
   } catch (error) {
     session.openingTarget = false;
@@ -983,6 +1318,9 @@ async function removeCurrentTemp(): Promise<void> {
 
 async function postSnapshot(): Promise<void> {
   const selection = await selectionForSnapshot();
+  const wecomSelection = await summarizePageUpdateLogSelection(
+    figma.currentPage.selection,
+  );
   const snapshot: AppSnapshot = {
     currentPageId: figma.currentPage.id,
     currentPageName: figma.currentPage.name,
@@ -996,10 +1334,18 @@ async function postSnapshot(): Promise<void> {
       session.projectUpdateLogAutoStatus,
     componentUpdate: session.componentUpdate,
     settings: session.settings,
+    wecomWebhookConfigured: session.wecomWebhookConfigured,
+    wecomSending: session.wecomSending,
+    wecomSelection,
+    figmaCurrentUser: readCurrentFigmaUserState(),
     candidates: session.candidates.map((candidate) => ({
       ...candidate,
       isExact: false,
     })),
+    targetBindingRequired:
+      Boolean(session.ownerFrameId) &&
+      !session.binding &&
+      getPendingTargetBindingFrameId() === session.ownerFrameId,
     temp: session.temp,
     stage: session.generating
       ? "generating"

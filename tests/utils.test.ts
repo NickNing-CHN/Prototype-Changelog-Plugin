@@ -9,8 +9,10 @@ import {
   makeFigmaNodeUrl,
   parseFigmaTargetUrl,
   propertyDisplayName,
+  removeFigmaNodeTarget,
   replaceFigmaTargetNodeId,
   validateForm,
+  validateWecomWebhookUrl,
 } from "../src/shared/utils";
 
 describe("isProjectUpdateLogPageName", () => {
@@ -136,6 +138,32 @@ describe("parseFigmaTargetUrl", () => {
   });
 });
 
+describe("validateWecomWebhookUrl", () => {
+  it("accepts the official WeCom group webhook endpoint", () => {
+    expect(
+      validateWecomWebhookUrl(
+        "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=example-key",
+      ),
+    ).toEqual({
+      ok: true,
+      url: "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=example-key",
+    });
+  });
+
+  it("rejects non-WeCom hosts and missing keys", () => {
+    expect(
+      validateWecomWebhookUrl(
+        "https://example.com/cgi-bin/webhook/send?key=example-key",
+      ).ok,
+    ).toBe(false);
+    expect(
+      validateWecomWebhookUrl(
+        "https://qyapi.weixin.qq.com/cgi-bin/webhook/send",
+      ).ok,
+    ).toBe(false);
+  });
+});
+
 describe("shared helpers", () => {
   it("formats a local date and time to seconds", () => {
     expect(
@@ -152,6 +180,19 @@ describe("shared helpers", () => {
     ).toBe(
       "https://www.figma.com/design/file-key/File?node-id=42-99&t=abc",
     );
+  });
+
+  it("removes a stale node target from a project navigation URL", () => {
+    expect(
+      removeFigmaNodeTarget(
+        "https://www.figma.com/design/file-key/File?node-id=13-321&t=abc#section",
+      ),
+    ).toBe("https://www.figma.com/design/file-key/File?t=abc");
+    expect(
+      removeFigmaNodeTarget(
+        "https://www.figma.com/design/file-key/File?t=abc&node_id=13-321",
+      ),
+    ).toBe("https://www.figma.com/design/file-key/File?t=abc");
   });
 
   it("builds a current-file selection link", () => {

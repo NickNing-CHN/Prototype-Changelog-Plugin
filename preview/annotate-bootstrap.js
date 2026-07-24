@@ -65,7 +65,21 @@
       changelogProjectUrl:
         "https://www.figma.com/design/E6NEa5f8Oqo6f9lpJHJKvb/Untitled",
     },
+    wecomWebhookConfigured: true,
+    wecomSending: false,
+    wecomSelection: {
+      status: "valid",
+      count: 2,
+      names: ["商品详情页", "商品报价弹窗"],
+      message: "已选择 2 条更新记录",
+    },
+    figmaCurrentUser: {
+      status: "available",
+      name: "Nick Ning",
+      pluginId: "1662367851047542867",
+    },
     candidates: [],
+    targetBindingRequired: false,
     stage: "editing",
     openingTarget: false,
     notice: "已找到该原型页面上次关联的 Change Log 目标。",
@@ -89,7 +103,14 @@
         status: "none",
         message: "请在原型 Frame 内选择需要归档的任意局部图层",
       };
+      snapshot.wecomSelection = {
+        status: "none",
+        count: 0,
+        names: [],
+        message: "请选择一条或多条需要发布的更新记录",
+      };
       delete snapshot.binding;
+      delete snapshot.pageUpdateLogBinding;
       delete snapshot.notice;
     }
     if (state === "generating") {
@@ -126,6 +147,12 @@
       };
       snapshot.notice = "发现 2 个组件更新，请确认后更新";
     }
+    if (state === "configuration-missing") {
+      delete snapshot.pageUpdateLogBinding;
+      delete snapshot.projectUpdateLogBinding;
+      delete snapshot.settings.changelogProjectUrl;
+      delete snapshot.notice;
+    }
     return snapshot;
   }
 
@@ -157,6 +184,7 @@
           <button type="button" data-review-state="auto-missing" aria-pressed="false">自动未找到</button>
           <button type="button" data-review-state="initial-ready" aria-pressed="false">初始待复制</button>
           <button type="button" data-review-state="component-update" aria-pressed="false">组件有更新</button>
+          <button type="button" data-review-state="configuration-missing" aria-pressed="false">配置未完成</button>
         </div>
       </aside>
     `,

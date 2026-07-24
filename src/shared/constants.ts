@@ -13,6 +13,9 @@ export const PAGE_UPDATE_LOG_DETAIL_COMPONENT_KEY =
 export const PLUGIN_DATA_KEYS = {
   binding: "prototypeChangelog.binding.v1",
   bindingIndex: "prototypeChangelog.bindingIndex.v1",
+  settings: "prototypeChangelog.settings.v1",
+  pendingTargetBinding:
+    "prototypeChangelog.pendingTargetBinding.v1",
   fileIdentity: "prototypeChangelog.fileIdentity.v1",
   componentNodeId: "prototypeChangelog.componentNodeId.v1",
   changelogContainerComponentNodeId:
@@ -38,7 +41,7 @@ export const PROJECT_UPDATE_LOG_PAGE_NAME = "change log";
 
 export const CLIENT_STORAGE_KEYS = {
   draftPrefix: "prototypeChangelog.draft.v1",
-  settings: "prototypeChangelog.settings.v1",
+  wecomWebhook: "prototypeChangelog.wecomWebhook.v1",
 } as const;
 
 export const LAYER_NAMES = {

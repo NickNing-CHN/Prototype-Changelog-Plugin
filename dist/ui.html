@@ -22,6 +22,7 @@
   --danger-bg: var(--figma-color-bg-danger-tertiary, #fff1f0);
   --warning-bg: var(--figma-color-bg-warning-tertiary, #fff8e6);
   --warning-text: var(--figma-color-text-warning, #7a4f01);
+  --warning-border: var(--figma-color-border-warning, #e5bd62);
   --success-bg: var(--figma-color-bg-success-tertiary, #edf8f1);
   --success-text: var(--figma-color-text-success, #19723b);
   --focus: var(--figma-color-border-selected, #0d99ff);
@@ -94,6 +95,26 @@ button:active:not(:disabled) {
 
 .topbar-action {
   flex: 0 0 auto;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.topbar-subpage {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.topbar-back {
+  justify-self: start;
+}
+
+.topbar-spacer {
+  justify-self: end;
+  width: 28px;
 }
 
 .row,
@@ -570,6 +591,30 @@ textarea[aria-invalid="true"] {
   gap: 12px;
 }
 
+.sheet-head-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.sheet-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.settings-transfer-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+}
+
+.settings-transfer-actions .text-button {
+  padding: 3px 4px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
 .sheet-head h2 {
   font-size: 13px;
 }
@@ -580,6 +625,17 @@ textarea[aria-invalid="true"] {
 
 .sheet-body {
   margin-top: 14px;
+}
+
+.settings-backup-note {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+  font-size: 11px;
+  line-height: 1.45;
 }
 
 .sheet-actions {
@@ -644,57 +700,303 @@ textarea[aria-invalid="true"] {
   flex: 0 0 auto;
 }
 
-.component-update-card {
+.configuration-reminder {
+  margin: 14px 0 4px;
+  overflow: hidden;
+  border: 1px solid var(--warning-border);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--warning-bg) 72%, var(--bg));
+}
+
+.configuration-reminder-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 13px 11px;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--warning-border) 48%, transparent);
+}
+
+.configuration-reminder-head h2 {
+  color: var(--text);
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+
+.configuration-reminder-head p {
+  margin-top: 3px;
+  color: var(--warning-text);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.configuration-reminder-count {
+  flex: 0 0 auto;
+  color: var(--warning-text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.configuration-reminder-list {
+  display: grid;
+}
+
+.configuration-reminder-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
+  min-height: 54px;
+  padding: 9px 13px;
+}
+
+.configuration-reminder-item + .configuration-reminder-item {
+  border-top: 1px solid
+    color-mix(in srgb, var(--warning-border) 34%, transparent);
+}
+
+.configuration-reminder-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.configuration-reminder-copy strong,
+.configuration-reminder-copy span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.configuration-reminder-copy strong {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.configuration-reminder-copy span {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.configuration-reminder-action {
+  flex: 0 0 auto;
+  min-height: 28px;
+}
+
+.settings-list {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-secondary);
+}
+
+.wecom-page {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+}
+
+.wecom-block {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-secondary);
+}
+
+.wecom-block-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wecom-block-head > div {
+  min-width: 0;
+}
+
+.wecom-block-head h2 {
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+
+.wecom-block-head p {
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.wecom-block > .button {
+  margin-top: 12px;
+}
+
+.wecom-selection-state {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 11px 12px;
+  border-radius: 6px;
+  background: var(--bg-tertiary);
+}
+
+.wecom-selection-state.valid {
+  background: var(--success-bg);
+}
+
+.wecom-selection-state.invalid {
+  background: var(--danger-bg);
+}
+
+.wecom-selection-state strong {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.wecom-selection-state > span {
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.wecom-selection-list {
+  display: grid;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.wecom-selection-list span {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wecom-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 2px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.wecom-meta strong {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wecom-meta.attention strong {
+  color: var(--warning-text);
 }
 
 .settings-block {
-  margin-top: 16px;
-  padding-top: 14px;
+  display: block;
+  padding: 13px;
+}
+
+.settings-block + .settings-block {
   border-top: 1px solid var(--border);
 }
 
-.settings-block-first {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: 0;
+.settings-block-main,
+.component-update-copy {
+  min-width: 0;
 }
 
-.settings-block-head {
+.settings-block-title {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
 
-.settings-block-head .hint {
-  margin-top: 3px;
+.settings-block-title strong,
+.settings-block-title .label {
+  min-width: 0;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.settings-status {
+  flex: 0 0 auto;
+  border-radius: 4px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  padding: 2px 5px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.settings-status.bound {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.settings-status.attention {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+.settings-description,
+.settings-target,
+.settings-note {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.settings-description {
+  margin-top: 4px;
+}
+
+.settings-target {
+  overflow: hidden;
+  margin-top: 7px;
+  color: var(--text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-note {
+  margin-top: 6px;
+}
+
+.settings-block-form input {
+  margin-top: 9px;
 }
 
 .settings-block-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
-  margin-top: 10px;
+  gap: 5px;
+  margin-top: 9px;
+}
+
+.component-update-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .component-update-card.update-available {
   align-items: flex-start;
-}
-
-.component-update-copy {
-  min-width: 0;
-}
-
-.component-update-copy .hint {
-  margin-top: 3px;
 }
 
 .component-update-card .button {
@@ -794,6 +1096,15 @@ textarea[aria-invalid="true"] {
   font-weight: 600;
 }
 
+.help-manual-link {
+  justify-self: center;
+  min-height: 24px;
+  padding: 2px 6px;
+  color: var(--brand);
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .loading-text::after {
   content: "";
   display: inline-block;
@@ -815,6 +1126,7 @@ textarea[aria-invalid="true"] {
     --danger-bg: var(--figma-color-bg-danger-tertiary, #321d1b);
     --warning-bg: var(--figma-color-bg-warning-tertiary, #332b18);
     --warning-text: var(--figma-color-text-warning, #e2b75f);
+    --warning-border: var(--figma-color-border-warning, #725c2b);
     --success-bg: var(--figma-color-bg-success-tertiary, #173022);
     --success-text: var(--figma-color-text-success, #6cc28b);
   }
@@ -852,193 +1164,7 @@ textarea[aria-invalid="true"] {
   </head>
   <body>
     <main id="app" aria-live="polite"></main>
-    <script>"use strict";
-(() => {
-  // src/shared/utils.ts
-  var FIGMA_HOSTS = /* @__PURE__ */ new Set(["figma.com", "www.figma.com"]);
-  var SUPPORTED_FIGMA_FILE_TYPES = /* @__PURE__ */ new Set(["design", "file", "proto"]);
-  function validateForm(form2) {
-    const errors = {};
-    const body = form2.bodyText.trim();
-    const title = form2.linkTitle.trim();
-    const url = form2.linkUrl.trim();
-    if (!body) {
-      errors.bodyText = "\u8BF7\u8F93\u5165\u672C\u6B21\u66F4\u65B0\u5185\u5BB9";
-    }
-    if (title && !url) {
-      errors.linkUrl = "\u586B\u5199\u94FE\u63A5\u6807\u9898\u540E\uFF0C\u4E5F\u9700\u8981\u586B\u5199\u5730\u5740";
-    } else if (!title && url) {
-      errors.linkTitle = "\u586B\u5199\u94FE\u63A5\u5730\u5740\u540E\uFF0C\u4E5F\u9700\u8981\u586B\u5199\u6807\u9898";
-    }
-    if (url && !isHttpUrl(url)) {
-      errors.linkUrl = "\u8BF7\u8F93\u5165\u4EE5 http:// \u6216 https:// \u5F00\u5934\u7684\u6709\u6548\u5730\u5740";
-    }
-    return errors;
-  }
-  function hasFormErrors(errors) {
-    return Object.keys(errors).length > 0;
-  }
-  function isFormDirty(form2) {
-    return Object.values(form2).some((value) => value.trim().length > 0);
-  }
-  function parseFigmaTargetUrlDetailed(input) {
-    const normalizedInput = normalizeFigmaTargetInput(input);
-    if (!normalizedInput) {
-      return { ok: false, error: "\u8BF7\u7C98\u8D34 Figma Change Log \u76EE\u6807\u94FE\u63A5" };
-    }
-    const urlParts = normalizedInput.match(
-      /^([a-z][a-z\d+.-]*):\/\/([^/?#]+)(\/[^?#]*)?(?:\?([^#]*))?(?:#.*)?$/i
-    );
-    if (!urlParts) {
-      return {
-        ok: false,
-        error: "\u65E0\u6CD5\u8BC6\u522B\u94FE\u63A5\u683C\u5F0F\uFF0C\u8BF7\u91CD\u65B0\u590D\u5236 Figma \u94FE\u63A5"
-      };
-    }
-    const protocol = urlParts[1]?.toLowerCase();
-    const hostname = urlParts[2]?.toLowerCase();
-    const pathname = urlParts[3] ?? "/";
-    const query = urlParts[4] ?? "";
-    if (!protocol || !["http", "https"].includes(protocol) || !hostname || !FIGMA_HOSTS.has(hostname)) {
-      return {
-        ok: false,
-        error: "\u76EE\u6807\u5FC5\u987B\u662F figma.com \u7684\u6587\u4EF6\u94FE\u63A5"
-      };
-    }
-    const parts = pathname.split("/").filter(Boolean);
-    const fileType = parts[0]?.toLowerCase();
-    if (!fileType || !SUPPORTED_FIGMA_FILE_TYPES.has(fileType)) {
-      return {
-        ok: false,
-        error: "\u8BF7\u9009\u62E9 Figma Design \u6587\u4EF6\u94FE\u63A5\uFF0C\u4E0D\u652F\u6301 FigJam\u3001Slides \u6216\u793E\u533A\u9875\u9762"
-      };
-    }
-    if (!parts[1]) {
-      return {
-        ok: false,
-        error: "\u94FE\u63A5\u4E2D\u7F3A\u5C11 Figma file key\uFF0C\u8BF7\u91CD\u65B0\u590D\u5236\u6587\u4EF6\u94FE\u63A5"
-      };
-    }
-    const fileKey = parts[1];
-    const fileName = safeDecodeURIComponent(
-      parts.length >= 3 ? parts.at(-1) ?? "Figma Design" : "Figma Design"
-    );
-    const rawNodeId = (readQueryParameter(query, "node-id") ?? readQueryParameter(query, "node_id"))?.trim();
-    const nodeId = rawNodeId ? normalizeNodeId(rawNodeId) : void 0;
-    const kind = nodeId ? inferTargetKind(nodeId) : "file";
-    const normalizedPathname = fileType === "proto" ? pathname.replace(/^\/proto(?=\/)/i, "/design") : pathname;
-    const normalizedUrl = `https://${hostname}${normalizedPathname}${query ? `?${query}` : ""}`;
-    return {
-      ok: true,
-      target: {
-        url: normalizedUrl,
-        fileKey,
-        nodeId,
-        fileName,
-        kind
-      }
-    };
-  }
-  function normalizeNodeId(value) {
-    return value.replaceAll("-", ":");
-  }
-  function isHttpUrl(input) {
-    const value = input.trim();
-    return /^https?:\/\/[^/?#\s]+(?:[/?#]\S*)?$/i.test(value);
-  }
-  function normalizeFigmaTargetInput(input) {
-    let value = input.trim();
-    if (!value) return "";
-    if (/^(?:www\.)?figma\.com\//i.test(value)) {
-      value = `https://${value}`;
-    }
-    return value;
-  }
-  function safeDecodeURIComponent(value) {
-    try {
-      return decodeURIComponent(value);
-    } catch {
-      return value;
-    }
-  }
-  function readQueryParameter(query, requestedName) {
-    for (const entry of query.split("&")) {
-      if (!entry) continue;
-      const separator = entry.indexOf("=");
-      const rawName = separator === -1 ? entry : entry.slice(0, separator);
-      const rawValue = separator === -1 ? "" : entry.slice(separator + 1);
-      if (safeDecodeURIComponent(rawName) === requestedName) {
-        return safeDecodeURIComponent(rawValue.replaceAll("+", " "));
-      }
-    }
-    return void 0;
-  }
-  function inferTargetKind(nodeId) {
-    return nodeId.startsWith("0:") ? "page" : "node";
-  }
-
-  // src/ui/index.ts
-  var app = requireAppRoot();
-  var snapshot;
-  var form = {
-    bodyText: "",
-    linkTitle: "",
-    linkUrl: ""
-  };
-  var targetUrl = "";
-  var pageUpdateLogUrl = "";
-  var projectUpdateLogUrl = "";
-  var settingsChangelogUrl = "";
-  var editingSettingsChangelogUrl = false;
-  var pageUpdateLogUrls = /* @__PURE__ */ new Map();
-  var activeSheet;
-  var savingSheet = false;
-  var touched = /* @__PURE__ */ new Set();
-  var saveTimer;
-  window.onmessage = (event) => {
-    const message = event.data.pluginMessage;
-    if (!message) return;
-    if (message.type === "SNAPSHOT") {
-      const sourceChanged = snapshot?.selection.nodeId !== message.snapshot.selection.nodeId;
-      const pageChanged = snapshot?.currentPageId !== message.snapshot.currentPageId;
-      snapshot = message.snapshot;
-      form = message.snapshot.form;
-      if (sourceChanged) {
-        if (activeSheet !== "changelog") targetUrl = "";
-      }
-      if (pageChanged) {
-        pageUpdateLogUrl = pageUpdateLogUrls.get(message.snapshot.currentPageId) ?? "";
-        if (activeSheet === "page-update-log") activeSheet = void 0;
-      }
-      if (savingSheet) {
-        const saved = activeSheet === "changelog" && Boolean(message.snapshot.binding) || activeSheet === "page-update-log" && Boolean(message.snapshot.pageUpdateLogBinding) || activeSheet === "project-update-log" && Boolean(message.snapshot.projectUpdateLogBinding) || activeSheet === "settings";
-        if (saved && !message.snapshot.error) activeSheet = void 0;
-        savingSheet = false;
-      }
-      if (activeSheet === "page-update-log-auto" && message.snapshot.pageUpdateLogBinding && !message.snapshot.error) {
-        activeSheet = void 0;
-      }
-      render();
-      return;
-    }
-    if (message.type === "FOCUS_FIELD") {
-      touched.add(message.field);
-      render();
-      requestAnimationFrame(() => {
-        document.querySelector(
-          `[name="${message.field}"]`
-        )?.focus();
-      });
-      return;
-    }
-    if (message.type === "COPY_TEXT") {
-      void copyPlainText(message.text);
-    }
-  };
-  post({ type: "UI_READY" });
-  function render() {
-    if (!snapshot) {
-      app.innerHTML = `
+    <script>"use strict";(()=>{var te=new Set(["figma.com","www.figma.com"]),ne=new Set(["design","file","proto"]);function C(e){let t={},o=e.bodyText.trim(),a=e.linkTitle.trim(),r=e.linkUrl.trim();return o||(t.bodyText="\u8BF7\u8F93\u5165\u672C\u6B21\u66F4\u65B0\u5185\u5BB9"),a&&!r?t.linkUrl="\u586B\u5199\u94FE\u63A5\u6807\u9898\u540E\uFF0C\u4E5F\u9700\u8981\u586B\u5199\u5730\u5740":!a&&r&&(t.linkTitle="\u586B\u5199\u94FE\u63A5\u5730\u5740\u540E\uFF0C\u4E5F\u9700\u8981\u586B\u5199\u6807\u9898"),r&&!ae(r)&&(t.linkUrl="\u8BF7\u8F93\u5165\u4EE5 http:// \u6216 https:// \u5F00\u5934\u7684\u6709\u6548\u5730\u5740"),t}function I(e){return Object.keys(e).length>0}function W(e){return Object.values(e).some(t=>t.trim().length>0)}function $(e){let t=re(e);if(!t)return{ok:!1,error:"\u8BF7\u7C98\u8D34 Figma Change Log \u76EE\u6807\u94FE\u63A5"};let o=t.match(/^([a-z][a-z\d+.-]*):\/\/([^/?#]+)(\/[^?#]*)?(?:\?([^#]*))?(?:#.*)?$/i);if(!o)return{ok:!1,error:"\u65E0\u6CD5\u8BC6\u522B\u94FE\u63A5\u683C\u5F0F\uFF0C\u8BF7\u91CD\u65B0\u590D\u5236 Figma \u94FE\u63A5"};let a=o[1]?.toLowerCase(),r=o[2]?.toLowerCase(),c=o[3]??"/",m=o[4]??"";if(!a||!["http","https"].includes(a)||!r||!te.has(r))return{ok:!1,error:"\u76EE\u6807\u5FC5\u987B\u662F figma.com \u7684\u6587\u4EF6\u94FE\u63A5"};let y=c.split("/").filter(Boolean),k=y[0]?.toLowerCase();if(!k||!ne.has(k))return{ok:!1,error:"\u8BF7\u9009\u62E9 Figma Design \u6587\u4EF6\u94FE\u63A5\uFF0C\u4E0D\u652F\u6301 FigJam\u3001Slides \u6216\u793E\u533A\u9875\u9762"};if(!y[1])return{ok:!1,error:"\u94FE\u63A5\u4E2D\u7F3A\u5C11 Figma file key\uFF0C\u8BF7\u91CD\u65B0\u590D\u5236\u6587\u4EF6\u94FE\u63A5"};let R=y[1],Q=F(y.length>=3?y.at(-1)??"Figma Design":"Figma Design"),D=(N(m,"node-id")??N(m,"node_id"))?.trim(),_=D?oe(D):void 0,Z=_?ie(_):"file",ee=k==="proto"?c.replace(/^\/proto(?=\/)/i,"/design"):c;return{ok:!0,target:{url:`https://${r}${ee}${m?`?${m}`:""}`,fileKey:R,nodeId:_,fileName:Q,kind:Z}}}function A(e){let t=e.trim();if(!t)return{ok:!1,error:"\u8BF7\u7C98\u8D34\u4F01\u4E1A\u5FAE\u4FE1\u7FA4\u673A\u5668\u4EBA\u7684 Webhook \u5730\u5740"};let o=t.match(/^https:\/\/qyapi\.weixin\.qq\.com\/cgi-bin\/webhook\/send\?([^#\s]+)$/i);return o?.[1]?N(o[1],"key")?.trim()?{ok:!0,url:t}:{ok:!1,error:"Webhook \u5730\u5740\u4E2D\u7F3A\u5C11 key \u53C2\u6570"}:{ok:!1,error:"\u8BF7\u8F93\u5165 qyapi.weixin.qq.com \u7684\u7FA4\u673A\u5668\u4EBA Webhook \u5730\u5740"}}function oe(e){return e.replaceAll("-",":")}function ae(e){let t=e.trim();return/^https?:\/\/[^/?#\s]+(?:[/?#]\S*)?$/i.test(t)}function re(e){let t=e.trim();return t?(/^(?:www\.)?figma\.com\//i.test(t)&&(t=`https://${t}`),t):""}function F(e){try{return decodeURIComponent(e)}catch{return e}}function N(e,t){for(let o of e.split("&")){if(!o)continue;let a=o.indexOf("="),r=a===-1?o:o.slice(0,a),c=a===-1?"":o.slice(a+1);if(F(r)===t)return F(c.replaceAll("+"," "))}}function ie(e){return e.startsWith("0:")?"page":"node"}var H=qe(),n,u={bodyText:"",linkTitle:"",linkUrl:""},h="",p="",U="",v="",E="",T="main",S=new Map,i,b=!1,g,x=!1,G,w=new Set,L;window.onmessage=e=>{let t=e.data.pluginMessage;if(t){if(t.type==="SNAPSHOT"){let o=x||!!n?.wecomSending,a=n?.selection.nodeId!==t.snapshot.selection.nodeId,r=n?.currentPageId!==t.snapshot.currentPageId;n=t.snapshot,u=t.snapshot.form,o&&!t.snapshot.wecomSending&&t.snapshot.wecomWebhookConfigured&&(E=""),x=t.snapshot.wecomSending;let c=t.snapshot.targetBindingRequired&&t.snapshot.selection.ownerFrameId?t.snapshot.selection.ownerFrameId:void 0;c&&G!==c&&!i&&(i="changelog",h="",G=c),a&&i!=="changelog"&&(h=""),r&&(p=S.get(t.snapshot.currentPageId)??"",i==="page-update-log"&&(i=void 0)),b&&((i==="changelog"&&t.snapshot.binding||i==="page-update-log"&&t.snapshot.pageUpdateLogBinding||i==="project-update-log"&&t.snapshot.projectUpdateLogBinding||i==="changelog-project"&&t.snapshot.settings.changelogProjectUrl||i==="wecom-webhook"&&t.snapshot.wecomWebhookConfigured)&&!t.snapshot.error&&(i=g,g=void 0),b=!1),i==="page-update-log-auto"&&t.snapshot.pageUpdateLogBinding&&!t.snapshot.error&&(i=g,g=void 0),d();return}if(t.type==="FOCUS_FIELD"){w.add(t.field),d(),requestAnimationFrame(()=>{document.querySelector(`[name="${t.field}"]`)?.focus()});return}if(t.type==="COPY_TEXT"){Re(t.text);return}if(t.type==="CONFIG_EXPORT"){De(t.filename,t.content);return}t.type==="SEND_WECOM_RICH_MESSAGE"&&He(t.webhookUrl,t.content)}};s({type:"UI_READY"});function d(){if(!n){H.innerHTML=`
       <div class="shell">
         <header class="topbar">
           <h1>Prototype Changelog</h1>
@@ -1052,205 +1178,147 @@ textarea[aria-invalid="true"] {
           </div>
         </div>
       </div>
-    `;
-      return;
-    }
-    app.innerHTML = `
+    `;return}H.innerHTML=`
     <div class="shell">
-      <header class="topbar">
-        <h1>Prototype Changelog</h1>
-        <button class="text-button topbar-action" type="button" data-action="open-settings">\u8BBE\u7F6E</button>
-      </header>
+      ${se()}
       <div class="content">
-        ${renderMessages()}
-        ${renderConnectionStatus()}
-        ${snapshot.stage === "ready-to-copy" ? renderReadyState() : renderEditor()}
+        ${T==="wecom"?_e():xe()}
+        ${T==="wecom"?ve():`
+              ${ue()}
+              ${ge()}
+              ${n.stage==="ready-to-copy"?Se():le()}
+            `}
       </div>
-      ${snapshot.stage === "ready-to-copy" ? "" : renderFooter()}
-      ${renderBottomSheet()}
+      ${T==="wecom"?ye():n.stage==="ready-to-copy"?"":Ae()}
+      ${Pe()}
     </div>
-  `;
-    bindEvents();
-  }
-  function renderEditor() {
-    return `
+  `,Fe()}function se(){return T==="wecom"?`
+      <header class="topbar topbar-subpage">
+        <button class="text-button topbar-back" type="button" data-action="close-wecom">\u8FD4\u56DE</button>
+        <h1>\u53D1\u9001\u4F01\u5FAE\u6D88\u606F</h1>
+        <span class="topbar-spacer" aria-hidden="true"></span>
+      </header>
+    `:`
+    <header class="topbar">
+      <h1>Prototype Changelog</h1>
+      <div class="topbar-actions">
+        <button class="text-button topbar-action" type="button" data-action="open-wecom">\u53D1\u9001\u4F01\u5FAE\u6D88\u606F</button>
+        <button class="text-button topbar-action" type="button" data-action="open-settings">\u8BBE\u7F6E</button>
+      </div>
+    </header>
+  `}function le(){return`
     <section class="section">
-      ${renderSelection()}
+      ${ce()}
     </section>
     <section class="section">
-      ${renderForm()}
+      ${de()}
     </section>
-  `;
-  }
-  function renderSelection() {
-    if (!snapshot) return "";
-    const selection = snapshot.selection;
-    const valid = selection.status === "valid";
-    return `
+  `}function ce(){if(!n)return"";let e=n.selection,t=e.status==="valid";return`
     <div class="selection-summary">
       <h2>\u5F53\u524D\u9009\u62E9</h2>
-      <div class="selection-current ${valid ? "valid" : ""}">
-        <div class="selection-name">${escapeHtml(selection.name ?? "\u672A\u9009\u62E9\u539F\u578B")}</div>
-        <span class="selection-status">${valid ? "\u5DF2\u9009\u62E9" : "\u672A\u9009\u62E9"}</span>
+      <div class="selection-current ${t?"valid":""}">
+        <div class="selection-name">${l(e.name??"\u672A\u9009\u62E9\u539F\u578B")}</div>
+        <span class="selection-status">${t?"\u5DF2\u9009\u62E9":"\u672A\u9009\u62E9"}</span>
       </div>
     </div>
-  `;
-  }
-  function renderForm() {
-    const errors = validateForm(form);
-    return `
-    ${field({
-      name: "bodyText",
-      label: "\u66F4\u65B0\u5185\u5BB9",
-      value: form.bodyText,
-      placeholder: "\u8BF7\u8F93\u5165\u66F4\u65B0\u5185\u5BB9\uFF0C\u6E05\u6670\u63CF\u8FF0\u672C\u6B21\u53D8\u66F4\u70B9\u3002",
-      error: errors.bodyText,
-      textarea: true
-    })}
-    ${field({
-      name: "linkTitle",
-      label: "\u8D44\u6E90\u94FE\u63A5\u6587\u5B57\u6807\u9898",
-      value: form.linkTitle,
-      placeholder: "\u4F8B\u5982 PRD \u6587\u6863",
-      optional: true,
-      error: errors.linkTitle
-    })}
-    ${field({
-      name: "linkUrl",
-      label: "\u8D44\u6E90 Link",
-      value: form.linkUrl,
-      placeholder: "https://",
-      optional: true,
-      error: errors.linkUrl
-    })}
+  `}function de(){let e=C(u);return`
+    ${O({name:"bodyText",label:"\u66F4\u65B0\u5185\u5BB9",value:u.bodyText,placeholder:"\u8BF7\u8F93\u5165\u66F4\u65B0\u5185\u5BB9\uFF0C\u6E05\u6670\u63CF\u8FF0\u672C\u6B21\u53D8\u66F4\u70B9\u3002",error:e.bodyText,textarea:!0})}
+    ${O({name:"linkTitle",label:"\u8D44\u6E90\u94FE\u63A5\u6587\u5B57\u6807\u9898",value:u.linkTitle,placeholder:"\u4F8B\u5982 PRD \u6587\u6863",optional:!0,error:e.linkTitle})}
+    ${O({name:"linkUrl",label:"\u8D44\u6E90 Link",value:u.linkUrl,placeholder:"https://",optional:!0,error:e.linkUrl})}
     <div class="form-actions">
       <button
         class="text-button danger"
         type="button"
         data-action="clear-form"
-        ${isFormDirty(form) ? "" : "disabled"}
+        ${W(u)?"":"disabled"}
       >\u4E00\u952E\u6E05\u9664</button>
     </div>
-  `;
-  }
-  function renderConnectionStatus() {
-    if (!snapshot) return "";
-    return `
+  `}function ge(){return n?`
     <section class="connection-panel" aria-label="\u5173\u8054\u914D\u7F6E">
-      ${renderPageUpdateLogStatus()}
-      ${renderChangelogStatus()}
+      ${pe()}
     </section>
-  `;
-  }
-  function renderPageUpdateLogStatus() {
-    if (!snapshot) return "";
-    const binding = snapshot.pageUpdateLogBinding;
-    return `
-    <div class="connection-row ${binding ? "bound" : ""}">
+  `:""}function ue(){if(!n)return"";let e=[n.projectUpdateLogBinding?void 0:{title:"\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740",message:"\u5C1A\u672A\u914D\u7F6E\u5F53\u524D\u9879\u76EE\u7684\u6C47\u603B\u65E5\u5FD7\u76EE\u5F55"},n.settings.changelogProjectUrl?void 0:{title:"\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6",message:"\u5C1A\u672A\u914D\u7F6E\u5916\u90E8\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u6587\u4EF6"},n.pageUpdateLogBinding?void 0:{title:"\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7",message:`\u5F53\u524D Page\u201C${n.currentPageName}\u201D\u5C1A\u672A\u914D\u7F6E\uFF0C\u5F52\u6863\u6D41\u7A0B\u5C1A\u672A\u5B8C\u6574`},n.componentUpdate.status==="update-available"?{title:"\u529F\u80FD\u6A21\u5757\u7EC4\u4EF6\u66F4\u65B0",message:`\u53D1\u73B0\u65B0\u7248\u7EC4\u4EF6\uFF1A${n.componentUpdate.changedLabels.join("\u3001")}\uFF0C\u8BF7\u5148\u5728\u8BBE\u7F6E\u4E2D\u5B8C\u6210\u66F4\u65B0`}:void 0].filter(t=>!!t);return e.length===0?"":`
+    <section class="configuration-reminder" aria-labelledby="configuration-reminder-title">
+      <div class="configuration-reminder-head">
+        <div>
+          <h2 id="configuration-reminder-title">\u5B8C\u6210\u63D2\u4EF6\u914D\u7F6E</h2>
+          <p>\u751F\u6210\u5F52\u6863\u524D\uFF0C\u8BF7\u5148\u5B8C\u6210\u4EE5\u4E0B\u914D\u7F6E\u4E0E\u7EC4\u4EF6\u66F4\u65B0\u3002</p>
+        </div>
+        <span class="configuration-reminder-count">${e.length} \u9879\u5F85\u914D\u7F6E</span>
+      </div>
+      <div class="configuration-reminder-list">
+        ${e.map(t=>`
+              <div class="configuration-reminder-item">
+                <div class="configuration-reminder-copy">
+                  <strong>${l(t.title)}</strong>
+                  <span>${l(t.message)}</span>
+                </div>
+                <button class="text-button configuration-reminder-action" type="button" data-action="open-settings">\u914D\u7F6E</button>
+              </div>
+            `).join("")}
+      </div>
+    </section>
+  `}function pe(){if(!n)return"";let e=n.selection.status==="valid",t=n.binding;return`
+    <div class="connection-row ${t?"bound":""}">
       <div class="connection-copy">
-        <strong>Page Update Log</strong>
-        <span>${binding ? "\u5DF2\u7ED1\u5B9A\u66F4\u65B0\u65E5\u5FD7\u76EE\u5F55" : "\u5F53\u524D\u9875\u9762\u672A\u914D\u7F6E\u66F4\u65B0\u65E5\u5FD7\u76EE\u5F55"}</span>
+        <strong>\u539F\u578B\u53D8\u66F4\u65E5\u5FD7</strong>
+        <span>${t?"\u5DF2\u7ED1\u5B9A\u539F\u578B\u53D8\u66F4\u65E5\u5FD7":e?"\u5F53\u524D\u539F\u578B\u672A\u914D\u7F6E\u53D8\u66F4\u65E5\u5FD7":"\u9009\u62E9\u539F\u578B\u540E\u914D\u7F6E\u53D8\u66F4\u65E5\u5FD7"}</span>
       </div>
       <div class="connection-actions">
-        ${binding ? `
-              <button class="text-button" type="button" data-action="reveal-page-update-log">\u67E5\u770B</button>
-              <button class="text-button" type="button" data-action="configure-page-update-log">\u66F4\u6539</button>
-            ` : `
-              <button class="text-button" type="button" data-action="auto-bind-page-update-log">\u81EA\u52A8\u7ED1\u5B9A</button>
-              <button class="button small" type="button" data-action="configure-page-update-log">\u914D\u7F6E</button>
-            `}
-      </div>
-    </div>
-  `;
-  }
-  function renderChangelogStatus() {
-    if (!snapshot) return "";
-    const validSelection = snapshot.selection.status === "valid";
-    const binding = snapshot.binding;
-    const title = binding ? "\u5DF2\u7ED1\u5B9A Change Log \u5BB9\u5668" : validSelection ? "\u5F53\u524D\u539F\u578B\u672A\u914D\u7F6E Change Log \u5BB9\u5668" : "\u9009\u62E9\u539F\u578B\u540E\u914D\u7F6E Change Log \u5BB9\u5668";
-    return `
-    <div class="connection-row ${binding ? "bound" : ""}">
-      <div class="connection-copy">
-        <strong>Changelog</strong>
-        <span>${title}</span>
-      </div>
-      <div class="connection-actions">
-        ${binding ? `
+        ${t?`
               <button class="text-button" type="button" data-action="open-bound">\u67E5\u770B</button>
               <button class="text-button" type="button" data-action="configure-changelog">\u66F4\u6539</button>
-            ` : `
-              <button class="text-button" type="button" data-action="configure-changelog" ${validSelection ? "" : "disabled"}>\u914D\u7F6E</button>
-              <button class="button small" type="button" data-action="create-changelog" ${validSelection ? "" : "disabled"}>\u521B\u5EFA</button>
+            `:`
+              <button class="text-button" type="button" data-action="configure-changelog" ${e?"":"disabled"}>\u914D\u7F6E</button>
+              <button class="button small" type="button" data-action="create-changelog" ${e?"":"disabled"}>\u521B\u5EFA</button>
             `}
       </div>
     </div>
-  `;
-  }
-  function renderPageUpdateLogSheet() {
-    const validation = validatePageUpdateLogUrl(pageUpdateLogUrl);
-    const showError = pageUpdateLogUrl.length > 0 && !validation.ok;
-    return `
+  `}function me(){let e=P(p),t=p.length>0&&!e.ok;return`
     <label class="field">
-      <span class="label-row"><span class="label">Page Update Log \u94FE\u63A5</span></span>
+      <span class="label-row"><span class="label">\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7\u5730\u5740</span></span>
       <input
         name="pageUpdateLogUrl"
         type="url"
-        value="${escapeAttribute(pageUpdateLogUrl)}"
+        value="${f(p)}"
         placeholder="\u7C98\u8D34\u5F53\u524D Page \u5185\u7EC4\u4EF6\u5B9E\u4F8B\u7684 Figma URL"
-        aria-invalid="${showError}"
+        aria-invalid="${t}"
       />
       <div
         class="field-error"
         data-page-update-log-error
-        ${showError ? "" : "hidden"}
-      >${showError ? escapeHtml(validation.ok ? "" : validation.error) : ""}</div>
+        ${t?"":"hidden"}
+      >${t?l(e.ok?"":e.error):""}</div>
     </label>
-  `;
-  }
-  function renderChangelogSheet() {
-    if (!snapshot) return "";
-    const candidates = snapshot.candidates;
-    const targetValidation = parseFigmaTargetUrlDetailed(targetUrl);
-    const showTargetError = targetUrl.length > 0 && !targetValidation.ok;
-    return `
-    ${candidates.length ? `
+  `}function be(){if(!n)return"";let e=n.targetBindingRequired?[]:n.candidates,t=$(h),o=h.length>0&&!t.ok;return`
+    ${e.length?`
           <div class="candidates">
-            ${candidates.map(renderCandidate).join("")}
+            ${e.map(Ce).join("")}
           </div>
           <div class="divider-label">\u6216\u4F7F\u7528\u65B0\u94FE\u63A5</div>
-        ` : ""}
+        `:""}
     <label class="field">
       <span class="label-row"><span class="label">\u76EE\u6807\u94FE\u63A5</span></span>
       <input
         name="targetUrl"
         type="url"
-        value="${escapeAttribute(targetUrl)}"
+        value="${f(h)}"
         placeholder="\u7C98\u8D34 Figma URL"
-        aria-invalid="${showTargetError}"
+        aria-invalid="${o}"
       />
-      ${`<div class="field-error" data-target-error ${showTargetError ? "" : "hidden"}>${showTargetError ? escapeHtml(targetValidation.ok ? "" : targetValidation.error) : ""}</div>`}
+      ${`<div class="field-error" data-target-error ${o?"":"hidden"}>${o?l(t.ok?"":t.error):""}</div>`}
     </label>
-  `;
-  }
-  function renderPageUpdateLogAutoSheet() {
-    const status = snapshot?.pageUpdateLogAutoStatus ?? "idle";
-    if (status === "idle" || status === "scanning") {
-      return `
+  `}function fe(){let e=n?.pageUpdateLogAutoStatus??"idle";return e==="idle"||e==="scanning"?`
       <div class="sheet-result" role="status">
         <strong>\u6B63\u5728\u626B\u63CF\u5F53\u524D Page</strong>
         <p class="hint">\u53EA\u68C0\u67E5\u5F53\u524D\u9875\u9762\u7684\u9876\u5C42\u56FE\u5C42\uFF0C\u4E0D\u4F1A\u626B\u63CF\u4EFB\u4F55\u5B50\u56FE\u5C42\u3002</p>
       </div>
-    `;
-    }
-    if (status === "creating") {
-      return `
+    `:e==="creating"?`
       <div class="sheet-result" role="status">
         <strong>\u6B63\u5728\u521B\u5EFA\u66F4\u65B0\u65E5\u5FD7\u76EE\u5F55</strong>
         <p class="hint">\u7EC4\u4EF6\u5C06\u63D2\u5165\u5F53\u524D Page\uFF0C\u5E76\u81EA\u52A8\u5199\u5165\u9875\u9762\u540D\u79F0\u3002</p>
       </div>
-    `;
-    }
-    return `
+    `:`
     <div class="sheet-result">
       <strong>\u5F53\u524D Page \u672A\u627E\u5230\u66F4\u65B0\u65E5\u5FD7\u76EE\u5F55</strong>
       <p class="hint">\u4F60\u53EF\u4EE5\u81EA\u52A8\u63D2\u5165\u6307\u5B9A\u7EC4\u4EF6\uFF0C\u6216\u8FD4\u56DE\u624B\u52A8\u7C98\u8D34 selection link\u3002</p>
@@ -1259,191 +1327,258 @@ textarea[aria-invalid="true"] {
         <button class="button" type="button" data-action="manual-page-update-log">\u624B\u52A8\u521B\u5EFA</button>
       </div>
     </div>
-  `;
-  }
-  function renderSettingsSheet() {
-    const configuredUrl = snapshot?.settings.changelogProjectUrl.trim() ?? "";
-    if (configuredUrl && !editingSettingsChangelogUrl) {
-      const parsed = parseFigmaTargetUrlDetailed(configuredUrl);
-      const targetName = parsed.ok ? parsed.target.fileName : configuredUrl;
-      return `
-      <div class="settings-block settings-block-first">
-        <div class="settings-block-head">
+  `}function he(){return`
+    <input
+      class="visually-hidden"
+      name="configImportFile"
+      type="file"
+      accept=".json,application/json"
+    />
+    <p class="settings-backup-note">
+      \u5BFC\u51FA\u6587\u4EF6\u5305\u542B\u4F01\u5FAE Webhook \u7B49\u654F\u611F\u914D\u7F6E\uFF0C\u8BF7\u59A5\u5584\u4FDD\u7BA1\u3002
+    </p>
+    <div class="settings-list" aria-label="\u63D2\u4EF6\u8BBE\u7F6E">
+      ${Te(!0)}
+      ${Ee()}
+      ${ke()}
+      ${we()}
+    </div>
+  `}function ve(){if(!n)return"";let e=n?.wecomWebhookConfigured??!1,t=n.wecomSelection,o=t.status==="valid"?"valid":t.status==="invalid"?"invalid":"empty",a=t.status==="valid"?`
+        <div class="wecom-selection-list">
+          ${t.names.map(m=>`<span>${l(m)}</span>`).join("")}
+        </div>
+      `:"",r=n.figmaCurrentUser,c=r?.status==="available"?l(r.name??""):r?.status==="permission-missing"?"\u8D26\u53F7\u6743\u9650\u672A\u751F\u6548":r?.status==="anonymous"?"\u5F53\u524D\u672A\u767B\u5F55 Figma":"\u6682\u65F6\u65E0\u6CD5\u8BFB\u53D6\u8D26\u53F7";return`
+    <div class="wecom-page">
+      <section class="wecom-block" aria-labelledby="wecom-connection-title">
+        <div class="wecom-block-head">
           <div>
-            <strong>Changelog \u9879\u76EE\u8DF3\u8F6C\u5730\u5740</strong>
-            <p class="hint">\u5DF2\u7ED1\u5B9A\uFF1A${escapeHtml(targetName)}</p>
+            <h2 id="wecom-connection-title">\u4F01\u4E1A\u5FAE\u4FE1\u7FA4\u673A\u5668\u4EBA</h2>
+            <p>\u6D88\u606F\u5C06\u53D1\u9001\u5230 Webhook \u5BF9\u5E94\u7684\u7FA4\u804A\u3002</p>
+          </div>
+          <span class="settings-status ${e?"bound":""}">${e?"\u5DF2\u7ED1\u5B9A":"\u672A\u7ED1\u5B9A"}</span>
+        </div>
+        <button
+          class="button small"
+          type="button"
+          data-action="configure-wecom-webhook"
+        >${e?"\u66F4\u6539":"\u7ED1\u5B9A Webhook"}</button>
+      </section>
+
+      <section class="wecom-block" aria-labelledby="wecom-selection-title">
+        <div class="wecom-block-head">
+          <div>
+            <h2 id="wecom-selection-title">\u53D1\u5E03\u5185\u5BB9</h2>
+            <p>\u652F\u6301\u9009\u62E9\u4E00\u6761\u6216\u591A\u6761 Page Update Log Detail\u3002</p>
           </div>
         </div>
-        <div class="settings-block-actions">
-          <button class="button small" type="button" data-action="open-changelog-project">\u67E5\u770B</button>
-          <button class="button small" type="button" data-action="edit-changelog-project">\u66F4\u6539</button>
+        <div class="wecom-selection-state ${o}">
+          <strong>${l(t.message)}</strong>
+          ${t.status==="none"?"<span>\u8BF7\u8FD4\u56DE\u753B\u5E03\u5B8C\u6210\u9009\u62E9\uFF0C\u63D2\u4EF6\u4F1A\u81EA\u52A8\u540C\u6B65\u5F53\u524D\u72B6\u6001\u3002</span>":t.status==="invalid"?"<span>\u53EF\u4EE5\u9009\u62E9\u66F4\u65B0\u8BB0\u5F55\u672C\u8EAB\uFF0C\u4E5F\u53EF\u4EE5\u9009\u62E9\u8BB0\u5F55\u5185\u90E8\u7684\u4EFB\u610F\u56FE\u5C42\u3002</span>":"<span>\u5C06\u6309\u753B\u5E03\u4E2D\u7684\u987A\u5E8F\u751F\u6210\u901A\u77E5\u5185\u5BB9\u3002</span>"}
+          ${a}
         </div>
-      </div>
-      ${renderProjectUpdateLogSettings()}
-      ${renderComponentUpdateSettings()}
-    `;
-    }
-    const validation = validateOptionalFigmaUrl(settingsChangelogUrl);
-    const showError = !validation.ok;
-    return `
+      </section>
+
+      <section class="wecom-meta ${n.projectUpdateLogBinding?"":"attention"}" aria-label="\u5B8C\u6574\u53D8\u66F4\u8BB0\u5F55\u8DF3\u8F6C\u5730\u5740">
+        <span>\u5B8C\u6574\u53D8\u66F4\u8BB0\u5F55\u8DF3\u8F6C\u5730\u5740</span>
+        ${n.projectUpdateLogBinding?'<button class="button small" type="button" data-action="open-project-update-log">\u67E5\u770B</button>':"<strong>\u8BF7\u5148\u7ED1\u5B9A\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740</strong>"}
+      </section>
+
+      <section class="wecom-meta" aria-label="\u53D1\u9001\u4FE1\u606F">
+        <span>\u53D1\u9001\u4EBA</span>
+        <strong>${c}</strong>
+      </section>
+    </div>
+  `}function ye(){if(!n)return"";let e=x||!!n.wecomSending;return`
+    <div class="footer">
+      <button
+        class="button primary"
+        type="button"
+        data-action="confirm-wecom-send"
+        ${e||!n.wecomWebhookConfigured||!n.projectUpdateLogBinding||n.wecomSelection.status!=="valid"?"disabled":""}
+      >${e?"\u6B63\u5728\u53D1\u9001":"\u786E\u8BA4\u53D1\u9001"}</button>
+      ${j()}
+    </div>
+  `}function Ue(){let e=E.trim(),t=e?A(e):void 0,o=t&&!t.ok?t.error:"";return`
     <label class="field">
-      <span class="label-row"><span class="label">Changelog \u9879\u76EE\u8DF3\u8F6C\u5730\u5740</span></span>
+      <span class="label-row">
+        <span class="label">Webhook \u5730\u5740</span>
+      </span>
+      <input
+        name="wecomWebhookUrl"
+        type="password"
+        value="${f(E)}"
+        placeholder="\u7C98\u8D34\u4F01\u4E1A\u5FAE\u4FE1\u7FA4\u673A\u5668\u4EBA Webhook"
+        autocomplete="off"
+        spellcheck="false"
+        aria-invalid="${!!o}"
+      />
+      <div class="field-error" data-wecom-webhook-error ${o?"":"hidden"}>${l(o)}</div>
+      <p class="hint field-hint">\u5730\u5740\u4EC5\u4FDD\u5B58\u5728\u5F53\u524D\u7528\u6237\u7684\u672C\u673A Figma \u73AF\u5883\u4E2D\u3002</p>
+    </label>
+  `}function ke(){let e=n?.settings.changelogProjectUrl.trim()??"",t=e?$(e):void 0,o=t?.ok?t.target.fileName:e;return`
+    <div class="settings-block">
+      <div class="settings-block-main">
+        <div class="settings-block-title">
+          <strong>\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6</strong>
+          <span class="settings-status ${e?"bound":""}">${e?"\u5DF2\u7ED1\u5B9A":"\u672A\u914D\u7F6E"}</span>
+        </div>
+        <p class="settings-description">\u53E6\u4E00\u4E2A Figma \u6587\u4EF6\u7684\u5730\u5740\uFF0C\u7528\u6765\u6C47\u603B\u6BCF\u4E00\u4E2A\u539F\u578B\u7684\u53D8\u66F4\u65E5\u5FD7</p>
+        ${o?`<p class="settings-target">${l(o)}</p>`:""}
+      </div>
+      <div class="settings-block-actions">
+        ${e?'<button class="button small" type="button" data-action="open-changelog-project">\u67E5\u770B</button>':""}
+        <button class="button ${e?"":"primary"} small" type="button" data-action="configure-changelog-project">${e?"\u66F4\u6539":"\u7ED1\u5B9A\u5730\u5740"}</button>
+      </div>
+    </div>
+  `}function $e(){let e=B(v),t=v.length>0&&!e.ok;return`
+    <label class="field">
+      <span class="label-row">
+        <span class="label">\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6</span>
+      </span>
       <input
         name="settingsChangelogUrl"
         type="url"
-        value="${escapeAttribute(settingsChangelogUrl)}"
-        placeholder="\u7C98\u8D34\u53E6\u4E00\u4E2A Changelog \u9879\u76EE\u7684 Figma URL"
-        aria-invalid="${showError}"
+        value="${f(v)}"
+        placeholder="\u7C98\u8D34\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u6587\u4EF6\u7684 Figma URL"
+        aria-invalid="${t}"
       />
-      <div class="field-error" data-settings-error ${showError ? "" : "hidden"}>${showError ? escapeHtml(validation.ok ? "" : validation.error) : ""}</div>
-      <p class="hint field-hint">\u201C\u521B\u5EFA\u201D\u5B8C\u6210\u590D\u5236\u540E\uFF0C\u5C06\u6253\u5F00\u6B64\u5730\u5740\u5E76\u628A\u5B83\u8BB0\u5F55\u4E3A\u5F53\u524D Frame \u7684 Changelog \u5173\u8054\u3002</p>
+      <div class="field-error" data-settings-error ${t?"":"hidden"}>${t?l(e.ok?"":e.error):""}</div>
     </label>
-    ${renderProjectUpdateLogSettings()}
-    ${renderComponentUpdateSettings()}
-  `;
-  }
-  function renderProjectUpdateLogSettings() {
-    const binding = snapshot?.projectUpdateLogBinding;
-    const status = snapshot?.projectUpdateLogAutoStatus ?? "idle";
-    const componentBlocked = snapshot?.componentUpdate.status === "checking" || snapshot?.componentUpdate.status === "updating" || snapshot?.componentUpdate.status === "update-available";
-    const busy = status !== "idle" || componentBlocked;
-    const statusText = componentBlocked ? "\u8BF7\u5148\u5904\u7406\u7EC4\u4EF6\u7248\u672C" : status === "creating-page" ? "\u6B63\u5728\u521B\u5EFA Change Log Page" : status === "creating-log" ? "\u6B63\u5728\u521B\u5EFA\u9879\u76EE Update Log" : "\u6B63\u5728\u81EA\u52A8\u67E5\u627E";
-    return `
+  `}function Ee(){let e=n?.pageUpdateLogBinding,t=n?.pageUpdateLogAutoStatus??"idle",o=t!=="idle",a=t==="scanning"?"\u6B63\u5728\u81EA\u52A8\u67E5\u627E":t==="creating"?"\u6B63\u5728\u521B\u5EFA":"\u5904\u7406\u4E2D";return`
     <div class="settings-block">
-      <div class="settings-block-head">
-        <div>
-          <strong>\u9879\u76EE Update Log</strong>
-          <p class="hint">${binding ? `\u5DF2\u7ED1\u5B9A\uFF1A${escapeHtml(binding.pageName)}` : "\u6C47\u603B\u5F53\u524D\u6587\u4EF6\u5185\u6240\u6709 Page \u7684\u53D8\u66F4\u8BB0\u5F55"}</p>
+      <div class="settings-block-main">
+        <div class="settings-block-title">
+          <strong>\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7</strong>
+          <span class="settings-status ${e?"bound":""}">${e?"\u5DF2\u7ED1\u5B9A":"\u672A\u914D\u7F6E"}</span>
         </div>
+        <p class="settings-description">\u529F\u80FD\u6A21\u5757\u6574\u4F53\u7684\u66F4\u65B0\u65E5\u5FD7</p>
+        <p class="settings-target">${e?l(e.pageName):`\u5F53\u524D Page\uFF1A${l(n?.currentPageName??"")}`}</p>
       </div>
       <div class="settings-block-actions">
-        ${binding ? `
-              <button class="button small" type="button" data-action="reveal-project-update-log">\u67E5\u770B</button>
-              <button class="button small" type="button" data-action="configure-project-update-log">\u66F4\u6539</button>
-              <button class="text-button" type="button" data-action="auto-bind-project-update-log" ${busy ? "disabled" : ""}>${busy ? statusText : "\u91CD\u65B0\u81EA\u52A8\u7ED1\u5B9A"}</button>
-            ` : `
-              <button class="button primary small" type="button" data-action="auto-bind-project-update-log" ${busy ? "disabled" : ""}>${busy ? statusText : "\u81EA\u52A8\u7ED1\u5B9A"}</button>
-              <button class="button small" type="button" data-action="configure-project-update-log" ${busy ? "disabled" : ""}>\u624B\u52A8\u7ED1\u5B9A</button>
+        ${e?`
+              <button class="button small" type="button" data-action="reveal-page-update-log">\u67E5\u770B</button>
+              <button class="button small" type="button" data-action="configure-page-update-log">\u66F4\u6539</button>
+              <button class="text-button" type="button" data-action="auto-bind-page-update-log" ${o?"disabled":""}>${o?a:"\u91CD\u65B0\u81EA\u52A8\u7ED1\u5B9A"}</button>
+            `:`
+              <button class="button primary small" type="button" data-action="auto-bind-page-update-log" ${o?"disabled":""}>${o?a:"\u81EA\u52A8\u7ED1\u5B9A"}</button>
+              <button class="button small" type="button" data-action="configure-page-update-log" ${o?"disabled":""}>\u624B\u52A8\u7ED1\u5B9A</button>
             `}
       </div>
     </div>
-  `;
-  }
-  function renderProjectUpdateLogSheet() {
-    const validation = validatePageUpdateLogUrl(projectUpdateLogUrl);
-    const showError = projectUpdateLogUrl.length > 0 && !validation.ok;
-    return `
+  `}function Te(e=!1){let t=n?.projectUpdateLogBinding,o=n?.projectUpdateLogAutoStatus??"idle",a=n?.componentUpdate.status==="checking"||n?.componentUpdate.status==="updating"||n?.componentUpdate.status==="update-available",r=o!=="idle"||a,c=a?"\u8BF7\u5148\u5904\u7406\u7EC4\u4EF6\u7248\u672C":o==="creating-page"?"\u6B63\u5728\u521B\u5EFA Change Log Page":o==="creating-log"?"\u6B63\u5728\u521B\u5EFA\u9879\u76EE\u66F4\u65B0\u65E5\u5FD7":"\u6B63\u5728\u81EA\u52A8\u67E5\u627E";return`
+    <div class="settings-block ${e?"settings-block-first":""}">
+      <div class="settings-block-main">
+        <div class="settings-block-title">
+          <strong>\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740</strong>
+          <span class="settings-status ${t?"bound":""}">${t?"\u5DF2\u7ED1\u5B9A":"\u672A\u914D\u7F6E"}</span>
+        </div>
+        <p class="settings-description">\u5F53\u524D Figma \u6587\u4EF6\u66F4\u65B0\u603B\u65E5\u5FD7\u5730\u5740</p>
+        ${t?`<p class="settings-target">${l(t.pageName)}</p>`:""}
+      </div>
+      <div class="settings-block-actions">
+        ${t?`
+              <button class="button small" type="button" data-action="reveal-project-update-log">\u67E5\u770B</button>
+              <button class="button small" type="button" data-action="configure-project-update-log">\u66F4\u6539</button>
+              <button class="text-button" type="button" data-action="auto-bind-project-update-log" ${r?"disabled":""}>${r?c:"\u91CD\u65B0\u81EA\u52A8\u7ED1\u5B9A"}</button>
+            `:`
+              <button class="button primary small" type="button" data-action="auto-bind-project-update-log" ${r?"disabled":""}>${r?c:"\u81EA\u52A8\u7ED1\u5B9A"}</button>
+              <button class="button small" type="button" data-action="configure-project-update-log" ${r?"disabled":""}>\u624B\u52A8\u7ED1\u5B9A</button>
+            `}
+      </div>
+    </div>
+  `}function Le(){let e=P(U),t=U.length>0&&!e.ok;return`
     <label class="field">
-      <span class="label-row"><span class="label">\u9879\u76EE Update Log \u94FE\u63A5</span></span>
+      <span class="label-row"><span class="label">\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740</span></span>
       <input
         name="projectUpdateLogUrl"
         type="url"
-        value="${escapeAttribute(projectUpdateLogUrl)}"
+        value="${f(U)}"
         placeholder="\u7C98\u8D34 Change Log Page \u5185\u7EC4\u4EF6\u5B9E\u4F8B\u7684 selection link"
-        aria-invalid="${showError}"
+        aria-invalid="${t}"
       />
-      <div class="field-error" data-project-update-log-error ${showError ? "" : "hidden"}>${showError ? escapeHtml(validation.ok ? "" : validation.error) : ""}</div>
+      <div class="field-error" data-project-update-log-error ${t?"":"hidden"}>${t?l(e.ok?"":e.error):""}</div>
       <p class="hint field-hint">\u76EE\u6807\u5FC5\u987B\u4F4D\u4E8E\u5F53\u524D\u6587\u4EF6\u540D\u4E3A\u201Cchange log\u201D\u7684 Page \u4E2D\u3002</p>
     </label>
-  `;
-  }
-  function renderComponentUpdateSettings() {
-    const state = snapshot?.componentUpdate;
-    if (!state) return "";
-    const checking = state.status === "checking";
-    const updating = state.status === "updating";
-    const available = state.status === "update-available";
-    const current = state.status === "current";
-    const description = available ? `\u53D1\u73B0\u65B0\u7248\uFF1A${escapeHtml(state.changedLabels.join("\u3001"))}` : current ? "\u5F53\u524D\u7F13\u5B58\u4E0E\u6700\u65B0\u53D1\u5E03\u7248\u672C\u4E00\u81F4" : checking ? "\u6B63\u5728\u8BFB\u53D6\u5DF2\u53D1\u5E03\u7EC4\u4EF6\u5E76\u6BD4\u8F83\u7ED3\u6784" : updating ? "\u6B63\u5728\u5207\u6362\u5230\u5DF2\u786E\u8BA4\u7684\u65B0\u7EC4\u4EF6" : "\u6B63\u5E38\u751F\u6210\u53EA\u4F7F\u7528\u672C\u5730\u7F13\u5B58\uFF0C\u4E0D\u4F1A\u8BBF\u95EE\u7EC4\u4EF6\u5E93";
-    return `
-    <div class="component-update-card ${available ? "update-available" : ""}">
+  `}function we(){let e=n?.componentUpdate;if(!e)return"";let t=e.status==="checking",o=e.status==="updating",a=e.status==="update-available",r=e.status==="current",c=a?`\u53D1\u73B0\u65B0\u7248\uFF1A${l(e.changedLabels.join("\u3001"))}`:r?"\u5F53\u524D\u7F13\u5B58\u4E0E\u6700\u65B0\u53D1\u5E03\u7248\u672C\u4E00\u81F4":t?"\u6B63\u5728\u8BFB\u53D6\u5DF2\u53D1\u5E03\u7EC4\u4EF6\u5E76\u6BD4\u8F83\u7ED3\u6784":o?"\u6B63\u5728\u5207\u6362\u5230\u5DF2\u786E\u8BA4\u7684\u65B0\u7EC4\u4EF6":"\u6B63\u5E38\u751F\u6210\u53EA\u4F7F\u7528\u672C\u5730\u7F13\u5B58\uFF0C\u4E0D\u4F1A\u8BBF\u95EE\u7EC4\u4EF6\u5E93";return`
+    <div class="settings-block component-update-card ${a?"update-available":""}">
       <div class="component-update-copy">
-        <strong>\u7EC4\u4EF6\u7248\u672C</strong>
-        <p class="hint">${description}</p>
+        <div class="settings-block-title">
+          <strong>\u7EC4\u4EF6\u7248\u672C</strong>
+          <span class="settings-status ${a?"attention":r?"bound":""}">${a?"\u53EF\u66F4\u65B0":r?"\u5DF2\u662F\u6700\u65B0":"\u6309\u9700\u68C0\u67E5"}</span>
+        </div>
+        <p class="settings-description">${c}</p>
       </div>
-      ${available ? `
+      ${a?`
             <button class="button primary small" type="button" data-action="apply-component-updates">
               \u66F4\u65B0\u7EC4\u4EF6
             </button>
-          ` : `
+          `:`
             <button
               class="button small"
               type="button"
               data-action="check-component-updates"
-              ${checking || updating ? "disabled" : ""}
-            >${checking ? "\u6B63\u5728\u68C0\u67E5" : updating ? "\u6B63\u5728\u66F4\u65B0" : current ? "\u91CD\u65B0\u68C0\u67E5" : "\u68C0\u67E5\u66F4\u65B0"}</button>
+              ${t||o?"disabled":""}
+            >${t?"\u6B63\u5728\u68C0\u67E5":o?"\u6B63\u5728\u66F4\u65B0":r?"\u91CD\u65B0\u68C0\u67E5":"\u68C0\u67E5\u66F4\u65B0"}</button>
           `}
     </div>
-  `;
-  }
-  function renderBottomSheet() {
-    if (!activeSheet) return "";
-    const isPageUpdateLog = activeSheet === "page-update-log";
-    const isProjectUpdateLog = activeSheet === "project-update-log";
-    const isAutoPageUpdateLog = activeSheet === "page-update-log-auto";
-    const isSettings = activeSheet === "settings";
-    const title = isSettings ? "\u63D2\u4EF6\u8BBE\u7F6E" : isProjectUpdateLog ? snapshot?.projectUpdateLogBinding ? "\u66F4\u6539\u9879\u76EE Update Log" : "\u624B\u52A8\u7ED1\u5B9A\u9879\u76EE Update Log" : isAutoPageUpdateLog ? "\u81EA\u52A8\u7ED1\u5B9A Page Update Log" : isPageUpdateLog ? snapshot?.pageUpdateLogBinding ? "\u66F4\u6539\u66F4\u65B0\u65E5\u5FD7\u76EE\u5F55" : "\u914D\u7F6E\u66F4\u65B0\u65E5\u5FD7\u76EE\u5F55" : snapshot?.binding ? "\u66F4\u6539 Change Log \u5BB9\u5668" : "\u914D\u7F6E Change Log \u5BB9\u5668";
-    const hint = isSettings ? "\u9884\u5148\u914D\u7F6E\u521B\u5EFA\u5B8C\u6210\u540E\u9700\u8981\u6253\u5F00\u7684\u76EE\u6807\u9879\u76EE" : isProjectUpdateLog ? "\u7C98\u8D34\u9879\u76EE Change Log Page \u5185 Page Update Log \u5B9E\u4F8B\u7684\u94FE\u63A5" : isAutoPageUpdateLog ? "\u4EC5\u626B\u63CF\u5F53\u524D Page \u7684\u9876\u5C42\u7EC4\u4EF6\u5B9E\u4F8B" : isPageUpdateLog ? "\u7C98\u8D34\u5F53\u524D Page \u5185 Page Update Log \u5B9E\u4F8B\u7684 selection link" : "\u7C98\u8D34 Change Log \u76EE\u6807\u5BB9\u5668\u7684 Figma selection link";
-    const body = isSettings ? renderSettingsSheet() : isProjectUpdateLog ? renderProjectUpdateLogSheet() : isAutoPageUpdateLog ? renderPageUpdateLogAutoSheet() : isPageUpdateLog ? renderPageUpdateLogSheet() : renderChangelogSheet();
-    const showSettingsSave = !snapshot?.settings.changelogProjectUrl || editingSettingsChangelogUrl;
-    const showSaveActions = !isAutoPageUpdateLog && (!isSettings || showSettingsSave);
-    return `
+  `}function Pe(){if(!i)return"";let e=i==="page-update-log",t=i==="changelog-project",o=i==="project-update-log",a=i==="page-update-log-auto",r=i==="wecom-webhook",c=i==="settings",m=c?"\u63D2\u4EF6\u8BBE\u7F6E":r?n?.wecomWebhookConfigured?"\u66F4\u6539\u4F01\u4E1A\u5FAE\u4FE1 Webhook":"\u7ED1\u5B9A\u4F01\u4E1A\u5FAE\u4FE1 Webhook":t?n?.settings.changelogProjectUrl?"\u66F4\u6539\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6":"\u7ED1\u5B9A\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6":o?n?.projectUpdateLogBinding?"\u66F4\u6539\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740":"\u624B\u52A8\u7ED1\u5B9A\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740":a?"\u81EA\u52A8\u7ED1\u5B9A\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7":e?n?.pageUpdateLogBinding?"\u66F4\u6539\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7":"\u914D\u7F6E\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7":n?.targetBindingRequired?"\u7ED1\u5B9A\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u5730\u5740":n?.binding?"\u66F4\u6539\u539F\u578B\u53D8\u66F4\u65E5\u5FD7":"\u914D\u7F6E\u539F\u578B\u53D8\u66F4\u65E5\u5FD7",y=c?"\u914D\u7F6E\u5F53\u524D Figma \u9879\u76EE\u4F7F\u7528\u7684\u65E5\u5FD7\u5730\u5740":r?"Webhook \u5C06\u4FDD\u5B58\u5728\u5F53\u524D\u7528\u6237\u7684\u672C\u673A Figma \u73AF\u5883":t?"\u7C98\u8D34\u7528\u4E8E\u6C47\u603B\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u7684 Figma \u6587\u4EF6\u5730\u5740":o?"\u7C98\u8D34\u5F53\u524D Figma \u6587\u4EF6\u7684\u66F4\u65B0\u603B\u65E5\u5FD7\u5730\u5740":a?"\u4EC5\u626B\u63CF\u5F53\u524D Page \u7684\u9876\u5C42\u7EC4\u4EF6\u5B9E\u4F8B":e?"\u7C98\u8D34\u5F53\u524D Page \u5185\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7\u5B9E\u4F8B\u7684 selection link":n?.targetBindingRequired?"\u7C98\u8D34\u521A\u521A\u521B\u5EFA\u5E76\u653E\u5165 Changelog \u9879\u76EE\u7684\u5BB9\u5668 selection link":"\u7C98\u8D34\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u76EE\u6807\u5BB9\u5668\u7684 Figma selection link",k=c?he():r?Ue():t?$e():o?Le():a?fe():e?me():be();return`
     <div class="sheet-backdrop" data-action="close-sheet" aria-hidden="true"></div>
     <section class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="sheet-head">
-        <div>
-          <h2 id="sheet-title">${title}</h2>
-          <p class="hint">${hint}</p>
+        <div class="sheet-head-main">
+          <div class="sheet-title-row">
+            <h2 id="sheet-title">${m}</h2>
+            ${c?`
+                  <div class="settings-transfer-actions" aria-label="\u914D\u7F6E\u5907\u4EFD">
+                    <button class="text-button" type="button" data-action="export-config">\u5BFC\u51FA\u914D\u7F6E</button>
+                    <button class="text-button" type="button" data-action="import-config">\u5BFC\u5165\u914D\u7F6E</button>
+                  </div>
+                `:""}
+          </div>
+          <p class="hint">${y}</p>
         </div>
         <button class="icon-button" type="button" data-action="close-sheet" aria-label="\u5173\u95ED"><span class="visually-hidden">\u5173\u95ED</span></button>
       </div>
       <div class="sheet-body">
-        ${body}
+        ${k}
       </div>
-      ${showSaveActions ? `
+      ${!a&&!c?`
             <div class="sheet-actions">
               <button class="button" type="button" data-action="close-sheet">\u53D6\u6D88</button>
-              <button class="button primary" type="button" data-action="save-sheet" ${savingSheet ? "disabled" : ""}>
-                ${savingSheet ? "\u6B63\u5728\u4FDD\u5B58" : isSettings ? "\u4FDD\u5B58\u8BBE\u7F6E" : "\u4FDD\u5B58\u5173\u8054"}
+              <button class="button primary" type="button" data-action="save-sheet" ${b?"disabled":""}>
+                ${b?"\u6B63\u5728\u4FDD\u5B58":r?"\u4FDD\u5B58 Webhook":"\u4FDD\u5B58\u5173\u8054"}
               </button>
             </div>
-          ` : ""}
+          `:""}
     </section>
-  `;
-  }
-  function renderCandidate(candidate) {
-    return `
+  `}function Ce(e){return`
     <div class="candidate">
       <div class="candidate-head">
         <div>
-          <div class="candidate-name">${escapeHtml(candidate.targetFileName)}</div>
+          <div class="candidate-name">${l(e.targetFileName)}</div>
           <div class="candidate-meta">
-            ${escapeHtml(targetLocation(candidate.targetNodeId))} \xB7 ${formatUpdatedAt(candidate.updatedAt)}
+            ${l(je(e.targetNodeId))} \xB7 ${Be(e.updatedAt)}
           </div>
         </div>
         <button
           class="button small"
           type="button"
           data-action="use-candidate"
-          data-archive-key="${escapeAttribute(candidate.archiveKey)}"
+          data-archive-key="${f(e.archiveKey)}"
         >\u4F7F\u7528</button>
       </div>
     </div>
-  `;
-  }
-  function renderReadyState() {
-    const isInitialContainer = snapshot?.temp?.kind === "initial-container";
-    return `
+  `}function Se(){let e=n?.temp?.kind==="initial-container";return`
     <section class="ready-card">
-      <h2>${isInitialContainer ? "\u521D\u59CB Change Log \u5DF2\u51C6\u5907\u597D" : "\u5F52\u6863\u5185\u5BB9\u5DF2\u51C6\u5907\u597D"}</h2>
-      <p class="hint">${isInitialContainer ? "\u63D2\u4EF6\u5DF2\u751F\u6210\u5E76\u9009\u4E2D\u5B8C\u6574\u7684 Changelog \u5BB9\u5668\u3002" : "\u63D2\u4EF6\u5DF2\u5728\u753B\u5E03\u4E2D\u9009\u4E2D\u540D\u4E3A changelog \u7684\u5185\u5BB9\u3002"}</p>
+      <h2>${e?"\u521D\u59CB Change Log \u5DF2\u51C6\u5907\u597D":"\u5F52\u6863\u5185\u5BB9\u5DF2\u51C6\u5907\u597D"}</h2>
+      <p class="hint">${e?"\u63D2\u4EF6\u5DF2\u751F\u6210\u5E76\u9009\u4E2D\u5B8C\u6574\u7684 Changelog \u5BB9\u5668\u3002":"\u63D2\u4EF6\u5DF2\u5728\u753B\u5E03\u4E2D\u9009\u4E2D\u540D\u4E3A changelog \u7684\u5185\u5BB9\u3002"}</p>
       <div class="ready-copy">
         <strong>\u5148\u624B\u52A8\u590D\u5236</strong>
         <ol>
           <li>\u786E\u8BA4\u753B\u5E03\u4E2D\u7684\u751F\u6210\u5185\u5BB9\u5904\u4E8E\u9009\u4E2D\u72B6\u6001</li>
           <li>\u6309 <span class="shortcut">\u2318 C</span> \u6216 <span class="shortcut">Ctrl C</span></li>
-          <li>\u56DE\u5230\u63D2\u4EF6\uFF0C\u70B9\u51FB\u5E95\u90E8\u6309\u94AE${isInitialContainer ? "\u5220\u9664\u4E34\u65F6\u5185\u5BB9\u5E76\u6253\u5F00\u76EE\u6807\u9879\u76EE" : "\u751F\u6210\u9875\u9762\u65E5\u5FD7\u5E76\u6253\u5F00\u76EE\u6807"}</li>
+          <li>\u56DE\u5230\u63D2\u4EF6\uFF0C\u70B9\u51FB\u5E95\u90E8\u6309\u94AE${e?"\u5220\u9664\u4E34\u65F6\u5185\u5BB9\u5E76\u6253\u5F00\u76EE\u6807\u9879\u76EE":"\u751F\u6210\u9875\u9762\u65E5\u5FD7\u5E76\u6253\u5F00\u76EE\u6807"}</li>
         </ol>
       </div>
     </section>
@@ -1452,451 +1587,60 @@ textarea[aria-invalid="true"] {
         class="button primary"
         type="button"
         data-action="open-target"
-        ${snapshot?.openingTarget ? "disabled" : ""}
+        ${n?.openingTarget?"disabled":""}
       >
-        ${snapshot?.openingTarget ? isInitialContainer ? "\u6B63\u5728\u6253\u5F00 Changelog \u9879\u76EE" : "\u6B63\u5728\u751F\u6210\u9875\u9762\u65E5\u5FD7\u5E76\u8DF3\u8F6C" : isInitialContainer ? "\u5DF2\u590D\u5236\uFF0C\u53BB\u7C98\u8D34" : "\u5DF2\u590D\u5236\uFF0C\u751F\u6210\u65E5\u5FD7\u5E76\u6253\u5F00 Change Log"}
+        ${n?.openingTarget?e?"\u6B63\u5728\u6253\u5F00 Changelog \u9879\u76EE":"\u6B63\u5728\u751F\u6210\u9875\u9762\u65E5\u5FD7\u5E76\u8DF3\u8F6C":e?"\u5DF2\u590D\u5236\uFF0C\u53BB\u7C98\u8D34":"\u5DF2\u590D\u5236\uFF0C\u751F\u6210\u65E5\u5FD7\u5E76\u6253\u5F00 Change Log"}
       </button>
+      ${j()}
     </div>
-  `;
-  }
-  function renderFooter() {
-    if (!snapshot) return "";
-    const errors = validateForm(form);
-    const selectionValid = snapshot.selection.status === "valid";
-    const targetReady = Boolean(snapshot.binding);
-    const pageUpdateLogReady = Boolean(snapshot.pageUpdateLogBinding);
-    const projectUpdateLogReady = Boolean(
-      snapshot.projectUpdateLogBinding
-    );
-    const componentBusy = snapshot.componentUpdate.status === "checking" || snapshot.componentUpdate.status === "updating";
-    const componentUpdatePending = snapshot.componentUpdate.status === "update-available";
-    const disabled = snapshot.stage === "generating" || componentBusy || componentUpdatePending || !selectionValid || hasFormErrors(errors) || !targetReady || !pageUpdateLogReady || !projectUpdateLogReady;
-    const label = snapshot.stage === "generating" ? `<span class="loading-text">\u6B63\u5728\u751F\u6210</span>` : componentBusy ? "\u7EC4\u4EF6\u7248\u672C\u5904\u7406\u4E2D" : componentUpdatePending ? "\u8BF7\u5148\u786E\u8BA4\u7EC4\u4EF6\u66F4\u65B0" : snapshot.binding && snapshot.pageUpdateLogBinding && snapshot.projectUpdateLogBinding ? "\u751F\u6210\u5F52\u6863\u5185\u5BB9" : "\u8BF7\u5148\u5B8C\u6210\u5173\u8054\u914D\u7F6E";
-    return `
+  `}function Ae(){if(!n)return"";let e=C(u),t=n.selection.status==="valid",o=!!n.binding,a=!!n.pageUpdateLogBinding,r=!!n.projectUpdateLogBinding,c=n.componentUpdate.status==="checking"||n.componentUpdate.status==="updating",m=n.componentUpdate.status==="update-available",y=n.stage==="generating"||c||m||!t||I(e)||!o||!a||!r,k=n.stage==="generating"?'<span class="loading-text">\u6B63\u5728\u751F\u6210</span>':c?"\u7EC4\u4EF6\u7248\u672C\u5904\u7406\u4E2D":m?"\u8BF7\u5148\u786E\u8BA4\u7EC4\u4EF6\u66F4\u65B0":n.binding&&n.pageUpdateLogBinding&&n.projectUpdateLogBinding?"\u751F\u6210\u5F52\u6863\u5185\u5BB9":"\u8BF7\u5148\u5B8C\u6210\u5173\u8054\u914D\u7F6E";return`
     <div class="footer">
       <button
         class="button primary"
         type="button"
         data-action="generate"
-        ${disabled ? "disabled" : ""}
-      >${label}</button>
+        ${y?"disabled":""}
+      >${k}</button>
+      ${j()}
     </div>
-  `;
-  }
-  function renderMessages() {
-    if (!snapshot) return "";
-    const updateAvailable = snapshot.componentUpdate.status === "update-available";
-    const projectUpdateLogMissing = !snapshot.projectUpdateLogBinding;
-    return `
-    ${snapshot.error ? `<div class="alert error" role="alert">${escapeHtml(snapshot.error)}</div>` : ""}
-    ${snapshot.notice ? `<div class="alert notice">${escapeHtml(snapshot.notice)}</div>` : ""}
-    ${updateAvailable ? `
+  `}function j(){return`
+    <button class="text-button help-manual-link" type="button" data-action="open-help-manual">
+      \u67E5\u770B\u5E2E\u52A9\u624B\u518C
+    </button>
+  `}function xe(){if(!n)return"";let e=n.componentUpdate.status==="update-available";return`
+    ${n.error?`<div class="alert error" role="alert">${l(n.error)}</div>`:""}
+    ${n.notice?`<div class="alert notice">${l(n.notice)}</div>`:""}
+    ${e?`
           <div class="alert component-update-alert" role="status">
             <span>\u68C0\u6D4B\u5230\u7EC4\u4EF6\u65B0\u7248\u672C\uFF0C\u786E\u8BA4\u66F4\u65B0\u540E\u518D\u7EE7\u7EED\u751F\u6210\u3002</span>
             <button class="text-button" type="button" data-action="open-settings">\u67E5\u770B</button>
           </div>
-        ` : ""}
-    ${projectUpdateLogMissing ? `
-          <div class="alert component-update-alert" role="status">
-            <span>\u9879\u76EE Update Log \u5C1A\u672A\u7ED1\u5B9A\u3002</span>
-            <button class="text-button" type="button" data-action="open-settings">\u914D\u7F6E</button>
-          </div>
-        ` : ""}
-  `;
-  }
-  function field(options) {
-    const showError = touched.has(options.name) && options.error;
-    const control = options.textarea ? `<textarea name="${options.name}" placeholder="${escapeAttribute(options.placeholder)}" aria-invalid="${Boolean(showError)}">${escapeHtml(options.value)}</textarea>` : `<input
-        name="${options.name}"
+        `:""}
+  `}function _e(){if(!n)return"";let e=n.notice&&/企微|Webhook/.test(n.notice)?n.notice:void 0;return`
+    ${n.error?`<div class="alert error" role="alert">${l(n.error)}</div>`:""}
+    ${e?`<div class="alert notice">${l(e)}</div>`:""}
+  `}function O(e){let t=w.has(e.name)&&e.error,o=e.textarea?`<textarea name="${e.name}" placeholder="${f(e.placeholder)}" aria-invalid="${!!t}">${l(e.value)}</textarea>`:`<input
+        name="${e.name}"
         type="text"
-        value="${escapeAttribute(options.value)}"
-        placeholder="${escapeAttribute(options.placeholder)}"
-        aria-invalid="${Boolean(showError)}"
-        ${options.inputMode ? `inputmode="${escapeAttribute(options.inputMode)}"` : ""}
-        ${options.pattern ? `pattern="${escapeAttribute(options.pattern)}"` : ""}
-      />`;
-    return `
+        value="${f(e.value)}"
+        placeholder="${f(e.placeholder)}"
+        aria-invalid="${!!t}"
+        ${e.inputMode?`inputmode="${f(e.inputMode)}"`:""}
+        ${e.pattern?`pattern="${f(e.pattern)}"`:""}
+      />`;return`
     <label class="field">
       <span class="label-row">
-        <span class="label">${escapeHtml(options.label)}</span>
-        ${options.optional ? `<span class="optional">\u53EF\u9009</span>` : ""}
+        <span class="label">${l(e.label)}</span>
+        ${e.optional?'<span class="optional">\u53EF\u9009</span>':""}
       </span>
-      ${control}
+      ${o}
       <div
         class="field-error"
-        data-field-error="${options.name}"
-        ${showError ? "" : "hidden"}
-      >${showError ? escapeHtml(options.error ?? "") : ""}</div>
+        data-field-error="${e.name}"
+        ${t?"":"hidden"}
+      >${t?l(e.error??""):""}</div>
     </label>
-  `;
-  }
-  function bindEvents() {
-    document.querySelectorAll(
-      "input[name], textarea[name]"
-    ).forEach((input) => {
-      input.addEventListener("input", handleInput);
-      input.addEventListener("blur", handleBlur);
-    });
-    document.querySelectorAll("[data-action]").forEach((element) => {
-      element.addEventListener("click", () => handleAction(element));
-    });
-  }
-  function handleInput(event) {
-    const input = event.currentTarget;
-    if (input.name === "targetUrl") {
-      targetUrl = input.value;
-      updateTargetValidation();
-      updateGenerateButton();
-      return;
-    }
-    if (input.name === "pageUpdateLogUrl") {
-      pageUpdateLogUrl = input.value;
-      if (snapshot) {
-        pageUpdateLogUrls.set(snapshot.currentPageId, pageUpdateLogUrl);
-      }
-      updatePageUpdateLogValidation();
-      updateGenerateButton();
-      return;
-    }
-    if (input.name === "settingsChangelogUrl") {
-      settingsChangelogUrl = input.value;
-      updateSettingsValidation();
-      return;
-    }
-    if (input.name === "projectUpdateLogUrl") {
-      projectUpdateLogUrl = input.value;
-      updateProjectUpdateLogValidation();
-      return;
-    }
-    if (isFormKey(input.name)) {
-      const value = input.value;
-      form = { ...form, [input.name]: value };
-      scheduleSave();
-      updateVisibleFormErrors();
-      updateGenerateButton();
-    }
-  }
-  function handleBlur(event) {
-    const input = event.currentTarget;
-    if (isFormKey(input.name)) {
-      touched.add(input.name);
-      updateVisibleFormErrors();
-    }
-  }
-  function handleAction(element) {
-    const action = element.dataset.action;
-    switch (action) {
-      case "generate":
-        touched = /* @__PURE__ */ new Set(["bodyText", "linkTitle", "linkUrl"]);
-        post({
-          type: "GENERATE",
-          form
-        });
-        return;
-      case "use-candidate":
-        if (element.dataset.archiveKey) {
-          savingSheet = true;
-          post({
-            type: "USE_CANDIDATE",
-            archiveKey: element.dataset.archiveKey
-          });
-          render();
-        }
-        return;
-      case "configure-changelog":
-        activeSheet = "changelog";
-        targetUrl = snapshot?.binding?.targetUrl ?? "";
-        render();
-        return;
-      case "create-changelog":
-        if (!snapshot?.settings.changelogProjectUrl) {
-          activeSheet = "settings";
-          settingsChangelogUrl = "";
-          render();
-          return;
-        }
-        post({ type: "CREATE_CHANGELOG_CONTAINER" });
-        return;
-      case "open-bound":
-        post({ type: "OPEN_BOUND_TARGET" });
-        return;
-      case "reveal-page-update-log":
-        post({ type: "REVEAL_PAGE_UPDATE_LOG" });
-        return;
-      case "configure-page-update-log":
-        activeSheet = "page-update-log";
-        pageUpdateLogUrl = snapshot?.pageUpdateLogBinding?.targetUrl ?? (snapshot ? pageUpdateLogUrls.get(snapshot.currentPageId) ?? "" : "");
-        if (snapshot) {
-          pageUpdateLogUrls.set(snapshot.currentPageId, pageUpdateLogUrl);
-        }
-        render();
-        return;
-      case "auto-bind-page-update-log":
-        activeSheet = "page-update-log-auto";
-        post({ type: "AUTO_BIND_PAGE_UPDATE_LOG" });
-        render();
-        return;
-      case "create-page-update-log":
-        post({ type: "CREATE_PAGE_UPDATE_LOG" });
-        return;
-      case "manual-page-update-log":
-        activeSheet = "page-update-log";
-        pageUpdateLogUrl = snapshot?.pageUpdateLogBinding?.targetUrl ?? (snapshot ? pageUpdateLogUrls.get(snapshot.currentPageId) ?? "" : "");
-        render();
-        return;
-      case "open-settings":
-        activeSheet = "settings";
-        editingSettingsChangelogUrl = false;
-        settingsChangelogUrl = snapshot?.settings.changelogProjectUrl ?? "";
-        render();
-        return;
-      case "open-changelog-project":
-        post({ type: "OPEN_CHANGELOG_PROJECT" });
-        return;
-      case "edit-changelog-project":
-        editingSettingsChangelogUrl = true;
-        settingsChangelogUrl = snapshot?.settings.changelogProjectUrl ?? "";
-        render();
-        return;
-      case "configure-project-update-log":
-        activeSheet = "project-update-log";
-        projectUpdateLogUrl = snapshot?.projectUpdateLogBinding?.targetUrl ?? "";
-        render();
-        return;
-      case "auto-bind-project-update-log":
-        post({ type: "AUTO_BIND_PROJECT_UPDATE_LOG" });
-        return;
-      case "reveal-project-update-log":
-        post({ type: "REVEAL_PROJECT_UPDATE_LOG" });
-        return;
-      case "check-component-updates":
-        post({ type: "CHECK_COMPONENT_UPDATES" });
-        return;
-      case "apply-component-updates":
-        post({ type: "APPLY_COMPONENT_UPDATES" });
-        return;
-      case "close-sheet":
-        activeSheet = void 0;
-        savingSheet = false;
-        editingSettingsChangelogUrl = false;
-        render();
-        return;
-      case "save-sheet":
-        if (activeSheet === "changelog") {
-          const parsed = parseFigmaTargetUrlDetailed(targetUrl);
-          if (!parsed.ok) {
-            updateTargetValidation();
-            return;
-          }
-          savingSheet = true;
-          post({ type: "BIND_TARGET", targetUrl });
-          render();
-        } else if (activeSheet === "page-update-log") {
-          const validation = validatePageUpdateLogUrl(pageUpdateLogUrl);
-          if (!validation.ok) {
-            updatePageUpdateLogValidation();
-            return;
-          }
-          savingSheet = true;
-          post({
-            type: "BIND_PAGE_UPDATE_LOG",
-            targetUrl: pageUpdateLogUrl
-          });
-          render();
-        } else if (activeSheet === "settings") {
-          const validation = validateOptionalFigmaUrl(
-            settingsChangelogUrl
-          );
-          if (!validation.ok) {
-            updateSettingsValidation();
-            return;
-          }
-          savingSheet = true;
-          post({
-            type: "SAVE_SETTINGS",
-            settings: {
-              changelogProjectUrl: settingsChangelogUrl
-            }
-          });
-          render();
-        } else if (activeSheet === "project-update-log") {
-          const validation = validatePageUpdateLogUrl(
-            projectUpdateLogUrl
-          );
-          if (!validation.ok) {
-            updateProjectUpdateLogValidation();
-            return;
-          }
-          savingSheet = true;
-          post({
-            type: "BIND_PROJECT_UPDATE_LOG",
-            targetUrl: projectUpdateLogUrl
-          });
-          render();
-        }
-        return;
-      case "clear-form":
-        if (window.confirm(
-          "\u786E\u8BA4\u6E05\u9664\u66F4\u65B0\u5185\u5BB9\u548C\u8D44\u6E90\u94FE\u63A5\u5417\uFF1F\u6B64\u64CD\u4F5C\u4E0D\u4F1A\u5220\u9664\u5DF2\u751F\u6210\u7684\u753B\u5E03\u5185\u5BB9\u3002"
-        )) {
-          if (saveTimer !== void 0) {
-            window.clearTimeout(saveTimer);
-            saveTimer = void 0;
-          }
-          form = {
-            bodyText: "",
-            linkTitle: "",
-            linkUrl: ""
-          };
-          touched = /* @__PURE__ */ new Set();
-          post({ type: "CLEAR_FORM" });
-          render();
-        }
-        return;
-      case "open-target":
-        post({ type: "OPEN_TARGET" });
-        return;
-    }
-  }
-  function updateProjectUpdateLogValidation() {
-    const errorElement = document.querySelector(
-      "[data-project-update-log-error]"
-    );
-    const input = document.querySelector(
-      '[name="projectUpdateLogUrl"]'
-    );
-    if (!errorElement || !input) return;
-    const validation = validatePageUpdateLogUrl(projectUpdateLogUrl);
-    const message = validation.ok ? "" : validation.error;
-    input.setAttribute("aria-invalid", String(Boolean(message)));
-    errorElement.textContent = message;
-    errorElement.hidden = !message;
-  }
-  function scheduleSave() {
-    if (saveTimer !== void 0) window.clearTimeout(saveTimer);
-    saveTimer = window.setTimeout(() => {
-      post({ type: "SAVE_FORM", form });
-    }, 300);
-  }
-  function post(message) {
-    parent.postMessage({ pluginMessage: message }, "*");
-  }
-  function targetLocation(nodeId) {
-    return nodeId ? `\u5B9A\u4F4D\u8282\u70B9 ${nodeId}` : "\u6587\u4EF6\u9996\u9875";
-  }
-  function formatUpdatedAt(value) {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "\u66F4\u65B0\u65F6\u95F4\u672A\u77E5";
-    return `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, "0")}/${String(date.getDate()).padStart(2, "0")}`;
-  }
-  async function copyPlainText(text) {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const textarea = document.createElement("textarea");
-      textarea.value = text;
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand("copy");
-      textarea.remove();
-    }
-  }
-  function isFormKey(value) {
-    return ["bodyText", "linkTitle", "linkUrl"].includes(value);
-  }
-  function escapeHtml(value) {
-    return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
-  }
-  function escapeAttribute(value) {
-    return escapeHtml(value);
-  }
-  function updateGenerateButton() {
-    const button = document.querySelector(
-      '[data-action="generate"]'
-    );
-    if (!button || !snapshot) return;
-    const targetReady = Boolean(snapshot.binding);
-    const pageUpdateLogReady = Boolean(snapshot.pageUpdateLogBinding);
-    button.disabled = snapshot.stage === "generating" || snapshot.selection.status !== "valid" || hasFormErrors(validateForm(form)) || !targetReady || !pageUpdateLogReady;
-  }
-  function updateVisibleFormErrors() {
-    const errors = validateForm(form);
-    const keys = [
-      "bodyText",
-      "linkTitle",
-      "linkUrl"
-    ];
-    keys.forEach((key) => {
-      const element = document.querySelector(
-        `[data-field-error="${key}"]`
-      );
-      if (!element) return;
-      const message = touched.has(key) ? errors[key] : void 0;
-      element.textContent = message ?? "";
-      element.hidden = !message;
-    });
-  }
-  function updateTargetValidation() {
-    const errorElement = document.querySelector("[data-target-error]");
-    const input = document.querySelector('[name="targetUrl"]');
-    if (!errorElement || !input) return;
-    const validation = parseFigmaTargetUrlDetailed(targetUrl);
-    const message = targetUrl.length > 0 && !validation.ok ? validation.error : "";
-    input.setAttribute("aria-invalid", String(Boolean(message)));
-    errorElement.textContent = message;
-    errorElement.hidden = !message;
-  }
-  function updatePageUpdateLogValidation() {
-    const errorElement = document.querySelector(
-      "[data-page-update-log-error]"
-    );
-    const input = document.querySelector(
-      '[name="pageUpdateLogUrl"]'
-    );
-    if (!errorElement || !input) return;
-    const validation = validatePageUpdateLogUrl(pageUpdateLogUrl);
-    const message = pageUpdateLogUrl.length > 0 && !validation.ok ? validation.error : "";
-    input.setAttribute("aria-invalid", String(Boolean(message)));
-    errorElement.textContent = message;
-    errorElement.hidden = !message;
-  }
-  function updateSettingsValidation() {
-    const errorElement = document.querySelector("[data-settings-error]");
-    const input = document.querySelector(
-      '[name="settingsChangelogUrl"]'
-    );
-    if (!errorElement || !input) return;
-    const validation = validateOptionalFigmaUrl(settingsChangelogUrl);
-    const message = validation.ok ? "" : validation.error;
-    input.setAttribute("aria-invalid", String(Boolean(message)));
-    errorElement.textContent = message;
-    errorElement.hidden = !message;
-  }
-  function validatePageUpdateLogUrl(value) {
-    const result = parseFigmaTargetUrlDetailed(value);
-    if (!result.ok) return result;
-    if (!result.target.nodeId) {
-      return {
-        ok: false,
-        error: "\u8BF7\u590D\u5236 Page Update Log \u7EC4\u4EF6\u5B9E\u4F8B\u7684 selection link\uFF0C\u94FE\u63A5\u4E2D\u9700\u8981\u5305\u542B node-id"
-      };
-    }
-    return { ok: true };
-  }
-  function validateOptionalFigmaUrl(value) {
-    if (!value.trim()) return { ok: true };
-    const result = parseFigmaTargetUrlDetailed(value);
-    return result.ok ? { ok: true } : result;
-  }
-  function requireAppRoot() {
-    const element = document.querySelector("#app");
-    if (!element) throw new Error("Missing app root");
-    return element;
-  }
-})();
-//# sourceMappingURL=ui.js.map
+  `}function Fe(){document.querySelectorAll("input[name], textarea[name]").forEach(e=>{e.addEventListener("input",Ne),e.addEventListener("blur",Ie)}),document.querySelector('input[name="configImportFile"]')?.addEventListener("change",We),document.querySelectorAll("[data-action]").forEach(e=>{e.addEventListener("click",()=>Oe(e))})}function Ne(e){let t=e.currentTarget;if(t.name==="targetUrl"){h=t.value,Y(),M();return}if(t.name==="pageUpdateLogUrl"){p=t.value,n&&S.set(n.currentPageId,p),J(),M();return}if(t.name==="settingsChangelogUrl"){v=t.value,z();return}if(t.name==="wecomWebhookUrl"){E=t.value,X();return}if(t.name==="projectUpdateLogUrl"){U=t.value,q();return}if(K(t.name)){let o=t.value;u={...u,[t.name]:o},Me(),V(),M()}}function Ie(e){let t=e.currentTarget;K(t.name)&&(w.add(t.name),V())}function Oe(e){switch(e.dataset.action){case"generate":w=new Set(["bodyText","linkTitle","linkUrl"]),s({type:"GENERATE",form:u});return;case"use-candidate":e.dataset.archiveKey&&(b=!0,s({type:"USE_CANDIDATE",archiveKey:e.dataset.archiveKey}),d());return;case"configure-changelog":i="changelog",h=n?.binding?.targetUrl??"",d();return;case"create-changelog":if(!n?.settings.changelogProjectUrl){i="settings",v="",d();return}s({type:"CREATE_CHANGELOG_CONTAINER"});return;case"open-bound":s({type:"OPEN_BOUND_TARGET"});return;case"reveal-page-update-log":s({type:"REVEAL_PAGE_UPDATE_LOG"});return;case"configure-page-update-log":g=i==="settings"?"settings":void 0,i="page-update-log",p=n?.pageUpdateLogBinding?.targetUrl??(n?S.get(n.currentPageId)??"":""),n&&S.set(n.currentPageId,p),d();return;case"auto-bind-page-update-log":g=i==="settings"?"settings":g,i="page-update-log-auto",s({type:"AUTO_BIND_PAGE_UPDATE_LOG"}),d();return;case"create-page-update-log":s({type:"CREATE_PAGE_UPDATE_LOG"});return;case"manual-page-update-log":i="page-update-log",p=n?.pageUpdateLogBinding?.targetUrl??(n?S.get(n.currentPageId)??"":""),d();return;case"open-settings":g=void 0,i="settings",v=n?.settings.changelogProjectUrl??"",d();return;case"export-config":s({type:"EXPORT_CONFIG"});return;case"import-config":document.querySelector('input[name="configImportFile"]')?.click();return;case"open-wecom":T="wecom",i=void 0,g=void 0,d();return;case"close-wecom":T="main",i=void 0,g=void 0,d();return;case"configure-wecom-webhook":g=i==="settings"?"settings":void 0,i="wecom-webhook",E="",d();return;case"open-changelog-project":s({type:"OPEN_CHANGELOG_PROJECT"});return;case"open-help-manual":s({type:"OPEN_HELP_MANUAL"});return;case"configure-changelog-project":g=i==="settings"?"settings":void 0,i="changelog-project",v=n?.settings.changelogProjectUrl??"",d();return;case"configure-project-update-log":g=i==="settings"?"settings":void 0,i="project-update-log",U=n?.projectUpdateLogBinding?.targetUrl??"",d();return;case"auto-bind-project-update-log":s({type:"AUTO_BIND_PROJECT_UPDATE_LOG"});return;case"reveal-project-update-log":s({type:"REVEAL_PROJECT_UPDATE_LOG"});return;case"open-project-update-log":s({type:"OPEN_PROJECT_UPDATE_LOG"});return;case"check-component-updates":s({type:"CHECK_COMPONENT_UPDATES"});return;case"confirm-wecom-send":{if(!n?.wecomWebhookConfigured||n.wecomSelection.status!=="valid")return;x=!0,s({type:"TEST_WECOM_RICH_MESSAGE"}),d();return}case"apply-component-updates":s({type:"APPLY_COMPONENT_UPDATES"});return;case"close-sheet":i=void 0,b=!1,g=void 0,d();return;case"save-sheet":if(i==="changelog"){if(!$(h).ok){Y();return}b=!0,s({type:"BIND_TARGET",targetUrl:h}),d()}else if(i==="page-update-log"){if(!P(p).ok){J();return}b=!0,s({type:"BIND_PAGE_UPDATE_LOG",targetUrl:p}),d()}else if(i==="changelog-project"){if(!B(v).ok){z();return}b=!0,s({type:"SAVE_SETTINGS",settings:{changelogProjectUrl:v}}),d()}else if(i==="wecom-webhook"){let o=E.trim(),a=A(o);if(!a.ok){X();return}b=!0,s({type:"SAVE_WECOM_WEBHOOK",webhookUrl:a.url}),d()}else if(i==="project-update-log"){if(!P(U).ok){q();return}b=!0,s({type:"BIND_PROJECT_UPDATE_LOG",targetUrl:U}),d()}return;case"clear-form":window.confirm("\u786E\u8BA4\u6E05\u9664\u66F4\u65B0\u5185\u5BB9\u548C\u8D44\u6E90\u94FE\u63A5\u5417\uFF1F\u6B64\u64CD\u4F5C\u4E0D\u4F1A\u5220\u9664\u5DF2\u751F\u6210\u7684\u753B\u5E03\u5185\u5BB9\u3002")&&(L!==void 0&&(window.clearTimeout(L),L=void 0),u={bodyText:"",linkTitle:"",linkUrl:""},w=new Set,s({type:"CLEAR_FORM"}),d());return;case"open-target":s({type:"OPEN_TARGET"});return}}function q(){let e=document.querySelector("[data-project-update-log-error]"),t=document.querySelector('[name="projectUpdateLogUrl"]');if(!e||!t)return;let o=P(U),a=o.ok?"":o.error;t.setAttribute("aria-invalid",String(!!a)),e.textContent=a,e.hidden=!a}function Me(){L!==void 0&&window.clearTimeout(L),L=window.setTimeout(()=>{s({type:"SAVE_FORM",form:u})},300)}function s(e){parent.postMessage({pluginMessage:e},"*")}function je(e){return e?`\u5B9A\u4F4D\u8282\u70B9 ${e}`:"\u6587\u4EF6\u9996\u9875"}function Be(e){let t=new Date(e);return Number.isNaN(t.getTime())?"\u66F4\u65B0\u65F6\u95F4\u672A\u77E5":`${t.getFullYear()}/${String(t.getMonth()+1).padStart(2,"0")}/${String(t.getDate()).padStart(2,"0")}`}async function Re(e){try{await navigator.clipboard.writeText(e)}catch{let t=document.createElement("textarea");t.value=e,t.style.position="fixed",t.style.opacity="0",document.body.appendChild(t),t.select(),document.execCommand("copy"),t.remove()}}function De(e,t){let o=new Blob([t],{type:"application/json;charset=utf-8"}),a=URL.createObjectURL(o),r=document.createElement("a");r.href=a,r.download=e,r.style.display="none",document.body.appendChild(r),r.click(),r.remove(),window.setTimeout(()=>URL.revokeObjectURL(a),0)}async function We(e){let t=e.currentTarget,o=t.files?.[0];if(t.value="",!o)return;if(o.size>512*1024){window.alert("\u914D\u7F6E\u6587\u4EF6\u8D85\u8FC7 512 KB\uFF0C\u8BF7\u786E\u8BA4\u9009\u62E9\u4E86\u6B63\u786E\u7684\u6587\u4EF6\u3002");return}if(window.confirm("\u5BFC\u5165\u4F1A\u8986\u76D6\u5F53\u524D\u57FA\u7840\u8BBE\u7F6E\u548C\u4F01\u5FAE Webhook\uFF0C\u5E76\u5408\u5E76\u65E5\u5FD7\u7ED1\u5B9A\u8BB0\u5F55\u3002\u786E\u8BA4\u7EE7\u7EED\u5417\uFF1F"))try{s({type:"IMPORT_CONFIG",content:await o.text()})}catch{window.alert("\u65E0\u6CD5\u8BFB\u53D6\u914D\u7F6E\u6587\u4EF6\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002")}}function K(e){return["bodyText","linkTitle","linkUrl"].includes(e)}function l(e){return e.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;")}function f(e){return l(e)}function M(){let e=document.querySelector('[data-action="generate"]');if(!e||!n)return;let t=!!n.binding,o=!!n.pageUpdateLogBinding;e.disabled=n.stage==="generating"||n.selection.status!=="valid"||I(C(u))||!t||!o}function V(){let e=C(u);["bodyText","linkTitle","linkUrl"].forEach(o=>{let a=document.querySelector(`[data-field-error="${o}"]`);if(!a)return;let r=w.has(o)?e[o]:void 0;a.textContent=r??"",a.hidden=!r})}function Y(){let e=document.querySelector("[data-target-error]"),t=document.querySelector('[name="targetUrl"]');if(!e||!t)return;let o=$(h),a=h.length>0&&!o.ok?o.error:"";t.setAttribute("aria-invalid",String(!!a)),e.textContent=a,e.hidden=!a}function J(){let e=document.querySelector("[data-page-update-log-error]"),t=document.querySelector('[name="pageUpdateLogUrl"]');if(!e||!t)return;let o=P(p),a=p.length>0&&!o.ok?o.error:"";t.setAttribute("aria-invalid",String(!!a)),e.textContent=a,e.hidden=!a}function z(){let e=document.querySelector("[data-settings-error]"),t=document.querySelector('[name="settingsChangelogUrl"]');if(!e||!t)return;let o=B(v),a=o.ok?"":o.error;t.setAttribute("aria-invalid",String(!!a)),e.textContent=a,e.hidden=!a}function X(){let e=document.querySelector("[data-wecom-webhook-error]"),t=document.querySelector('[name="wecomWebhookUrl"]');if(!e||!t)return;let o=E.trim(),a=A(o),r=a.ok?"":a.error;t.setAttribute("aria-invalid",String(!!r)),e.textContent=r,e.hidden=!r}async function He(e,t){await Ge(e,{msgtype:"markdown_v2",markdown_v2:{content:t}})}async function Ge(e,t){try{await fetch(e,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify(t)}),s({type:"WECOM_SEND_RESULT",ok:!0})}catch(o){s({type:"WECOM_SEND_RESULT",ok:!1,error:o instanceof Error?o.message:"\u6D4F\u89C8\u5668\u672A\u80FD\u53D1\u51FA\u4F01\u5FAE\u6D4B\u8BD5\u8BF7\u6C42"})}}function P(e){let t=$(e);return t.ok?t.target.nodeId?{ok:!0}:{ok:!1,error:"\u8BF7\u590D\u5236\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7\u7EC4\u4EF6\u5B9E\u4F8B\u7684 selection link\uFF0C\u94FE\u63A5\u4E2D\u9700\u8981\u5305\u542B node-id"}:t}function B(e){if(!e.trim())return{ok:!1,error:"\u8BF7\u7C98\u8D34\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u6587\u4EF6\u7684 Figma URL"};let t=$(e);return t.ok?{ok:!0}:t}function qe(){let e=document.querySelector("#app");if(!e)throw new Error("Missing app root");return e}})();
 </script>
   </body>
 </html>

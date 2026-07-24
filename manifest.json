@@ -1,14 +1,19 @@
 {
   "name": "Prototype Changelog",
-  "id": "REPLACE_WITH_FIGMA_PLUGIN_ID",
+  "id": "1662367851047542867",
   "api": "1.0.0",
   "main": "dist/code.js",
   "ui": "dist/ui.html",
   "enablePrivatePluginApi": true,
+  "permissions": ["currentuser"],
   "editorType": ["figma"],
   "documentAccess": "dynamic-page",
   "networkAccess": {
-    "allowedDomains": ["https://www.figma.com", "https://figma.com"],
-    "reasoning": "Open the user-selected Change Log destination in Figma."
+    "allowedDomains": [
+      "https://www.figma.com",
+      "https://figma.com",
+      "https://qyapi.weixin.qq.com/cgi-bin/webhook/send"
+    ],
+    "reasoning": "Open Figma Change Log destinations and send user-triggered test notifications to a configured WeCom group webhook."
   }
 }
