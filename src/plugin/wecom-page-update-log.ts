@@ -112,6 +112,10 @@ function readDetail(instance: InstanceNode): WecomUpdateDetail {
     textNodes,
     LAYER_NAMES.pageUpdateBody,
   );
+  const goToNode = findOptionalUniqueText(
+    textNodes,
+    LAYER_NAMES.goTo,
+  );
   const frameName = frameNameNode.characters.trim();
   const content = readBodyTextWithLists(bodyNode);
 
@@ -121,6 +125,14 @@ function readDetail(instance: InstanceNode): WecomUpdateDetail {
   if (!content) {
     throw new Error(`“${frameName}”的 Body text 为空`);
   }
+  const frameUrl =
+    readTextHyperlink(goToNode) ??
+    readTextHyperlink(frameNameNode);
+  if (!frameUrl) {
+    throw new Error(
+      `“${frameName}”的 go-to 没有绑定唯一的跳转链接`,
+    );
+  }
 
   return {
     // The component's Title and Content are container frames. Their actual
@@ -128,7 +140,7 @@ function readDetail(instance: InstanceNode): WecomUpdateDetail {
     title: frameName,
     content,
     frameName,
-    frameUrl: requireTextHyperlink(frameNameNode, frameName),
+    frameUrl,
   };
 }
 
@@ -173,15 +185,13 @@ function readBodyTextWithLists(node: TextNode): string {
   return lines.join("\n").trim();
 }
 
-function requireTextHyperlink(
-  node: TextNode,
-  frameName: string,
-): string {
+function readTextHyperlink(
+  node: TextNode | undefined,
+): string | undefined {
+  if (!node?.characters.length) return undefined;
   const target = node.getRangeHyperlink(0, node.characters.length);
   if (!target || target === figma.mixed) {
-    throw new Error(
-      `“${frameName}”的 Frame Name 没有绑定唯一的跳转链接`,
-    );
+    return undefined;
   }
   if (target.type === "URL") return target.value;
 
@@ -204,6 +214,19 @@ function requireUniqueText(
   if (matches.length !== 1 || !matches[0]) {
     throw new Error(
       `PageUpdateLogDetail 结构已变化：文本图层“${name}”应有且仅有一个，实际找到 ${matches.length} 个`,
+    );
+  }
+  return matches[0];
+}
+
+function findOptionalUniqueText(
+  nodes: TextNode[],
+  name: string,
+): TextNode | undefined {
+  const matches = nodes.filter((node) => node.name === name);
+  if (matches.length > 1) {
+    throw new Error(
+      `PageUpdateLogDetail 结构已变化：文本图层“${name}”最多只能有一个，实际找到 ${matches.length} 个`,
     );
   }
   return matches[0];

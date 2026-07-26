@@ -29,11 +29,14 @@ describe("formatWecomUpdateMessage", () => {
     });
 
     expect(message).toContain(
+      "**Figma 原型更新通知 2026/07/24 14:08:09**",
+    );
+    expect(message).not.toContain(
       "# Figma 原型更新通知 2026/07/24 14:08:09",
     );
-    expect(message).toContain("本次共 **2** 条更新记录");
+    expect(message).toContain("> 本次共 **2** 条更新记录");
     expect(message).toContain(
-      "本次共 **2** 条更新记录 ｜ [查看完整变更记录](https://figma.example/page)",
+      "> 本次共 **2** 条更新记录 ｜ [查看完整变更记录](https://figma.example/page)",
     );
     expect(message).toContain(
       "**1. 商品详情** ｜ [去查看](https://figma.example/frame-1)",

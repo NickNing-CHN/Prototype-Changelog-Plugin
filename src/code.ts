@@ -68,7 +68,6 @@ import {
   clearPendingTargetBinding,
   clearTempIndex,
   clearBinding,
-  clearSharedDraft,
   findRecoverableTemp,
   getBindingIndex,
   getExactBinding,
@@ -133,6 +132,11 @@ const session: Session = {
   openingTarget: false,
 };
 
+let editorSyncRunning = false;
+let selectionSyncPending = false;
+let pageSyncPending = false;
+let initializationComplete = false;
+
 figma.showUI(__html__, {
   width: 388,
   height: 660,
@@ -145,29 +149,52 @@ figma.ui.onmessage = (message: UiToPluginMessage) => {
 };
 
 figma.on("selectionchange", () => {
-  void handleSelectionChange();
+  scheduleEditorSync("selection");
 });
 
 figma.on("currentpagechange", () => {
-  void handleCurrentPageChange();
+  scheduleEditorSync("page");
 });
 
-void initialize();
+void startPlugin();
+
+async function startPlugin(): Promise<void> {
+  try {
+    await initialize();
+  } catch (error) {
+    session.error = `插件初始化失败：${errorMessage(error)}`;
+    try {
+      await postSnapshot();
+    } catch {
+      figma.notify(session.error);
+    }
+  } finally {
+    initializationComplete = true;
+    if (pageSyncPending || selectionSyncPending) {
+      void drainEditorSyncQueue();
+    }
+  }
+}
 
 async function initialize(): Promise<void> {
   const fileIdentity = await getFileIdentity();
-  const [form, settings, wecomWebhook] = await Promise.all([
+  const [
+    form,
+    settings,
+    wecomWebhook,
+    projectUpdateLogBinding,
+  ] = await Promise.all([
     loadSharedDraft(fileIdentity),
     loadSettings(),
     loadWecomWebhook(),
+    getProjectUpdateLogBinding(),
   ]);
   session.form = form;
   session.settings = settings;
   session.wecomWebhookConfigured = wecomWebhook
     ? validateWecomWebhookUrl(wecomWebhook).ok
     : false;
-  session.projectUpdateLogBinding =
-    await getProjectUpdateLogBinding();
+  session.projectUpdateLogBinding = projectUpdateLogBinding;
   const pendingComponentUpdates =
     getPendingComponentUpdateLabels();
   if (pendingComponentUpdates.length > 0) {
@@ -208,11 +235,56 @@ async function initialize(): Promise<void> {
   await syncFromCurrentSelection();
 }
 
+function scheduleEditorSync(kind: "selection" | "page"): void {
+  if (session.generating || session.openingTarget) return;
+  if (kind === "page") {
+    pageSyncPending = true;
+  } else {
+    selectionSyncPending = true;
+  }
+  if (initializationComplete && !editorSyncRunning) {
+    void drainEditorSyncQueue();
+  }
+}
+
+async function drainEditorSyncQueue(): Promise<void> {
+  if (editorSyncRunning) return;
+  editorSyncRunning = true;
+  try {
+    while (pageSyncPending || selectionSyncPending) {
+      const pageChanged = pageSyncPending;
+      pageSyncPending = false;
+      selectionSyncPending = false;
+      try {
+        if (pageChanged) {
+          await handleCurrentPageChange();
+        } else {
+          await handleSelectionChange();
+        }
+      } catch (error) {
+        session.error = errorMessage(error);
+        try {
+          await postSnapshot();
+        } catch {
+          figma.notify(`插件状态同步失败：${session.error}`);
+        }
+      }
+    }
+  } finally {
+    editorSyncRunning = false;
+    if (pageSyncPending || selectionSyncPending) {
+      void drainEditorSyncQueue();
+    }
+  }
+}
+
 async function handleMessage(message: UiToPluginMessage): Promise<void> {
   try {
     switch (message.type) {
       case "UI_READY":
-        await postSnapshot();
+        if (initializationComplete) {
+          await postSnapshot();
+        }
         return;
       case "EXPORT_CONFIG":
         await exportConfig();
@@ -223,9 +295,6 @@ async function handleMessage(message: UiToPluginMessage): Promise<void> {
       case "SAVE_FORM":
         session.form = message.form;
         await persistCurrentDraft();
-        return;
-      case "CLEAR_FORM":
-        await clearForm();
         return;
       case "BIND_TARGET":
         await bindTarget(message.targetUrl);
@@ -277,6 +346,9 @@ async function handleMessage(message: UiToPluginMessage): Promise<void> {
         return;
       case "CREATE_CHANGELOG_CONTAINER":
         await createInitialChangelog();
+        return;
+      case "OPEN_CANDIDATE":
+        openCandidate(message.archiveKey);
         return;
       case "USE_CANDIDATE":
         await useCandidate(message.archiveKey);
@@ -339,32 +411,53 @@ async function handleMessage(message: UiToPluginMessage): Promise<void> {
   }
 }
 
-async function syncFromCurrentSelection(): Promise<void> {
-  const { node, ownerFrame } = readSelection();
-  session.error = undefined;
-  session.notice = undefined;
-
-  if (!node || !ownerFrame) {
-    session.sourceNodeId = undefined;
-    session.ownerFrameId = undefined;
-    session.binding = undefined;
-    session.pageUpdateLogBinding =
-      await getPageUpdateLogBinding(figma.currentPage);
-    session.candidates = [];
-    await postSnapshot();
-    return;
-  }
-
-  session.sourceNodeId = node.id;
-  session.ownerFrameId = ownerFrame.id;
-  session.binding = getExactBinding(ownerFrame);
-  session.candidates = getSameNameCandidates(ownerFrame);
-  const ownerPage = findOwningPage(ownerFrame);
-  session.pageUpdateLogBinding = ownerPage
+async function syncFromCurrentSelection(
+  options: { post?: boolean } = {},
+): Promise<boolean> {
+  const page = figma.currentPage;
+  const selection = page.selection;
+  const { node, ownerFrame } = readSelection(selection);
+  const ownerPage = ownerFrame
+    ? findOwningPage(ownerFrame)
+    : page;
+  const pageUpdateLogBinding = ownerPage
     ? await getPageUpdateLogBinding(ownerPage)
     : undefined;
 
-  await postSnapshot();
+  if (!isCurrentEditorContext(page.id, selection)) {
+    return false;
+  }
+
+  session.error = undefined;
+  session.notice = undefined;
+  session.sourceNodeId = node?.id;
+  session.ownerFrameId = ownerFrame?.id;
+  session.binding = ownerFrame
+    ? getExactBinding(ownerFrame)
+    : undefined;
+  session.pageUpdateLogBinding = pageUpdateLogBinding;
+  session.candidates = ownerFrame
+    ? getSameNameCandidates(ownerFrame)
+    : [];
+
+  if (options.post !== false) {
+    await postSnapshot();
+  }
+  return true;
+}
+
+function isCurrentEditorContext(
+  pageId: string,
+  selection: readonly SceneNode[],
+): boolean {
+  const currentSelection = figma.currentPage.selection;
+  return (
+    figma.currentPage.id === pageId &&
+    currentSelection.length === selection.length &&
+    currentSelection.every(
+      (node, index) => node.id === selection[index]?.id,
+    )
+  );
 }
 
 async function handleSelectionChange(): Promise<void> {
@@ -625,13 +718,17 @@ async function updateSettings(settings: PluginSettings): Promise<void> {
 }
 
 async function exportConfig(): Promise<void> {
+  const [settings, wecomWebhook] = await Promise.all([
+    loadSettings(),
+    loadWecomWebhook(),
+  ]);
   const backup: PluginConfigBackup = {
     kind: CONFIG_BACKUP_KIND,
     version: CONFIG_BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
     pluginId: figma.pluginId ?? "",
-    settings: await loadSettings(),
-    wecomWebhook: await loadWecomWebhook(),
+    settings,
+    wecomWebhook,
     bindingIndex: getBindingIndex(),
     projectUpdateLogBinding:
       readStoredProjectUpdateLogBinding(),
@@ -691,7 +788,7 @@ async function importConfig(content: string): Promise<void> {
     : false;
   session.projectUpdateLogBinding =
     await getProjectUpdateLogBinding();
-  await syncFromCurrentSelection();
+  await syncFromCurrentSelection({ post: false });
   session.error = undefined;
   session.notice = [
     "配置导入完成",
@@ -947,6 +1044,16 @@ async function useCandidate(archiveKey: string): Promise<void> {
   await postSnapshot();
 }
 
+function openCandidate(archiveKey: string): void {
+  const candidate = getBindingIndex().find(
+    (record) => record.archiveKey === archiveKey,
+  );
+  if (!candidate) {
+    throw new Error("该历史关联已不存在，请输入新的 Change Log 链接");
+  }
+  figma.openExternal(candidate.targetUrl);
+}
+
 async function handleGenerate(
   form: ArchiveForm,
   targetUrl?: string,
@@ -1023,7 +1130,10 @@ async function handleGenerate(
 
   session.generating = true;
   session.error = undefined;
-  session.notice = "正在加载组件并冻结原型内容";
+  session.notice =
+    form.archiveMode === "image"
+      ? "正在加载组件并将选中图层生成 PNG"
+      : "正在加载组件并冻结原型内容";
   await persistCurrentDraft();
   await postSnapshot();
 
@@ -1152,12 +1262,8 @@ async function openTargetAndCleanUp(): Promise<void> {
   } catch (error) {
     session.openingTarget = false;
     if (pageUpdateLogCompleted || projectUpdateLogCompleted) {
-      postMessage({
-        type: "COPY_TEXT",
-        text: temp.targetUrl,
-      });
       throw new Error(
-        `${pageUpdateLogCompleted ? "页面更新日志已生成" : "页面更新日志未完成"}，${projectUpdateLogCompleted ? "项目更新日志已生成" : "项目更新日志未完成"}；已尝试复制目标链接。${errorMessage(error)}`,
+        `${pageUpdateLogCompleted ? "页面更新日志已生成" : "页面更新日志未完成"}，${projectUpdateLogCompleted ? "项目更新日志已生成" : "项目更新日志未完成"}；剪贴板内容未被修改。${errorMessage(error)}`,
       );
     }
     throw error;
@@ -1166,7 +1272,7 @@ async function openTargetAndCleanUp(): Promise<void> {
   await removeCurrentTemp();
   session.openingTarget = false;
   session.notice =
-    "页面与项目更新日志均已置顶，Change Log 跳转已发起。请在目标位置粘贴并置顶，Latest 状态由你手动维护。";
+    "页面与项目更新日志均已置顶，Change Log 跳转已发起。请在目标位置粘贴并置顶。";
   await postSnapshot();
 }
 
@@ -1255,15 +1361,6 @@ async function persistCurrentDraft(): Promise<void> {
   await saveSharedDraft(fileIdentity, session.form);
 }
 
-async function clearForm(): Promise<void> {
-  const fileIdentity = await getFileIdentity();
-  session.form = emptyForm();
-  await clearSharedDraft(fileIdentity);
-  session.error = undefined;
-  session.notice = "表单内容已清除";
-  await postSnapshot();
-}
-
 function requireCurrentSelection(): {
   content: SceneNode;
   ownerFrame: ArchiveOwnerNode;
@@ -1346,13 +1443,15 @@ async function removeCurrentTemp(): Promise<void> {
 }
 
 async function postSnapshot(): Promise<void> {
-  const selection = await selectionForSnapshot();
-  const wecomSelection = await summarizePageUpdateLogSelection(
-    figma.currentPage.selection,
-  );
+  const page = figma.currentPage;
+  const currentSelection = page.selection;
+  const [selection, wecomSelection] = await Promise.all([
+    selectionForSnapshot(currentSelection),
+    summarizePageUpdateLogSelection(currentSelection),
+  ]);
   const snapshot: AppSnapshot = {
-    currentPageId: figma.currentPage.id,
-    currentPageName: figma.currentPage.name,
+    currentPageId: page.id,
+    currentPageName: page.name,
     selection,
     form: session.form,
     binding: session.binding,
@@ -1408,7 +1507,9 @@ function requireAcceptedComponentVersion(): void {
   }
 }
 
-async function selectionForSnapshot(): Promise<
+async function selectionForSnapshot(
+  currentSelection: readonly SceneNode[],
+): Promise<
   ReturnType<typeof readSelection>["summary"]
 > {
   if (session.temp && session.sourceNodeId) {
@@ -1441,7 +1542,7 @@ async function selectionForSnapshot(): Promise<
       message: "已生成待复制内容",
     };
   }
-  return readSelection().summary;
+  return readSelection(currentSelection).summary;
 }
 
 function postMessage(message: PluginToUiMessage): void {

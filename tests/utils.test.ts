@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   dedupeByTargetUrl,
+  emptyForm,
   findArchiveOwnerFrameIndex,
   formatLocalDateTime,
   isProjectUpdateLogPageName,
@@ -14,6 +15,12 @@ import {
   validateForm,
   validateWecomWebhookUrl,
 } from "../src/shared/utils";
+
+describe("emptyForm", () => {
+  it("defaults new archives to editable layers", () => {
+    expect(emptyForm().archiveMode).toBe("layer");
+  });
+});
 
 describe("isProjectUpdateLogPageName", () => {
   it("matches the project log Page name without case or outer spaces", () => {
@@ -30,6 +37,7 @@ describe("validateForm", () => {
         bodyText: "更新内容",
         linkTitle: "",
         linkUrl: "",
+        archiveMode: "layer",
       }),
     ).toEqual({});
   });
@@ -40,6 +48,7 @@ describe("validateForm", () => {
         bodyText: "更新内容",
         linkTitle: "需求文档",
         linkUrl: "",
+        archiveMode: "layer",
       }).linkUrl,
     ).toBeTruthy();
   });
@@ -49,6 +58,7 @@ describe("validateForm", () => {
       bodyText: "更新内容",
       linkTitle: "需求文档",
       linkUrl: "javascript:alert(1)",
+      archiveMode: "layer",
     });
     expect(result.linkUrl).toBeTruthy();
   });
@@ -59,6 +69,7 @@ describe("validateForm", () => {
         bodyText: "",
         linkTitle: "",
         linkUrl: "",
+        archiveMode: "layer",
       }).bodyText,
     ).toBeTruthy();
   });

@@ -16,6 +16,7 @@
       bodyText: "优化商品报价信息，并补充寄卖商品的结算状态展示。",
       linkTitle: "商品报价需求文档",
       linkUrl: "https://example.com/product-pricing",
+      archiveMode: "layer",
     },
     binding: {
       schemaVersion: "1",

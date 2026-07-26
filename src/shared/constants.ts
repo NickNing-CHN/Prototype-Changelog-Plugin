@@ -49,6 +49,7 @@ export const LAYER_NAMES = {
   changelogContainer: "Changelog",
   changelogContainerSlot: "Slot",
   changelogFrameName: "Frame name",
+  goTo: "go-to",
   number: "Number",
   body: "Body text",
   date: "date",
@@ -70,7 +71,6 @@ export const LAYER_NAMES = {
 
 export const COMPONENT_PROPERTY_NAMES = {
   showReference: "Show reference",
-  latest: "Latest",
   prototypeSlot: "Protpype Container",
   pageNameAliases: ["pagename", "Page Name", "Frame ID"],
 } as const;

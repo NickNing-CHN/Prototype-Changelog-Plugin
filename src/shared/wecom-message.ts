@@ -26,9 +26,9 @@ export function formatWecomUpdateMessage(
   );
 
   return [
-    `# Figma 原型更新通知 ${escapeWecomMarkdown(input.sentAt)}`,
+    `**Figma 原型更新通知 ${escapeWecomMarkdown(input.sentAt)}**`,
     "",
-    `本次共 **${input.details.length}** 条更新记录 ｜ [查看完整变更记录](${input.pageUrl})`,
+    `> 本次共 **${input.details.length}** 条更新记录 ｜ [查看完整变更记录](${input.pageUrl})`,
     "",
     sections.join("\n\n---\n\n"),
     ...(input.senderName

@@ -60,7 +60,10 @@ export interface ArchiveForm {
   bodyText: string;
   linkTitle: string;
   linkUrl: string;
+  archiveMode: ArchiveMode;
 }
+
+export type ArchiveMode = "layer" | "image";
 
 export interface FormErrors {
   bodyText?: string;
@@ -168,7 +171,6 @@ export type UiToPluginMessage =
   | { type: "EXPORT_CONFIG" }
   | { type: "IMPORT_CONFIG"; content: string }
   | { type: "SAVE_FORM"; form: ArchiveForm }
-  | { type: "CLEAR_FORM" }
   | { type: "BIND_TARGET"; targetUrl: string }
   | { type: "BIND_PAGE_UPDATE_LOG"; targetUrl: string }
   | { type: "AUTO_BIND_PAGE_UPDATE_LOG" }
@@ -190,6 +192,7 @@ export type UiToPluginMessage =
   | { type: "OPEN_CHANGELOG_PROJECT" }
   | { type: "OPEN_HELP_MANUAL" }
   | { type: "CREATE_CHANGELOG_CONTAINER" }
+  | { type: "OPEN_CANDIDATE"; archiveKey: string }
   | { type: "USE_CANDIDATE"; archiveKey: string }
   | {
       type: "GENERATE";
@@ -217,5 +220,4 @@ export type PluginToUiMessage =
       webhookUrl: string;
       content: string;
     }
-  | { type: "COPY_TEXT"; text: string }
   | { type: "FOCUS_FIELD"; field: keyof FormErrors };

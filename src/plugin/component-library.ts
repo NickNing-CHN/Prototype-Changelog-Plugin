@@ -46,8 +46,29 @@ const ASSETS: Record<
 const ASSET_IDS = Object.keys(ASSETS) as ComponentAssetId[];
 let pendingComponents = new Map<ComponentAssetId, ComponentNode>();
 let pendingFingerprints = new Map<ComponentAssetId, string>();
+const componentLoadRequests = new Map<
+  ComponentAssetId,
+  Promise<ComponentNode>
+>();
 
 export async function getLibraryComponent(
+  assetId: ComponentAssetId,
+): Promise<ComponentNode> {
+  const activeRequest = componentLoadRequests.get(assetId);
+  if (activeRequest) return activeRequest;
+
+  const request = loadLibraryComponent(assetId);
+  componentLoadRequests.set(assetId, request);
+  try {
+    return await request;
+  } finally {
+    if (componentLoadRequests.get(assetId) === request) {
+      componentLoadRequests.delete(assetId);
+    }
+  }
+}
+
+async function loadLibraryComponent(
   assetId: ComponentAssetId,
 ): Promise<ComponentNode> {
   const cached = await getCachedComponent(assetId);

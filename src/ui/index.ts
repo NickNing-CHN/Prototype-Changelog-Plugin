@@ -8,7 +8,6 @@ import type {
 } from "../shared/types";
 import {
   hasFormErrors,
-  isFormDirty,
   parseFigmaTargetUrlDetailed,
   validateForm,
   validateWecomWebhookUrl,
@@ -21,12 +20,15 @@ let form: ArchiveForm = {
   bodyText: "",
   linkTitle: "",
   linkUrl: "",
+  archiveMode: "layer",
 };
 let targetUrl = "";
 let pageUpdateLogUrl = "";
 let projectUpdateLogUrl = "";
 let settingsChangelogUrl = "";
 let wecomWebhookUrl = "";
+let resourceLinkTitle = "";
+let resourceLinkUrl = "";
 let activeView: "main" | "wecom" = "main";
 const pageUpdateLogUrls = new Map<string, string>();
 let activeSheet:
@@ -35,6 +37,7 @@ let activeSheet:
   | "page-update-log"
   | "page-update-log-auto"
   | "project-update-log"
+  | "resource-link"
   | "wecom-webhook"
   | "settings"
   | undefined;
@@ -43,6 +46,7 @@ let sheetReturnTarget: "settings" | undefined;
 let wecomRequestPending = false;
 let autoOpenedTargetBindingFor: string | undefined;
 let touched = new Set<keyof FormErrors>();
+let resourceLinkTouched = new Set<"linkTitle" | "linkUrl">();
 let saveTimer: number | undefined;
 
 window.onmessage = (event: MessageEvent<{ pluginMessage?: PluginToUiMessage }>) => {
@@ -131,11 +135,6 @@ window.onmessage = (event: MessageEvent<{ pluginMessage?: PluginToUiMessage }>) 
     return;
   }
 
-  if (message.type === "COPY_TEXT") {
-    void copyPlainText(message.text);
-    return;
-  }
-
   if (message.type === "CONFIG_EXPORT") {
     downloadConfigFile(message.filename, message.content);
     return;
@@ -181,7 +180,6 @@ function render(): void {
             ? renderWecomPage()
             : `
               ${renderConfigurationWarnings()}
-              ${renderConnectionStatus()}
               ${snapshot.stage === "ready-to-copy" ? renderReadyState() : renderEditor()}
             `
         }
@@ -213,10 +211,62 @@ function renderTopbar(): string {
     <header class="topbar">
       <h1>Prototype Changelog</h1>
       <div class="topbar-actions">
-        <button class="text-button topbar-action" type="button" data-action="open-wecom">发送企微消息</button>
-        <button class="text-button topbar-action" type="button" data-action="open-settings">设置</button>
+        ${renderActionIconButton({
+          action: "open-wecom",
+          icon: "wechat",
+          label: "发送企微消息",
+          tooltip: "发送企微消息",
+          className: "topbar-action wechat-action",
+        })}
+        ${renderActionIconButton({
+          action: "open-settings",
+          icon: "settings",
+          label: "插件设置",
+          tooltip: "插件设置",
+          className: "topbar-action",
+        })}
       </div>
     </header>
+  `;
+}
+
+function renderActionIconButton(options: {
+  action: string;
+  icon: "external-link" | "edit" | "wechat" | "settings";
+  label: string;
+  tooltip?: string;
+  className?: string;
+  disabled?: boolean;
+}): string {
+  const paths = {
+    "external-link":
+      "M10 6V8H5V19H16V14H18V20C18 20.5523 17.5523 21 17 21H4C3.44772 21 3 20.5523 3 20V7C3 6.44772 3.44772 6 4 6H10ZM21 3V11H19L18.9999 6.413L11.2071 14.2071L9.79289 12.7929L17.5849 5H13V3H21Z",
+    edit: "M6.41421 15.89L16.5563 5.74785L15.1421 4.33363L5 14.4758V15.89H6.41421ZM7.24264 17.89H3V13.6473L14.435 2.21231C14.8256 1.82179 15.4587 1.82179 15.8492 2.21231L18.6777 5.04074C19.0682 5.43126 19.0682 6.06443 18.6777 6.45495L7.24264 17.89ZM3 19.89H21V21.89H3V19.89Z",
+    wechat:
+      "M10.0014 14.6757C10.0011 14.6551 10.001 14.6345 10.001 14.6138C10.001 12.1055 12.0175 9.99564 14.7539 9.38092C14.3904 7.07873 11.9602 5.19995 8.90098 5.19995C5.58037 5.19995 3.00098 7.41344 3.00098 9.9793C3.00098 10.9487 3.36131 11.88 4.04082 12.6781C4.0728 12.7157 4.12443 12.7717 4.19342 12.8427C4.78537 13.4517 5.13709 14.2457 5.19546 15.0805C5.90857 14.6683 6.74285 14.5123 7.55832 14.6392C7.72416 14.665 7.85986 14.6847 7.96345 14.6982C8.27111 14.7383 8.58419 14.7586 8.90098 14.7586C9.27825 14.7586 9.64595 14.7301 10.0014 14.6757ZM10.4581 16.627C9.95467 16.7133 9.43399 16.7586 8.90098 16.7586C8.49441 16.7586 8.09502 16.7323 7.70499 16.6815C7.58312 16.6656 7.4317 16.6436 7.25073 16.6154C6.87693 16.5572 6.49436 16.6321 6.1713 16.8268L4.26653 17.9745C4.12052 18.0646 3.94891 18.1057 3.77733 18.0916C3.33814 18.0554 3.01178 17.6744 3.04837 17.2405L3.19859 15.4596C3.23664 15.0086 3.07664 14.5632 2.75931 14.2367C2.66182 14.1364 2.5814 14.0491 2.51802 13.9747C1.56406 12.8542 1.00098 11.4732 1.00098 9.9793C1.00098 6.23517 4.53793 3.19995 8.90098 3.19995C12.9601 3.19995 16.3041 5.82699 16.7504 9.20788C20.1225 9.36136 22.801 11.723 22.801 14.6138C22.801 15.8068 22.3448 16.9097 21.572 17.8044C21.5206 17.8639 21.4555 17.9336 21.3765 18.0137C21.1194 18.2744 20.9898 18.6301 21.0206 18.9903L21.1423 20.4125C21.172 20.759 20.9076 21.0632 20.5518 21.0921C20.4128 21.1034 20.2738 21.0706 20.1555 20.9986L18.6124 20.0821C18.3506 19.9266 18.0407 19.8668 17.7379 19.9133C17.5913 19.9358 17.4686 19.9533 17.3699 19.966C17.0539 20.0066 16.7303 20.0277 16.401 20.0277C13.7074 20.0277 11.4025 18.6201 10.4581 16.627ZM17.4346 17.9364C18.0019 17.8494 18.5793 17.911 19.1105 18.1111C19.2492 17.5503 19.5373 17.0304 19.9524 16.6094C20.0027 16.5585 20.0388 16.5198 20.0584 16.4971C20.5467 15.9318 20.801 15.2839 20.801 14.6138C20.801 12.8095 18.8983 11.2 16.401 11.2C13.9037 11.2 12.001 12.8095 12.001 14.6138C12.001 16.4181 13.9037 18.0277 16.401 18.0277C16.6424 18.0277 16.8809 18.0124 17.115 17.9823C17.1957 17.972 17.3029 17.9566 17.4346 17.9364Z",
+    settings:
+      "M12 1L21.5 6.5V17.5L12 23L2.5 17.5V6.5L12 1ZM12 3.311L4.5 7.65311V16.3469L12 20.689L19.5 16.3469V7.65311L12 3.311ZM12 16C9.79086 16 8 14.2091 8 12C8 9.79086 9.79086 8 12 8C14.2091 8 16 9.79086 16 12C16 14.2091 14.2091 16 12 16ZM12 14C13.1046 14 14 13.1046 14 12C14 10.8954 13.1046 10 12 10C10.8954 10 10 10.8954 10 12C10 13.1046 10.8954 14 12 14Z",
+  };
+  const tooltip =
+    options.tooltip ??
+    (options.icon === "external-link"
+      ? "前往查看"
+      : options.icon === "edit"
+        ? "更改"
+        : options.label);
+  return `
+    <button
+      class="action-icon-button ${options.className ?? ""}"
+      type="button"
+      data-action="${escapeAttribute(options.action)}"
+      aria-label="${escapeAttribute(options.label)}"
+      data-tooltip="${escapeAttribute(tooltip)}"
+      ${options.disabled ? "disabled" : ""}
+    >
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+        <path d="${paths[options.icon]}"></path>
+      </svg>
+    </button>
   `;
 }
 
@@ -237,59 +287,103 @@ function renderSelection(): string {
   const valid = selection.status === "valid";
   return `
     <div class="selection-summary">
-      <h2>当前选择</h2>
       <div class="selection-current ${valid ? "valid" : ""}">
         <div class="selection-name">${escapeHtml(selection.name ?? "未选择原型")}</div>
         <span class="selection-status">${valid ? "已选择" : "未选择"}</span>
       </div>
+      ${renderChangelogStatus()}
     </div>
   `;
 }
 
 function renderForm(): string {
   const errors = validateForm(form);
+  const resourceConfigured = Boolean(
+    form.linkTitle.trim() && form.linkUrl.trim(),
+  );
   return `
-    ${field({
-      name: "bodyText",
-      label: "更新内容",
-      value: form.bodyText,
-      placeholder: "请输入更新内容，清晰描述本次变更点。",
-      error: errors.bodyText,
-      textarea: true,
-    })}
-    ${field({
-      name: "linkTitle",
-      label: "资源链接文字标题",
-      value: form.linkTitle,
-      placeholder: "例如 PRD 文档",
-      optional: true,
-      error: errors.linkTitle,
-    })}
-    ${field({
-      name: "linkUrl",
-      label: "资源 Link",
-      value: form.linkUrl,
-      placeholder: "https://",
-      optional: true,
-      error: errors.linkUrl,
-    })}
-    <div class="form-actions">
+    ${renderBodyTextField(errors.bodyText)}
+    <div class="resource-link-entry">
       <button
-        class="text-button danger"
+        class="button resource-link-trigger"
         type="button"
-        data-action="clear-form"
-        ${isFormDirty(form) ? "" : "disabled"}
-      >一键清除</button>
+        data-action="open-resource-link"
+      >添加资源链接</button>
+      ${
+        resourceConfigured
+          ? `<span class="resource-link-status">已添加：${escapeHtml(form.linkTitle.trim())}</span>`
+          : `<span class="resource-link-status">可选</span>`
+      }
     </div>
+    ${renderArchiveModeField()}
   `;
 }
 
-function renderConnectionStatus(): string {
-  if (!snapshot) return "";
+function renderArchiveModeField(): string {
   return `
-    <section class="connection-panel" aria-label="关联配置">
-      ${renderChangelogStatus()}
-    </section>
+    <fieldset class="archive-mode-field">
+      <legend class="label">归档形式</legend>
+      <div class="archive-mode-options">
+        <label
+          class="archive-mode-option"
+          data-tooltip="保留可编辑的图层结构"
+        >
+          <input
+            type="radio"
+            name="archiveMode"
+            value="layer"
+            aria-describedby="archive-mode-layer-help"
+            ${form.archiveMode === "layer" ? "checked" : ""}
+          />
+          <span>图层</span>
+          <span id="archive-mode-layer-help" class="visually-hidden">保留可编辑的图层结构</span>
+        </label>
+        <label
+          class="archive-mode-option"
+          data-tooltip="将选中图层生成 PNG"
+        >
+          <input
+            type="radio"
+            name="archiveMode"
+            value="image"
+            aria-describedby="archive-mode-image-help"
+            ${form.archiveMode === "image" ? "checked" : ""}
+          />
+          <span>图片</span>
+          <span id="archive-mode-image-help" class="visually-hidden">将选中图层生成 PNG</span>
+        </label>
+      </div>
+    </fieldset>
+  `;
+}
+
+function renderBodyTextField(error?: string): string {
+  const showError = touched.has("bodyText") && error;
+  return `
+    <div class="field">
+      <div class="label-row">
+        <label class="label" for="body-text">更新内容</label>
+      </div>
+      <div class="textarea-shell">
+        <textarea
+          id="body-text"
+          name="bodyText"
+          placeholder="请输入更新内容，清晰描述本次变更点。"
+          aria-invalid="${Boolean(showError)}"
+        >${escapeHtml(form.bodyText)}</textarea>
+        <button
+          class="text-button textarea-clear-action"
+          type="button"
+          data-action="clear-body-text"
+          ${form.bodyText ? "" : "disabled"}
+        >一键清除</button>
+      </div>
+      <div
+        class="field-error"
+        data-field-error="bodyText"
+        ${showError ? "" : "hidden"}
+      >${showError ? escapeHtml(error ?? "") : ""}</div>
+    </div>
   `;
 }
 
@@ -368,17 +462,26 @@ function renderChangelogStatus(): string {
       ? "当前原型未配置变更日志"
       : "选择原型后配置变更日志";
   return `
-    <div class="connection-row ${binding ? "bound" : ""}">
+    <div class="connection-row selection-connection ${binding ? "bound" : ""}">
       <div class="connection-copy">
-        <strong>原型变更日志</strong>
         <span>${title}</span>
       </div>
       <div class="connection-actions">
         ${
           binding
             ? `
-              <button class="text-button" type="button" data-action="open-bound">查看</button>
-              <button class="text-button" type="button" data-action="configure-changelog">更改</button>
+              ${renderActionIconButton({
+                action: "open-bound",
+                icon: "external-link",
+                label: "查看原型变更日志",
+                disabled: !validSelection,
+              })}
+              ${renderActionIconButton({
+                action: "configure-changelog",
+                icon: "edit",
+                label: "更改原型变更日志",
+                disabled: !validSelection,
+              })}
             `
             : `
               <button class="text-button" type="button" data-action="configure-changelog" ${validSelection ? "" : "disabled"}>配置</button>
@@ -430,9 +533,18 @@ function renderChangelogSheet(): string {
         `
         : ""
     }
-    <label class="field">
-      <span class="label-row"><span class="label">目标链接</span></span>
+    <div class="field">
+      <span class="label-row">
+        <label class="label" for="changelog-target-url">目标链接</label>
+        <button
+          class="text-button field-label-action"
+          type="button"
+          data-action="clear-changelog-binding"
+          ${snapshot.binding || targetUrl ? "" : "disabled"}
+        >清除</button>
+      </span>
       <input
+        id="changelog-target-url"
         name="targetUrl"
         type="url"
         value="${escapeAttribute(targetUrl)}"
@@ -446,6 +558,50 @@ function renderChangelogSheet(): string {
             : ""
         }</div>`
       }
+    </div>
+  `;
+}
+
+function renderResourceLinkSheet(): string {
+  const errors = validateForm({
+    ...form,
+    linkTitle: resourceLinkTitle,
+    linkUrl: resourceLinkUrl,
+  });
+  const showTitleError =
+    resourceLinkTouched.has("linkTitle") && errors.linkTitle;
+  const showUrlError =
+    resourceLinkTouched.has("linkUrl") && errors.linkUrl;
+  return `
+    <label class="field">
+      <span class="label-row"><span class="label">标题文字</span></span>
+      <input
+        name="resourceLinkTitle"
+        type="text"
+        value="${escapeAttribute(resourceLinkTitle)}"
+        placeholder="例如 PRD 文档"
+        aria-invalid="${Boolean(showTitleError)}"
+      />
+      <div
+        class="field-error"
+        data-resource-link-title-error
+        ${showTitleError ? "" : "hidden"}
+      >${showTitleError ? escapeHtml(errors.linkTitle ?? "") : ""}</div>
+    </label>
+    <label class="field">
+      <span class="label-row"><span class="label">资源 link</span></span>
+      <input
+        name="resourceLinkUrl"
+        type="url"
+        value="${escapeAttribute(resourceLinkUrl)}"
+        placeholder="https://"
+        aria-invalid="${Boolean(showUrlError)}"
+      />
+      <div
+        class="field-error"
+        data-resource-link-url-error
+        ${showUrlError ? "" : "hidden"}
+      >${showUrlError ? escapeHtml(errors.linkUrl ?? "") : ""}</div>
     </label>
   `;
 }
@@ -657,10 +813,25 @@ function renderChangelogProjectSettings(): string {
       <div class="settings-block-actions">
         ${
           configuredUrl
-            ? `<button class="button small" type="button" data-action="open-changelog-project">查看</button>`
+            ? `
+              ${renderActionIconButton({
+                action: "open-changelog-project",
+                icon: "external-link",
+                label: "查看原型更新日志汇总外部文件",
+              })}
+              ${renderActionIconButton({
+                action: "configure-changelog-project",
+                icon: "edit",
+                label: "更改原型更新日志汇总外部文件",
+              })}
+            `
             : ""
         }
-        <button class="button ${configuredUrl ? "" : "primary"} small" type="button" data-action="configure-changelog-project">${configuredUrl ? "更改" : "绑定地址"}</button>
+        ${
+          configuredUrl
+            ? ""
+            : `<button class="button primary small" type="button" data-action="configure-changelog-project">绑定地址</button>`
+        }
       </div>
     </div>
   `;
@@ -717,8 +888,16 @@ function renderPageUpdateLogSettings(): string {
         ${
           binding
             ? `
-              <button class="button small" type="button" data-action="reveal-page-update-log">查看</button>
-              <button class="button small" type="button" data-action="configure-page-update-log">更改</button>
+              ${renderActionIconButton({
+                action: "reveal-page-update-log",
+                icon: "external-link",
+                label: "查看功能模块更新日志",
+              })}
+              ${renderActionIconButton({
+                action: "configure-page-update-log",
+                icon: "edit",
+                label: "更改功能模块更新日志",
+              })}
               <button class="text-button" type="button" data-action="auto-bind-page-update-log" ${busy ? "disabled" : ""}>${busy ? statusText : "重新自动绑定"}</button>
             `
             : `
@@ -760,8 +939,16 @@ function renderProjectUpdateLogSettings(first = false): string {
         ${
           binding
             ? `
-              <button class="button small" type="button" data-action="reveal-project-update-log">查看</button>
-              <button class="button small" type="button" data-action="configure-project-update-log">更改</button>
+              ${renderActionIconButton({
+                action: "reveal-project-update-log",
+                icon: "external-link",
+                label: "查看文件更新日志地址",
+              })}
+              ${renderActionIconButton({
+                action: "configure-project-update-log",
+                icon: "edit",
+                label: "更改文件更新日志地址",
+              })}
               <button class="text-button" type="button" data-action="auto-bind-project-update-log" ${busy ? "disabled" : ""}>${busy ? statusText : "重新自动绑定"}</button>
             `
             : `
@@ -852,11 +1039,14 @@ function renderBottomSheet(): string {
   const isProjectUpdateLog =
     activeSheet === "project-update-log";
   const isAutoPageUpdateLog = activeSheet === "page-update-log-auto";
+  const isResourceLink = activeSheet === "resource-link";
   const isWecomWebhook = activeSheet === "wecom-webhook";
   const isSettings = activeSheet === "settings";
   const title = isSettings
     ? "插件设置"
-    : isWecomWebhook
+    : isResourceLink
+      ? "添加资源链接"
+      : isWecomWebhook
       ? snapshot?.wecomWebhookConfigured
         ? "更改企业微信 Webhook"
         : "绑定企业微信 Webhook"
@@ -881,7 +1071,9 @@ function renderBottomSheet(): string {
               : "配置原型变更日志";
   const hint = isSettings
     ? "配置当前 Figma 项目使用的日志地址"
-    : isWecomWebhook
+    : isResourceLink
+      ? "为本次更新补充相关文档或外部资源"
+      : isWecomWebhook
       ? "Webhook 将保存在当前用户的本机 Figma 环境"
       : isChangelogProject
         ? "粘贴用于汇总原型变更日志的 Figma 文件地址"
@@ -896,7 +1088,9 @@ function renderBottomSheet(): string {
           : "粘贴原型变更日志目标容器的 Figma selection link";
   const body = isSettings
     ? renderSettingsSheet()
-    : isWecomWebhook
+    : isResourceLink
+      ? renderResourceLinkSheet()
+      : isWecomWebhook
       ? renderWecomWebhookSheet()
       : isChangelogProject
         ? renderChangelogProjectSheet()
@@ -909,6 +1103,13 @@ function renderBottomSheet(): string {
           : renderChangelogSheet();
   const showSaveActions =
     !isAutoPageUpdateLog && !isSettings;
+  const saveButtonLabel = savingSheet
+    ? "正在保存"
+    : isResourceLink
+      ? "保存资源链接"
+      : isWecomWebhook
+        ? "保存 Webhook"
+        : "保存关联";
   return `
     <div class="sheet-backdrop" data-action="close-sheet" aria-hidden="true"></div>
     <section class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
@@ -941,7 +1142,7 @@ function renderBottomSheet(): string {
             <div class="sheet-actions">
               <button class="button" type="button" data-action="close-sheet">取消</button>
               <button class="button primary" type="button" data-action="save-sheet" ${savingSheet ? "disabled" : ""}>
-                ${savingSheet ? "正在保存" : isWecomWebhook ? "保存 Webhook" : "保存关联"}
+                ${saveButtonLabel}
               </button>
             </div>
           `
@@ -961,12 +1162,20 @@ function renderCandidate(candidate: BindingCandidate): string {
             ${escapeHtml(targetLocation(candidate.targetNodeId))} · ${formatUpdatedAt(candidate.updatedAt)}
           </div>
         </div>
-        <button
-          class="button small"
-          type="button"
-          data-action="use-candidate"
-          data-archive-key="${escapeAttribute(candidate.archiveKey)}"
-        >使用</button>
+        <div class="candidate-actions">
+          <button
+            class="button small"
+            type="button"
+            data-action="open-candidate"
+            data-archive-key="${escapeAttribute(candidate.archiveKey)}"
+          >查看</button>
+          <button
+            class="button small"
+            type="button"
+            data-action="use-candidate"
+            data-archive-key="${escapeAttribute(candidate.archiveKey)}"
+          >使用</button>
+        </div>
       </div>
     </div>
   `;
@@ -984,16 +1193,19 @@ function renderReadyState(): string {
           : "插件已在画布中选中名为 changelog 的内容。"
       }</p>
       <div class="ready-copy">
-        <strong>先手动复制</strong>
+        <strong>手动复制生成内容</strong>
         <ol>
-          <li>确认画布中的生成内容处于选中状态</li>
-          <li>按 <span class="shortcut">⌘ C</span> 或 <span class="shortcut">Ctrl C</span></li>
+          <li>先在画布上点击完整的${
+            isInitialContainer ? " Changelog 容器" : " changelog 记录"
+          }，让键盘焦点离开插件面板</li>
+          <li>确认选中的是最外层图层，再按 <span class="shortcut">⌘ C</span> 或 <span class="shortcut">Ctrl C</span></li>
           <li>回到插件，点击底部按钮${
             isInitialContainer
               ? "删除临时内容并打开目标项目"
               : "生成页面日志并打开目标"
           }</li>
         </ol>
+        <p class="ready-copy-warning">插件不会自动复制或改写剪贴板；仅自动选中图层并不代表画布已经获得键盘焦点。</p>
       </div>
     </section>
     <div class="footer">
@@ -1108,46 +1320,6 @@ function renderWecomMessages(): string {
   `;
 }
 
-function field(options: {
-  name: keyof ArchiveForm;
-  label: string;
-  value: string;
-  placeholder: string;
-  optional?: boolean;
-  error?: string;
-  textarea?: boolean;
-  inputMode?: string;
-  pattern?: string;
-}): string {
-  const showError = touched.has(options.name) && options.error;
-  const control = options.textarea
-    ? `<textarea name="${options.name}" placeholder="${escapeAttribute(options.placeholder)}" aria-invalid="${Boolean(showError)}">${escapeHtml(options.value)}</textarea>`
-    : `<input
-        name="${options.name}"
-        type="text"
-        value="${escapeAttribute(options.value)}"
-        placeholder="${escapeAttribute(options.placeholder)}"
-        aria-invalid="${Boolean(showError)}"
-        ${options.inputMode ? `inputmode="${escapeAttribute(options.inputMode)}"` : ""}
-        ${options.pattern ? `pattern="${escapeAttribute(options.pattern)}"` : ""}
-      />`;
-
-  return `
-    <label class="field">
-      <span class="label-row">
-        <span class="label">${escapeHtml(options.label)}</span>
-        ${options.optional ? `<span class="optional">可选</span>` : ""}
-      </span>
-      ${control}
-      <div
-        class="field-error"
-        data-field-error="${options.name}"
-        ${showError ? "" : "hidden"}
-      >${showError ? escapeHtml(options.error ?? "") : ""}</div>
-    </label>
-  `;
-}
-
 function bindEvents(): void {
   document
     .querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
@@ -1200,10 +1372,31 @@ function handleInput(event: Event): void {
     updateProjectUpdateLogValidation();
     return;
   }
+  if (input.name === "resourceLinkTitle") {
+    resourceLinkTitle = input.value;
+    updateResourceLinkValidation();
+    return;
+  }
+  if (input.name === "resourceLinkUrl") {
+    resourceLinkUrl = input.value;
+    updateResourceLinkValidation();
+    return;
+  }
+  if (input.name === "archiveMode") {
+    form = {
+      ...form,
+      archiveMode: input.value === "image" ? "image" : "layer",
+    };
+    scheduleSave();
+    return;
+  }
 
   if (isFormKey(input.name)) {
     const value = input.value;
     form = { ...form, [input.name]: value };
+    if (input.name === "bodyText") {
+      updateBodyTextClearButton();
+    }
     scheduleSave();
     updateVisibleFormErrors();
     updateGenerateButton();
@@ -1212,6 +1405,16 @@ function handleInput(event: Event): void {
 
 function handleBlur(event: Event): void {
   const input = event.currentTarget as HTMLInputElement | HTMLTextAreaElement;
+  if (input.name === "resourceLinkTitle") {
+    resourceLinkTouched.add("linkTitle");
+    updateResourceLinkValidation();
+    return;
+  }
+  if (input.name === "resourceLinkUrl") {
+    resourceLinkTouched.add("linkUrl");
+    updateResourceLinkValidation();
+    return;
+  }
   if (isFormKey(input.name)) {
     touched.add(input.name);
     updateVisibleFormErrors();
@@ -1238,9 +1441,37 @@ function handleAction(element: HTMLElement): void {
         render();
       }
       return;
+    case "open-candidate":
+      if (element.dataset.archiveKey) {
+        post({
+          type: "OPEN_CANDIDATE",
+          archiveKey: element.dataset.archiveKey,
+        });
+      }
+      return;
     case "configure-changelog":
       activeSheet = "changelog";
       targetUrl = snapshot?.binding?.targetUrl ?? "";
+      render();
+      return;
+    case "clear-changelog-binding":
+      targetUrl = "";
+      if (snapshot?.binding) {
+        post({ type: "CLEAR_BINDING" });
+      }
+      render();
+      return;
+    case "open-resource-link":
+      resourceLinkTitle = form.linkTitle;
+      resourceLinkUrl = form.linkUrl;
+      resourceLinkTouched = new Set();
+      activeSheet = "resource-link";
+      render();
+      return;
+    case "clear-body-text":
+      form = { ...form, bodyText: "" };
+      touched.delete("bodyText");
+      saveFormImmediately();
       render();
       return;
     case "create-changelog":
@@ -1385,7 +1616,25 @@ function handleAction(element: HTMLElement): void {
       render();
       return;
     case "save-sheet":
-      if (activeSheet === "changelog") {
+      if (activeSheet === "resource-link") {
+        const nextForm = {
+          ...form,
+          linkTitle: resourceLinkTitle,
+          linkUrl: resourceLinkUrl,
+        };
+        const errors = validateForm(nextForm);
+        if (errors.linkTitle || errors.linkUrl) {
+          resourceLinkTouched = new Set(["linkTitle", "linkUrl"]);
+          render();
+          return;
+        }
+        form = nextForm;
+        touched.delete("linkTitle");
+        touched.delete("linkUrl");
+        saveFormImmediately();
+        activeSheet = undefined;
+        render();
+      } else if (activeSheet === "changelog") {
         const parsed = parseFigmaTargetUrlDetailed(targetUrl);
         if (!parsed.ok) {
           updateTargetValidation();
@@ -1451,26 +1700,6 @@ function handleAction(element: HTMLElement): void {
         render();
       }
       return;
-    case "clear-form":
-      if (
-        window.confirm(
-          "确认清除更新内容和资源链接吗？此操作不会删除已生成的画布内容。",
-        )
-      ) {
-        if (saveTimer !== undefined) {
-          window.clearTimeout(saveTimer);
-          saveTimer = undefined;
-        }
-        form = {
-          bodyText: "",
-          linkTitle: "",
-          linkUrl: "",
-        };
-        touched = new Set();
-        post({ type: "CLEAR_FORM" });
-        render();
-      }
-      return;
     case "open-target":
       post({ type: "OPEN_TARGET" });
       return;
@@ -1492,11 +1721,76 @@ function updateProjectUpdateLogValidation(): void {
   errorElement.hidden = !message;
 }
 
+function updateResourceLinkValidation(): void {
+  const errors = validateForm({
+    ...form,
+    linkTitle: resourceLinkTitle,
+    linkUrl: resourceLinkUrl,
+  });
+  const titleInput = document.querySelector<HTMLInputElement>(
+    '[name="resourceLinkTitle"]',
+  );
+  const urlInput = document.querySelector<HTMLInputElement>(
+    '[name="resourceLinkUrl"]',
+  );
+  const titleError = document.querySelector<HTMLElement>(
+    "[data-resource-link-title-error]",
+  );
+  const urlError = document.querySelector<HTMLElement>(
+    "[data-resource-link-url-error]",
+  );
+  const titleMessage = resourceLinkTouched.has("linkTitle")
+    ? errors.linkTitle ?? ""
+    : "";
+  const urlMessage = resourceLinkTouched.has("linkUrl")
+    ? errors.linkUrl ?? ""
+    : "";
+
+  if (titleInput) {
+    titleInput.setAttribute(
+      "aria-invalid",
+      String(Boolean(titleMessage)),
+    );
+  }
+  if (urlInput) {
+    urlInput.setAttribute(
+      "aria-invalid",
+      String(Boolean(urlMessage)),
+    );
+  }
+  if (titleError) {
+    titleError.textContent = titleMessage;
+    titleError.hidden = !titleMessage;
+  }
+  if (urlError) {
+    urlError.textContent = urlMessage;
+    urlError.hidden = !urlMessage;
+  }
+}
+
+function updateBodyTextClearButton(): void {
+  const button = document.querySelector<HTMLButtonElement>(
+    '[data-action="clear-body-text"]',
+  );
+  if (button) {
+    button.disabled = form.bodyText.length === 0;
+  }
+}
+
 function scheduleSave(): void {
   if (saveTimer !== undefined) window.clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => {
+    saveTimer = undefined;
     post({ type: "SAVE_FORM", form });
   }, 300);
+}
+
+function saveFormImmediately(): void {
+  if (saveTimer !== undefined) {
+    window.clearTimeout(saveTimer);
+    saveTimer = undefined;
+  }
+  post({ type: "SAVE_FORM", form });
 }
 
 function post(message: UiToPluginMessage): void {
@@ -1511,21 +1805,6 @@ function formatUpdatedAt(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "更新时间未知";
   return `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, "0")}/${String(date.getDate()).padStart(2, "0")}`;
-}
-
-async function copyPlainText(text: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    const textarea = document.createElement("textarea");
-    textarea.value = text;
-    textarea.style.position = "fixed";
-    textarea.style.opacity = "0";
-    document.body.appendChild(textarea);
-    textarea.select();
-    document.execCommand("copy");
-    textarea.remove();
-  }
 }
 
 function downloadConfigFile(
@@ -1570,7 +1849,9 @@ async function handleConfigImportFile(event: Event): Promise<void> {
   }
 }
 
-function isFormKey(value: string): value is keyof ArchiveForm {
+function isFormKey(
+  value: string,
+): value is "bodyText" | "linkTitle" | "linkUrl" {
   return ["bodyText", "linkTitle", "linkUrl"].includes(value);
 }
 
@@ -1605,7 +1886,7 @@ function updateGenerateButton(): void {
 
 function updateVisibleFormErrors(): void {
   const errors = validateForm(form);
-  const keys: Array<keyof ArchiveForm> = [
+  const keys: Array<keyof FormErrors> = [
     "bodyText",
     "linkTitle",
     "linkUrl",

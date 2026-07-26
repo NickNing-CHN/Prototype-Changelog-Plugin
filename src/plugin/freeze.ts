@@ -20,6 +20,7 @@ const COMPOSITE_VARIABLE_FIELDS = new Set([
 ]);
 
 const MATERIALIZE_CONCURRENCY = 16;
+const loadedFontRequests = new Map<string, Promise<void>>();
 
 export function materializeComponentNodes(root: SceneNode): SceneNode {
   const normalizedRoot = materializeComponentNode(root);
@@ -137,7 +138,22 @@ export async function loadFontsInTree(
     }
   }
 
-  await Promise.all([...fonts.values()].map((font) => figma.loadFontAsync(font)));
+  await Promise.all([...fonts.values()].map(loadFontOnce));
+}
+
+function loadFontOnce(font: FontName): Promise<void> {
+  const key = `${font.family}\u0000${font.style}`;
+  const activeRequest = loadedFontRequests.get(key);
+  if (activeRequest) return activeRequest;
+
+  const request = figma.loadFontAsync(font);
+  loadedFontRequests.set(key, request);
+  void request.catch(() => {
+    if (loadedFontRequests.get(key) === request) {
+      loadedFontRequests.delete(key);
+    }
+  });
+  return request;
 }
 
 async function materializeNode(node: SceneNode): Promise<void> {

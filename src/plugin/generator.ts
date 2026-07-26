@@ -90,7 +90,6 @@ export async function generateInitialChangelogContainer(
     );
     initialChangelog.setProperties({
       [changelogProperties.showReference]: false,
-      [changelogProperties.latest]: true,
     });
 
     await Promise.all([
@@ -104,10 +103,11 @@ export async function generateInitialChangelogContainer(
       ownerFrame.id,
       ownerFrame.name,
     );
-    setLinkedText(
-      containerFields.frameName,
-      ownerFrame.name,
+    setText(containerFields.frameName, ownerFrame.name);
+    setHyperlinkOnCurrentText(
+      containerFields.goTo,
       frameLink,
+      "go-to",
     );
     setText(changelogFields.number, archiveDate);
     setText(changelogFields.body, "初始版本");
@@ -169,40 +169,33 @@ export async function generateChangelog(
   creatorName: string,
 ): Promise<{ node: InstanceNode; temp: TempRecord }> {
   let instance: InstanceNode | undefined;
-  let clone: SceneNode | undefined;
+  let archivedContent: SceneNode | undefined;
   const archiveDate = formatLocalDateTime();
 
   try {
     const archiveContainer = getArchiveContainer(ownerFrame);
     const componentPromise = importChangelogComponent();
+    const archivePromise =
+      form.archiveMode === "image"
+        ? createPngArchiveNode(content, archiveContainer)
+        : createFrozenArchiveNode(content, archiveContainer);
 
-    clone = materializeComponentNodes(content.clone());
-    appendWithContext(
-      archiveContainer,
-      clone,
-      "无法准备原型副本",
-    );
-    if (clone.type === "INSTANCE") {
-      clone = clone.detachInstance();
-    }
-    const cloneToFreeze = clone;
-    const freezePromise = (async () => {
-      await copyResolvedVariableModes(content, cloneToFreeze);
-      await freezePrototypeClone(cloneToFreeze);
-    })();
-
-    const [componentResult, freezeResult] = await Promise.allSettled([
+    const [componentResult, archiveResult] = await Promise.allSettled([
       componentPromise,
-      freezePromise,
+      archivePromise,
     ]);
+    if (archiveResult.status === "fulfilled") {
+      archivedContent = archiveResult.value;
+    }
     if (componentResult.status === "rejected") {
       throw componentResult.reason;
     }
-    if (freezeResult.status === "rejected") {
-      throw freezeResult.reason;
+    if (archiveResult.status === "rejected") {
+      throw archiveResult.reason;
     }
 
     const component = componentResult.value;
+    const preparedContent = archiveResult.value;
     const properties = resolveRequiredProperties(
       component.componentPropertyDefinitions,
     );
@@ -216,7 +209,6 @@ export async function generateChangelog(
 
     instance.setProperties({
       [properties.showReference]: Boolean(form.linkTitle.trim()),
-      [properties.latest]: true,
     });
 
     const fields = resolveTextFields(instance);
@@ -234,16 +226,18 @@ export async function generateChangelog(
       });
     }
 
-    clone.x = 0;
-    clone.y = 0;
+    preparedContent.x = 0;
+    preparedContent.y = 0;
 
     clearSlot(fields.slot);
     appendWithContext(
       fields.slot,
-      clone,
-      "无法把冻结后的原型写入 Change Log Slot",
+      preparedContent,
+      form.archiveMode === "image"
+        ? "无法把 PNG 图片写入 Change Log Slot"
+        : "无法把冻结后的原型写入 Change Log Slot",
     );
-    clone = undefined;
+    archivedContent = undefined;
 
     placeNextToSource(instance, ownerFrame);
     const temp = writeTempRecord(instance, {
@@ -268,9 +262,66 @@ export async function generateChangelog(
     figma.viewport.scrollAndZoomIntoView([instance]);
     return { node: instance, temp };
   } catch (error) {
-    clone?.remove();
+    archivedContent?.remove();
     instance?.remove();
     throw error;
+  }
+}
+
+async function createFrozenArchiveNode(
+  content: SceneNode,
+  archiveContainer: PageNode | SectionNode,
+): Promise<SceneNode> {
+  let clone: SceneNode | undefined;
+  try {
+    clone = materializeComponentNodes(content.clone());
+    appendWithContext(
+      archiveContainer,
+      clone,
+      "无法准备原型副本",
+    );
+    if (clone.type === "INSTANCE") {
+      clone = clone.detachInstance();
+    }
+    await copyResolvedVariableModes(content, clone);
+    await freezePrototypeClone(clone);
+    return clone;
+  } catch (error) {
+    clone?.remove();
+    throw error;
+  }
+}
+
+async function createPngArchiveNode(
+  content: SceneNode,
+  archiveContainer: PageNode | SectionNode,
+): Promise<RectangleNode> {
+  let imageNode: RectangleNode | undefined;
+  try {
+    const bytes = await content.exportAsync({ format: "PNG" });
+    const image = figma.createImage(bytes);
+    imageNode = figma.createRectangle();
+    imageNode.name = `${content.name}（PNG）`;
+
+    const width = Math.max(content.width, 0.01);
+    const height = Math.max(content.height, 0.01);
+    imageNode.resize(width, height);
+    imageNode.fills = [
+      {
+        type: "IMAGE",
+        imageHash: image.hash,
+        scaleMode: "FIT",
+      },
+    ];
+    appendWithContext(
+      archiveContainer,
+      imageNode,
+      "无法准备 PNG 图片",
+    );
+    return imageNode;
+  } catch (error) {
+    imageNode?.remove();
+    throw new Error(`无法将选中图层生成 PNG。${detail(error)}`);
   }
 }
 
@@ -298,17 +349,11 @@ function resolveRequiredProperties(
   definitions: ComponentPropertyDefinitions,
 ): {
   showReference: string;
-  latest: string;
   slot: string;
 } {
   const showReference = findProperty(
     definitions,
     COMPONENT_PROPERTY_NAMES.showReference,
-    "BOOLEAN",
-  );
-  const latest = findProperty(
-    definitions,
-    COMPONENT_PROPERTY_NAMES.latest,
     "BOOLEAN",
   );
   const slot = findProperty(
@@ -319,15 +364,14 @@ function resolveRequiredProperties(
 
   const missing = [
     !showReference && "Show reference（BOOLEAN）",
-    !latest && "Latest（BOOLEAN）",
     !slot && "Protpype Container（SLOT）",
   ].filter(Boolean);
 
-  if (missing.length > 0 || !showReference || !latest || !slot) {
+  if (missing.length > 0 || !showReference || !slot) {
     throw new Error(`Change Log 组件结构已变化，缺少：${missing.join("、")}`);
   }
 
-  return { showReference, latest, slot };
+  return { showReference, slot };
 }
 
 function findProperty(
@@ -366,12 +410,14 @@ function resolveTextFields(instance: InstanceNode): {
 
 function resolveContainerFields(instance: InstanceNode): {
   frameName: TextNode;
+  goTo: TextNode;
   slot: SlotNode;
 } {
   const texts = instance.findAllWithCriteria({ types: ["TEXT"] });
   const slots = instance.findAllWithCriteria({ types: ["SLOT"] });
   return {
     frameName: uniqueNamed(texts, LAYER_NAMES.changelogFrameName),
+    goTo: uniqueNamed(texts, LAYER_NAMES.goTo),
     slot: uniqueNamed(slots, LAYER_NAMES.changelogContainerSlot),
   };
 }
@@ -439,9 +485,15 @@ function setText(node: TextNode, value: string): void {
   node.characters = value;
 }
 
-function setLinkedText(node: TextNode, value: string, url: string): void {
-  node.characters = value;
-  node.setRangeHyperlink(0, value.length, {
+function setHyperlinkOnCurrentText(
+  node: TextNode,
+  url: string,
+  layerName: string,
+): void {
+  if (!node.characters) {
+    throw new Error(`Change Log 的“${layerName}”文本为空`);
+  }
+  node.setRangeHyperlink(0, node.characters.length, {
     type: "URL",
     value: url,
   });

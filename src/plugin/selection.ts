@@ -7,13 +7,13 @@ import {
   isSupportedFrameAncestorPath,
 } from "../shared/utils";
 
-export function readSelection(): {
+export function readSelection(
+  selection: readonly SceneNode[] = figma.currentPage.selection,
+): {
   summary: SelectionSummary;
   node?: SceneNode;
   ownerFrame?: ArchiveOwnerNode;
 } {
-  const selection = figma.currentPage.selection;
-
   if (selection.length === 0) {
     return {
       summary: {

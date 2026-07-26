@@ -22,6 +22,7 @@ export function emptyForm(): ArchiveForm {
     bodyText: "",
     linkTitle: "",
     linkUrl: "",
+    archiveMode: "layer",
   };
 }
 
@@ -62,10 +63,6 @@ export function validateForm(form: ArchiveForm): FormErrors {
 
 export function hasFormErrors(errors: FormErrors): boolean {
   return Object.keys(errors).length > 0;
-}
-
-export function isFormDirty(form: ArchiveForm): boolean {
-  return Object.values(form).some((value) => value.trim().length > 0);
 }
 
 export function parseFigmaTargetUrl(input: string): ParsedTarget | undefined {

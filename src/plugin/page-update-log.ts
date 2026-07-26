@@ -335,13 +335,14 @@ export async function appendPageUpdateLogDetail(
     const fields = resolveDetailFields(detail);
     await loadFontsInTree(detail);
 
-    setLinkedText(
-      fields.frameName,
-      input.frameName,
+    setText(fields.frameName, input.frameName);
+    setHyperlinkOnCurrentText(
+      fields.goTo,
       replaceFigmaTargetNodeId(
         input.binding.targetUrl,
         input.frameId,
       ),
+      "go-to",
     );
     setText(
       fields.date,
@@ -366,6 +367,7 @@ export async function appendPageUpdateLogDetail(
     setHyperlinkOnCurrentText(
       fields.changelogLink,
       input.changelogTargetUrl,
+      "Changelog Link",
     );
 
     detail.setPluginData(
@@ -624,6 +626,7 @@ async function importPageUpdateLogComponent(): Promise<ComponentNode> {
 
 function resolveDetailFields(instance: InstanceNode): {
   frameName: TextNode;
+  goTo: TextNode;
   date: TextNode;
   body: TextNode;
   creatorName: TextNode;
@@ -636,6 +639,11 @@ function resolveDetailFields(instance: InstanceNode): {
   const frameName = uniqueNamed(
     texts,
     LAYER_NAMES.pageUpdateFrameName,
+    "PageUpdateLogDetail",
+  );
+  const goTo = uniqueNamed(
+    texts,
+    LAYER_NAMES.goTo,
     "PageUpdateLogDetail",
   );
   const date = uniqueNamed(
@@ -676,6 +684,7 @@ function resolveDetailFields(instance: InstanceNode): {
 
   return {
     frameName,
+    goTo,
     date,
     body,
     creatorName,
@@ -689,6 +698,7 @@ function isPristineDetail(detail: InstanceNode): boolean {
   const texts = detail.findAllWithCriteria({ types: ["TEXT"] });
   const expected = [
     [LAYER_NAMES.pageUpdateFrameName, "Frame Name"],
+    [LAYER_NAMES.goTo, "查看原型"],
     [LAYER_NAMES.pageUpdateDate, "2026/01/01"],
     [LAYER_NAMES.pageUpdateBody, "Body text"],
     [LAYER_NAMES.pageUpdateReferenceText, "Supporting links"],
@@ -768,9 +778,13 @@ function setLinkedText(node: TextNode, title: string, url: string): void {
   node.setRangeHyperlink(0, title.length, { type: "URL", value: url });
 }
 
-function setHyperlinkOnCurrentText(node: TextNode, url: string): void {
+function setHyperlinkOnCurrentText(
+  node: TextNode,
+  url: string,
+  layerName: string,
+): void {
   if (!node.characters) {
-    throw new Error("PageUpdateLogDetail 的 Changelog Link 文本为空");
+    throw new Error(`PageUpdateLogDetail 的“${layerName}”文本为空`);
   }
   node.setRangeHyperlink(0, node.characters.length, {
     type: "URL",

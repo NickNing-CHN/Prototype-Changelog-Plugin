@@ -236,12 +236,6 @@ export async function saveSharedDraft(
   );
 }
 
-export async function clearSharedDraft(
-  fileIdentity: string,
-): Promise<void> {
-  await figma.clientStorage.deleteAsync(sharedDraftKey(fileIdentity));
-}
-
 export function readTempRecord(node: SceneNode): TempRecord | undefined {
   const record = safeJsonParse<TempRecord>(
     node.getPluginData(PLUGIN_DATA_KEYS.temp),
@@ -341,6 +335,7 @@ function normalizeArchiveForm(value: unknown): ArchiveForm {
     bodyText: value.bodyText,
     linkTitle: value.linkTitle,
     linkUrl: value.linkUrl,
+    archiveMode: value.archiveMode === "image" ? "image" : "layer",
   };
 }
 
