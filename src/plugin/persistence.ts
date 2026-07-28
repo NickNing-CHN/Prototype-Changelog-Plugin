@@ -8,11 +8,14 @@ import {
   type ArchiveOwnerNode,
   type BindingCandidate,
   type BindingRecord,
+  type LogNamePreference,
   type ParsedTarget,
   type PluginSettings,
   type TempRecord,
+  type WecomRobot,
 } from "../shared/types";
 import { isBindingRecord } from "../shared/config-backup";
+import { normalizeWecomRobots } from "../shared/wecom-robots";
 import {
   dedupeByTargetUrl,
   emptyForm,
@@ -39,19 +42,43 @@ export async function saveSettings(
   );
 }
 
-export async function loadWecomWebhook(): Promise<string> {
-  const value = await figma.clientStorage.getAsync(
+export async function loadWecomRobots(): Promise<WecomRobot[]> {
+  const stored = normalizeWecomRobots(
+    readStoredWecomRobots(
+      await figma.clientStorage.getAsync(
+        CLIENT_STORAGE_KEYS.wecomRobots,
+      ),
+    ),
+  );
+  if (stored.length > 0) return stored;
+
+  const legacy = await figma.clientStorage.getAsync(
     CLIENT_STORAGE_KEYS.wecomWebhook,
   );
-  return typeof value === "string" ? value.trim() : "";
+  const webhookUrl =
+    typeof legacy === "string" ? legacy.trim() : "";
+  if (!webhookUrl) return [];
+
+  const migrated: WecomRobot[] = [
+    {
+      id: `robot-${makeArchiveKey()}`,
+      name: "默认群机器人",
+      webhookUrl,
+    },
+  ];
+  await saveWecomRobots(migrated);
+  return migrated;
 }
 
-export async function saveWecomWebhook(
-  webhookUrl: string,
+export async function saveWecomRobots(
+  robots: WecomRobot[],
 ): Promise<void> {
   await figma.clientStorage.setAsync(
+    CLIENT_STORAGE_KEYS.wecomRobots,
+    normalizeWecomRobots(robots),
+  );
+  await figma.clientStorage.deleteAsync(
     CLIENT_STORAGE_KEYS.wecomWebhook,
-    webhookUrl.trim(),
   );
 }
 
@@ -73,6 +100,39 @@ export function getExactBinding(
   if (!isBindingRecord(binding)) return undefined;
 
   return binding.sourceNodeId === frame.id ? binding : undefined;
+}
+
+export function readLogNamePreference(
+  frame: ArchiveOwnerNode,
+): LogNamePreference {
+  const value = safeJsonParse<unknown>(
+    frame.getPluginData(PLUGIN_DATA_KEYS.logNamePreference),
+  );
+  if (!value || typeof value !== "object") {
+    return { mode: "frame", customName: "" };
+  }
+  const preference = value as Partial<LogNamePreference>;
+  return {
+    mode: preference.mode === "custom" ? "custom" : "frame",
+    customName:
+      typeof preference.customName === "string"
+        ? preference.customName
+        : "",
+  };
+}
+
+export function saveLogNamePreference(
+  frame: ArchiveOwnerNode,
+  form: ArchiveForm,
+): void {
+  const preference: LogNamePreference = {
+    mode: form.logNameMode === "custom" ? "custom" : "frame",
+    customName: form.customLogName,
+  };
+  frame.setPluginData(
+    PLUGIN_DATA_KEYS.logNamePreference,
+    JSON.stringify(preference),
+  );
 }
 
 export function getBindingIndex(): BindingRecord[] {
@@ -194,29 +254,6 @@ export function clearPendingTargetBinding(frameId?: string): void {
   figma.root.setPluginData(PLUGIN_DATA_KEYS.pendingTargetBinding, "");
 }
 
-export async function loadDraft(
-  fileIdentity: string,
-  nodeId: string,
-): Promise<ArchiveForm> {
-  const value = await figma.clientStorage.getAsync(draftKey(fileIdentity, nodeId));
-  return normalizeArchiveForm(value);
-}
-
-export async function saveDraft(
-  fileIdentity: string,
-  nodeId: string,
-  form: ArchiveForm,
-): Promise<void> {
-  await figma.clientStorage.setAsync(draftKey(fileIdentity, nodeId), form);
-}
-
-export async function clearDraft(
-  fileIdentity: string,
-  nodeId: string,
-): Promise<void> {
-  await figma.clientStorage.deleteAsync(draftKey(fileIdentity, nodeId));
-}
-
 export async function loadSharedDraft(
   fileIdentity: string,
 ): Promise<ArchiveForm> {
@@ -335,8 +372,36 @@ function normalizeArchiveForm(value: unknown): ArchiveForm {
     bodyText: value.bodyText,
     linkTitle: value.linkTitle,
     linkUrl: value.linkUrl,
+    logNameMode:
+      value.logNameMode === "custom" ? "custom" : "frame",
+    customLogName:
+      typeof value.customLogName === "string"
+        ? value.customLogName
+        : "",
     archiveMode: value.archiveMode === "image" ? "image" : "layer",
   };
+}
+
+function readStoredWecomRobots(value: unknown): WecomRobot[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter(
+      (item): item is WecomRobot =>
+        Boolean(
+          item &&
+            typeof item === "object" &&
+            typeof (item as Partial<WecomRobot>).id === "string" &&
+            typeof (item as Partial<WecomRobot>).name === "string" &&
+            typeof (item as Partial<WecomRobot>).webhookUrl ===
+              "string",
+        ),
+    )
+    .map((robot) => ({
+      id: robot.id.trim(),
+      name: robot.name.trim(),
+      webhookUrl: robot.webhookUrl.trim(),
+    }))
+    .filter((robot) => robot.id && robot.webhookUrl);
 }
 
 function normalizeSettings(value: unknown): PluginSettings {
@@ -348,10 +413,6 @@ function normalizeSettings(value: unknown): PluginSettings {
         ? removeFigmaNodeTarget(settings.changelogProjectUrl)
         : "",
   };
-}
-
-function draftKey(fileIdentity: string, nodeId: string): string {
-  return `${CLIENT_STORAGE_KEYS.draftPrefix}:${fileIdentity}:${nodeId}`;
 }
 
 function sharedDraftKey(fileIdentity: string): string {

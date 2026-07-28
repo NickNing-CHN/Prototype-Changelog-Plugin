@@ -50,25 +50,40 @@ export interface FigmaCurrentUserState {
 }
 
 export interface WecomSelectionSummary {
-  status: "none" | "valid" | "invalid";
+  status: "checking" | "none" | "valid" | "invalid";
   count: number;
   names: string[];
   message: string;
+}
+
+export interface WecomRobot {
+  id: string;
+  name: string;
+  webhookUrl: string;
 }
 
 export interface ArchiveForm {
   bodyText: string;
   linkTitle: string;
   linkUrl: string;
+  logNameMode: LogNameMode;
+  customLogName: string;
   archiveMode: ArchiveMode;
 }
 
 export type ArchiveMode = "layer" | "image";
+export type LogNameMode = "frame" | "custom";
+
+export interface LogNamePreference {
+  mode: LogNameMode;
+  customName: string;
+}
 
 export interface FormErrors {
   bodyText?: string;
   linkTitle?: string;
   linkUrl?: string;
+  customLogName?: string;
 }
 
 export interface SelectionSummary {
@@ -130,6 +145,7 @@ export interface TempRecord {
   contentNodeName: string;
   sourceNodeId: string;
   sourceFrameName: string;
+  logFrameName?: string;
   targetUrl: string;
   archiveKey: string;
   createdAt: string;
@@ -142,6 +158,7 @@ export interface TempRecord {
 }
 
 export interface AppSnapshot {
+  initializing: boolean;
   currentPageId: string;
   currentPageName: string;
   selection: SelectionSummary;
@@ -153,7 +170,7 @@ export interface AppSnapshot {
   projectUpdateLogAutoStatus: ProjectUpdateLogAutoStatus;
   componentUpdate: ComponentUpdateState;
   settings: PluginSettings;
-  wecomWebhookConfigured: boolean;
+  wecomRobots: WecomRobot[];
   wecomSending: boolean;
   wecomSelection: WecomSelectionSummary;
   figmaCurrentUser: FigmaCurrentUserState;
@@ -168,9 +185,15 @@ export interface AppSnapshot {
 
 export type UiToPluginMessage =
   | { type: "UI_READY" }
+  | { type: "SET_WECOM_VIEW_ACTIVE"; active: boolean }
   | { type: "EXPORT_CONFIG" }
   | { type: "IMPORT_CONFIG"; content: string }
-  | { type: "SAVE_FORM"; form: ArchiveForm }
+  | {
+      type: "SAVE_FORM";
+      form: ArchiveForm;
+      ownerFrameId?: string;
+      persistLogName?: boolean;
+    }
   | { type: "BIND_TARGET"; targetUrl: string }
   | { type: "BIND_PAGE_UPDATE_LOG"; targetUrl: string }
   | { type: "AUTO_BIND_PAGE_UPDATE_LOG" }
@@ -182,8 +205,14 @@ export type UiToPluginMessage =
   | { type: "CHECK_COMPONENT_UPDATES" }
   | { type: "APPLY_COMPONENT_UPDATES" }
   | { type: "SAVE_SETTINGS"; settings: PluginSettings }
-  | { type: "SAVE_WECOM_WEBHOOK"; webhookUrl: string }
-  | { type: "TEST_WECOM_RICH_MESSAGE"; webhookUrl?: string }
+  | {
+      type: "UPSERT_WECOM_ROBOT";
+      robotId?: string;
+      name: string;
+      webhookUrl: string;
+    }
+  | { type: "DELETE_WECOM_ROBOT"; robotId: string }
+  | { type: "SEND_WECOM_RICH_MESSAGE"; robotIds: string[] }
   | {
       type: "WECOM_SEND_RESULT";
       ok: boolean;
@@ -191,7 +220,7 @@ export type UiToPluginMessage =
     }
   | { type: "OPEN_CHANGELOG_PROJECT" }
   | { type: "OPEN_HELP_MANUAL" }
-  | { type: "CREATE_CHANGELOG_CONTAINER" }
+  | { type: "CREATE_CHANGELOG_CONTAINER"; form: ArchiveForm }
   | { type: "OPEN_CANDIDATE"; archiveKey: string }
   | { type: "USE_CANDIDATE"; archiveKey: string }
   | {
@@ -217,7 +246,7 @@ export type PluginToUiMessage =
     }
   | {
       type: "SEND_WECOM_RICH_MESSAGE";
-      webhookUrl: string;
+      targets: Array<{ id: string; webhookUrl: string }>;
       content: string;
     }
   | { type: "FOCUS_FIELD"; field: keyof FormErrors };

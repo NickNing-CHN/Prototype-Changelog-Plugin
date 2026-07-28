@@ -1,10 +1,4170 @@
-"use strict";(()=>{var Oe="prototype-changelog-config",ke=1,_e=512*1024;function pt(e){let t;try{t=JSON.parse(e)}catch{return{ok:!1,error:"\u914D\u7F6E\u6587\u4EF6\u4E0D\u662F\u6709\u6548\u7684 JSON \u6587\u4EF6"}}if(!t||typeof t!="object")return{ok:!1,error:"\u914D\u7F6E\u6587\u4EF6\u7ED3\u6784\u65E0\u6548"};let n=t;return n.kind!==Oe?{ok:!1,error:"\u8FD9\u4E0D\u662F Prototype Changelog \u914D\u7F6E\u6587\u4EF6"}:n.version!==ke?{ok:!1,error:`\u6682\u4E0D\u652F\u6301\u6B64\u914D\u7F6E\u6587\u4EF6\u7248\u672C\uFF1A${String(n.version)}`}:typeof n.exportedAt!="string"||typeof n.pluginId!="string"||!Ln(n.settings)||typeof n.wecomWebhook!="string"||!Array.isArray(n.bindingIndex)||!n.bindingIndex.every(pe)||!Array.isArray(n.pageUpdateLogBindings)||!n.pageUpdateLogBindings.every(v)||n.projectUpdateLogBinding!==void 0&&!v(n.projectUpdateLogBinding)?{ok:!1,error:"\u914D\u7F6E\u6587\u4EF6\u5185\u5BB9\u4E0D\u5B8C\u6574\u6216\u5DF2\u635F\u574F"}:{ok:!0,backup:n}}function pe(e){if(!e||typeof e!="object")return!1;let t=e;return t.schemaVersion==="1"&&typeof t.archiveKey=="string"&&typeof t.sourceFileIdentity=="string"&&typeof t.sourceNodeId=="string"&&typeof t.sourceFrameName=="string"&&typeof t.targetUrl=="string"&&typeof t.targetFileKey=="string"&&(t.targetNodeId===void 0||typeof t.targetNodeId=="string")&&typeof t.targetFileName=="string"&&typeof t.createdAt=="string"&&typeof t.updatedAt=="string"}function v(e){if(!e||typeof e!="object")return!1;let t=e;return t.schemaVersion==="1"&&typeof t.pageId=="string"&&typeof t.pageName=="string"&&typeof t.nodeId=="string"&&typeof t.nodeName=="string"&&typeof t.targetUrl=="string"&&typeof t.targetFileKey=="string"&&typeof t.createdAt=="string"&&typeof t.updatedAt=="string"}function Ln(e){return!e||typeof e!="object"?!1:typeof e.changelogProjectUrl=="string"}var lt="5066326dbc9ea07d30434abe6436382729ad5f99",ft="89fca6ef60dd6e9ee2e52e152ac9d78cd9bdde81",E="1f0ba794b3e3695f9cd998d953df5d52a7d12c4d",j="abd5613cc8bb31fb0254f58bbd78636b0369628f",g={binding:"prototypeChangelog.binding.v1",bindingIndex:"prototypeChangelog.bindingIndex.v1",settings:"prototypeChangelog.settings.v1",pendingTargetBinding:"prototypeChangelog.pendingTargetBinding.v1",fileIdentity:"prototypeChangelog.fileIdentity.v1",componentNodeId:"prototypeChangelog.componentNodeId.v1",changelogContainerComponentNodeId:"prototypeChangelog.changelogContainerComponentNodeId.v1",pageUpdateLogComponentNodeId:"prototypeChangelog.pageUpdateLogComponentNodeId.v1",pageUpdateLogBinding:"prototypeChangelog.pageUpdateLogBinding.v1",projectUpdateLogBinding:"prototypeChangelog.projectUpdateLogBinding.v1",pageUpdateLogDetailComponentNodeId:"prototypeChangelog.pageUpdateLogDetailComponentNodeId.v1",pageUpdateLogDetailRecord:"prototypeChangelog.pageUpdateLogDetailRecord.v1",componentFingerprints:"prototypeChangelog.componentFingerprints.v1",pendingComponentUpdates:"prototypeChangelog.pendingComponentUpdates.v1",temp:"prototypeChangelog.temp.v1",tempIndex:"prototypeChangelog.tempIndex.v1"},le="change log",fe={draftPrefix:"prototypeChangelog.draft.v1",wecomWebhook:"prototypeChangelog.wecomWebhook.v1"},l={changelog:"changelog",changelogContainer:"Changelog",changelogContainerSlot:"Slot",changelogFrameName:"Frame name",goTo:"go-to",number:"Number",body:"Body text",date:"date",linkContainer:"Link",linkText:"Text",creatorContainer:"Creator",creatorName:"Name",slot:"Protpype Container",pageUpdateLog:"Page Update Log",pageUpdateLogSlot:"Slot",pageUpdateLogDetail:"PageUpdateLogDetail",pageUpdateFrameName:"Frame Name",pageUpdateDate:"date",pageUpdateBody:"Body text",pageUpdateReferenceContainer:"Changelog Link",pageUpdateReferenceText:"link",pageUpdateChangelogLink:"Changelog Link"},G={showReference:"Show reference",prototypeSlot:"Protpype Container",pageNameAliases:["pagename","Page Name","Frame ID"]};var S={changelog:{key:lt,cacheKey:g.componentNodeId,label:"Change Log"},"changelog-container":{key:ft,cacheKey:g.changelogContainerComponentNodeId,label:"Changelog \u76EE\u5F55"},"page-update-log":{key:E,cacheKey:g.pageUpdateLogComponentNodeId,label:"Page Update Log"},"page-update-log-detail":{key:j,cacheKey:g.pageUpdateLogDetailComponentNodeId,label:"PageUpdateLogDetail"}},Fe=Object.keys(S),me=new Map,he=new Map,ue=new Map;async function $(e){let t=ue.get(e);if(t)return t;let n=In(e);ue.set(e,n);try{return await n}finally{ue.get(e)===n&&ue.delete(e)}}async function In(e){let t=await ht(e);if(t)return t;let n=await je(e);return Ge(e,n),n}async function ut(){let e=yt(),t=new Map;await Promise.all(Fe.map(async d=>{let s=e[d];if(s){t.set(d,s);return}let c=await ht(d);t.set(d,c?await De(c):void 0)}));let n=await Promise.all(Fe.map(async d=>({assetId:d,component:await je(d)}))),o=await Promise.all(n.map(async({assetId:d,component:s})=>({assetId:d,component:s,fingerprint:await De(s)})));me=new Map,he=new Map;let i=[],a={...e};for(let d of o){let s=t.get(d.assetId);if(s&&s!==d.fingerprint){i.push(d.assetId),me.set(d.assetId,d.component),he.set(d.assetId,d.fingerprint);continue}Ge(d.assetId,d.component),a[d.assetId]=d.fingerprint}return wt(a),Nt(i),{changedAssets:i,changedLabels:i.map(d=>S[d].label)}}async function mt(){let e=Pt();if(e.length===0)return[];let t=yt(),n=[];for(let o of e){let i=me.get(o)??await je(o),a=he.get(o)??await De(i);Ge(o,i),t[o]=a,n.push(S[o].label)}return wt(t),Nt([]),me.clear(),he.clear(),n}function Me(){return Pt().map(e=>S[e].label)}async function ht(e){let t=S[e],n=figma.root.getPluginData(t.cacheKey);if(!n)return;let o=await figma.getNodeByIdAsync(n);if(o?.type==="COMPONENT"&&o.key===t.key)return o;figma.root.setPluginData(t.cacheKey,"")}async function je(e){return figma.importComponentByKeyAsync(S[e].key)}function Ge(e,t){figma.root.setPluginData(S[e].cacheKey,t.id)}async function De(e){let t=await e.exportAsync({format:"JSON_REST_V1"}),n=JSON.stringify(t),o=2166136261,i=5381;for(let a=0;a<n.length;a+=1){let d=n.charCodeAt(a);o=Math.imul(o^d,16777619),i=Math.imul(i,33)^d}return`${n.length}:${(o>>>0).toString(16)}:${(i>>>0).toString(16)}`}function yt(){let e=figma.root.getPluginData(g.componentFingerprints);if(!e)return{};try{let t=JSON.parse(e),n={};for(let o of Fe)typeof t[o]=="string"&&(n[o]=t[o]);return n}catch{return{}}}function wt(e){figma.root.setPluginData(g.componentFingerprints,JSON.stringify(e))}function Pt(){let e=figma.root.getPluginData(g.pendingComponentUpdates);if(!e)return[];try{let t=JSON.parse(e);return Array.isArray(t)?t.filter(n=>typeof n=="string"&&Object.prototype.hasOwnProperty.call(S,n)):[]}catch{return[]}}function Nt(e){figma.root.setPluginData(g.pendingComponentUpdates,e.length>0?JSON.stringify(e):"")}var bn=new Set(["figma.com","www.figma.com"]),xn=new Set(["design","file","proto"]);function ye(){return{bodyText:"",linkTitle:"",linkUrl:"",archiveMode:"layer"}}function Ut(){return{changelogProjectUrl:""}}function Et(e){return e.trim().toLowerCase()===le}function Tt(e){let t={},n=e.bodyText.trim(),o=e.linkTitle.trim(),i=e.linkUrl.trim();return n||(t.bodyText="\u8BF7\u8F93\u5165\u672C\u6B21\u66F4\u65B0\u5185\u5BB9"),o&&!i?t.linkUrl="\u586B\u5199\u94FE\u63A5\u6807\u9898\u540E\uFF0C\u4E5F\u9700\u8981\u586B\u5199\u5730\u5740":!o&&i&&(t.linkTitle="\u586B\u5199\u94FE\u63A5\u5730\u5740\u540E\uFF0C\u4E5F\u9700\u8981\u586B\u5199\u6807\u9898"),i&&!Bn(i)&&(t.linkUrl="\u8BF7\u8F93\u5165\u4EE5 http:// \u6216 https:// \u5F00\u5934\u7684\u6709\u6548\u5730\u5740"),t}function St(e){return Object.keys(e).length>0}function Ct(e){let t=h(e);return t.ok?t.target:void 0}function h(e){let t=Rn(e);if(!t)return{ok:!1,error:"\u8BF7\u7C98\u8D34 Figma Change Log \u76EE\u6807\u94FE\u63A5"};let n=t.match(/^([a-z][a-z\d+.-]*):\/\/([^/?#]+)(\/[^?#]*)?(?:\?([^#]*))?(?:#.*)?$/i);if(!n)return{ok:!1,error:"\u65E0\u6CD5\u8BC6\u522B\u94FE\u63A5\u683C\u5F0F\uFF0C\u8BF7\u91CD\u65B0\u590D\u5236 Figma \u94FE\u63A5"};let o=n[1]?.toLowerCase(),i=n[2]?.toLowerCase(),a=n[3]??"/",d=n[4]??"";if(!o||!["http","https"].includes(o)||!i||!bn.has(i))return{ok:!1,error:"\u76EE\u6807\u5FC5\u987B\u662F figma.com \u7684\u6587\u4EF6\u94FE\u63A5"};let s=a.split("/").filter(Boolean),c=s[0]?.toLowerCase();if(!c||!xn.has(c))return{ok:!1,error:"\u8BF7\u9009\u62E9 Figma Design \u6587\u4EF6\u94FE\u63A5\uFF0C\u4E0D\u652F\u6301 FigJam\u3001Slides \u6216\u793E\u533A\u9875\u9762"};if(!s[1])return{ok:!1,error:"\u94FE\u63A5\u4E2D\u7F3A\u5C11 Figma file key\uFF0C\u8BF7\u91CD\u65B0\u590D\u5236\u6587\u4EF6\u94FE\u63A5"};let f=s[1],m=$e(s.length>=3?s.at(-1)??"Figma Design":"Figma Design"),P=(Ke(d,"node-id")??Ke(d,"node_id"))?.trim(),u=P?vn(P):void 0,b=u?On(u):"file",x=c==="proto"?a.replace(/^\/proto(?=\/)/i,"/design"):a;return{ok:!0,target:{url:`https://${i}${x}${d?`?${d}`:""}`,fileKey:f,nodeId:u,fileName:m,kind:b}}}function B(e){let t=e.trim();if(!t)return{ok:!1,error:"\u8BF7\u7C98\u8D34\u4F01\u4E1A\u5FAE\u4FE1\u7FA4\u673A\u5668\u4EBA\u7684 Webhook \u5730\u5740"};let n=t.match(/^https:\/\/qyapi\.weixin\.qq\.com\/cgi-bin\/webhook\/send\?([^#\s]+)$/i);return n?.[1]?Ke(n[1],"key")?.trim()?{ok:!0,url:t}:{ok:!1,error:"Webhook \u5730\u5740\u4E2D\u7F3A\u5C11 key \u53C2\u6570"}:{ok:!1,error:"\u8BF7\u8F93\u5165 qyapi.weixin.qq.com \u7684\u7FA4\u673A\u5668\u4EBA Webhook \u5730\u5740"}}function C(e){let t=e.indexOf("#"),n=t===-1?e:e.slice(0,t),o=n.indexOf("?");if(o===-1)return n;let i=n.slice(0,o),a=n.slice(o+1).split("&").filter(Boolean).filter(d=>{let s=d.split("=",1)[0]?.toLowerCase();return s!=="node-id"&&s!=="node_id"});return a.length>0?`${i}?${a.join("&")}`:i}function vn(e){return e.replaceAll("-",":")}function R(e=new Date){let t=e.getFullYear(),n=String(e.getMonth()+1).padStart(2,"0"),o=String(e.getDate()).padStart(2,"0"),i=String(e.getHours()).padStart(2,"0"),a=String(e.getMinutes()).padStart(2,"0"),d=String(e.getSeconds()).padStart(2,"0");return`${t}/${n}/${o} ${i}:${a}:${d}`}function At(e,t){let n=t.replaceAll(":","-"),o=/([?&])node(?:-|_)id=[^&#]*/i;if(o.test(e))return e.replace(o,`$1node-id=${n}`);let i=e.includes("?")?"&":"?";return`${e}${i}node-id=${n}`}function K(e,t,n="Prototype"){let o=encodeURIComponent(n.trim()||"Prototype");return`https://www.figma.com/design/${e}/${o}?node-id=${t.replaceAll(":","-")}`}function we(e){let t=e.lastIndexOf("#");return t===-1?e:e.slice(0,t)}function ee(){let e=globalThis.crypto;return e&&"randomUUID"in e?e.randomUUID():`${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}function y(e){if(e)try{return JSON.parse(e)}catch{return}}function Lt(e){let t=new Set;return e.filter(n=>t.has(n.targetUrl)?!1:(t.add(n.targetUrl),!0))}function We(e){return e.length===0||e.at(-1)!=="PAGE"?!1:e.slice(0,-1).every(t=>t==="SECTION")}function It(e){let t=new Set(["FRAME","COMPONENT","INSTANCE"]);return e.findIndex((n,o)=>t.has(n)&&We(e.slice(o+1)))}function Bn(e){let t=e.trim();return/^https?:\/\/[^/?#\s]+(?:[/?#]\S*)?$/i.test(t)}function Rn(e){let t=e.trim();return t?(/^(?:www\.)?figma\.com\//i.test(t)&&(t=`https://${t}`),t):""}function $e(e){try{return decodeURIComponent(e)}catch{return e}}function Ke(e,t){for(let n of e.split("&")){if(!n)continue;let o=n.indexOf("="),i=o===-1?n:n.slice(0,o),a=o===-1?"":n.slice(o+1);if($e(i)===t)return $e(a.replaceAll("+"," "))}}function On(e){return e.startsWith("0:")?"page":"node"}function bt(e){let t=e.details.map((n,o)=>[`**${o+1}. ${W(n.title)}** \uFF5C [\u53BB\u67E5\u770B](${n.frameUrl})`,"",kn(n.content)].join(`
-`));return[`**Figma \u539F\u578B\u66F4\u65B0\u901A\u77E5 ${W(e.sentAt)}**`,"",`> \u672C\u6B21\u5171 **${e.details.length}** \u6761\u66F4\u65B0\u8BB0\u5F55 \uFF5C [\u67E5\u770B\u5B8C\u6574\u53D8\u66F4\u8BB0\u5F55](${e.pageUrl})`,"",t.join(`
+"use strict";
+(() => {
+  // src/shared/types.ts
+  var SCHEMA_VERSION = "1";
 
----
+  // src/shared/constants.ts
+  var CHANGELOG_COMPONENT_KEY = "5066326dbc9ea07d30434abe6436382729ad5f99";
+  var CHANGELOG_CONTAINER_COMPONENT_KEY = "89fca6ef60dd6e9ee2e52e152ac9d78cd9bdde81";
+  var PAGE_UPDATE_LOG_COMPONENT_KEY = "1f0ba794b3e3695f9cd998d953df5d52a7d12c4d";
+  var PAGE_UPDATE_LOG_DETAIL_COMPONENT_KEY = "abd5613cc8bb31fb0254f58bbd78636b0369628f";
+  var PLUGIN_DATA_KEYS = {
+    binding: "prototypeChangelog.binding.v1",
+    bindingIndex: "prototypeChangelog.bindingIndex.v1",
+    settings: "prototypeChangelog.settings.v1",
+    pendingTargetBinding: "prototypeChangelog.pendingTargetBinding.v1",
+    fileIdentity: "prototypeChangelog.fileIdentity.v1",
+    componentNodeId: "prototypeChangelog.componentNodeId.v1",
+    changelogContainerComponentNodeId: "prototypeChangelog.changelogContainerComponentNodeId.v1",
+    pageUpdateLogComponentNodeId: "prototypeChangelog.pageUpdateLogComponentNodeId.v1",
+    pageUpdateLogBinding: "prototypeChangelog.pageUpdateLogBinding.v1",
+    projectUpdateLogBinding: "prototypeChangelog.projectUpdateLogBinding.v1",
+    pageUpdateLogDetailComponentNodeId: "prototypeChangelog.pageUpdateLogDetailComponentNodeId.v1",
+    pageUpdateLogDetailRecord: "prototypeChangelog.pageUpdateLogDetailRecord.v1",
+    logNamePreference: "prototypeChangelog.logNamePreference.v1",
+    componentFingerprints: "prototypeChangelog.componentFingerprints.v1",
+    pendingComponentUpdates: "prototypeChangelog.pendingComponentUpdates.v1",
+    temp: "prototypeChangelog.temp.v1",
+    tempIndex: "prototypeChangelog.tempIndex.v1"
+  };
+  var PROJECT_UPDATE_LOG_PAGE_NAME = "change log";
+  var CLIENT_STORAGE_KEYS = {
+    draftPrefix: "prototypeChangelog.draft.v1",
+    wecomWebhook: "prototypeChangelog.wecomWebhook.v1",
+    wecomRobots: "prototypeChangelog.wecomRobots.v2"
+  };
+  var WECOM_ROBOT_LIMIT = 5;
+  var DEFAULT_WECOM_ROBOT_NAME = "\u9ED8\u8BA4\u7FA4\u673A\u5668\u4EBA";
+  var LAYER_NAMES = {
+    changelog: "changelog",
+    changelogContainer: "Changelog",
+    changelogContainerSlot: "Slot",
+    changelogFrameName: "Frame name",
+    goTo: "go-to",
+    number: "Number",
+    body: "Body text",
+    date: "date",
+    linkContainer: "Link",
+    linkText: "Text",
+    creatorContainer: "Creator",
+    creatorName: "Name",
+    slot: "Protpype Container",
+    pageUpdateLog: "Page Update Log",
+    pageUpdateLogSlot: "Slot",
+    pageUpdateLogDetail: "PageUpdateLogDetail",
+    pageUpdateFrameName: "Frame Name",
+    pageUpdateDate: "date",
+    pageUpdateBody: "Body text",
+    pageUpdateReferenceContainer: "Changelog Link",
+    pageUpdateReferenceText: "link",
+    pageUpdateChangelogLink: "Changelog Link"
+  };
+  var COMPONENT_PROPERTY_NAMES = {
+    showReference: "Show reference",
+    prototypeSlot: "Protpype Container",
+    pageNameAliases: ["pagename", "Page Name", "Frame ID"]
+  };
 
-`),...e.senderName?["",`\u53D1\u9001\u4EBA\uFF1A${W(e.senderName)}`]:[]].join(`
-`)}function kn(e){return e.split(/\r?\n/).map(t=>{let n=t.match(/^\s*(?:[-*+]|\u2022|\u25e6|\u25aa)\s+(.*)$/);if(n)return`- ${W(n[1]??"")}`;let o=t.match(/^\s*(\d+)[.)]\s+(.*)$/);return o?`${o[1]}. ${W(o[2]??"")}`:W(t)}).join(`
-`)}function W(e){return e.replace(/([\\`*_[\]()#+\-.!|>])/g,"\\$1")}function Pe(e){let t=0;for(let n=0;n<e.length;n+=1){let o=e.charCodeAt(n);o<=127?t+=1:o<=2047?t+=2:o>=55296&&o<=56319&&n+1<e.length&&e.charCodeAt(n+1)>=56320&&e.charCodeAt(n+1)<=57343?(t+=4,n+=1):t+=3}return t}var vt=["fontFamily","fontSize","fontStyle","fontWeight","letterSpacing","lineHeight","paragraphSpacing","paragraphIndent"],_n=new Set(["fills","strokes","effects","layoutGrids","componentProperties","textRangeFills",...vt]),xt=16,Ne=new Map;function He(e){let t=Rt(e);return Bt(t),t}async function ze(e){jn(e),Gn(e),await A(e,eo);let t=[e,..."findAll"in e?e.findAll(o=>o.type!=="INSTANCE"):[]],n=[];for(let o=0;o<t.length;o+=xt){let i=t.slice(o,o+xt);await Promise.all(i.map(async a=>{try{await Mn(a)}catch(d){n.push(`${a.name}: ${to(d)}`)}}))}if(n.length>0)throw new Error(`\u4EE5\u4E0B\u56FE\u5C42\u65E0\u6CD5\u5B8C\u6210\u6837\u5F0F\u6216\u53D8\u91CF\u51BB\u7ED3\uFF1A${n.slice(0,5).join("\uFF1B")}`)}function Bt(e){if(!(!Ue(e)||e.type==="INSTANCE"))for(let t of[...e.children]){let n=Rt(t);Bt(n)}}function Rt(e){if(e.type!=="COMPONENT"&&e.type!=="COMPONENT_SET")return e;let t=e.parent;if(!t||!("children"in t))throw new Error(`\u65E0\u6CD5\u5B9E\u4F53\u5316\u7EC4\u4EF6\u4E3B\u8282\u70B9\u201C${e.name}\u201D`);let n=t.children.indexOf(e);if(n<0)throw new Error(`\u65E0\u6CD5\u786E\u5B9A\u7EC4\u4EF6\u4E3B\u8282\u70B9\u201C${e.name}\u201D\u7684\u4F4D\u7F6E`);let a=(e.type==="COMPONENT"?e:e.defaultVariant).createInstance().detachInstance();return a.name=e.name,t.insertChild(n,a),Fn(e,a),e.remove(),a}function Fn(e,t){try{t.layoutPositioning=e.layoutPositioning,t.layoutAlign=e.layoutAlign,t.layoutGrow=e.layoutGrow}catch{}try{t.constraints=e.constraints,t.rotation=e.rotation,t.x=e.x,t.y=e.y}catch{}}async function A(e,t=()=>!0){let n=Qn(e).filter(t),o=new Map;for(let i of n){let a=i.characters.length>0?i.getRangeAllFontNames(0,i.characters.length):i.fontName===figma.mixed?[]:[i.fontName];for(let d of a)o.set(`${d.family}\0${d.style}`,d)}await Promise.all([...o.values()].map(Dn))}function Dn(e){let t=`${e.family}\0${e.style}`,n=Ne.get(t);if(n)return n;let o=figma.loadFontAsync(e);return Ne.set(t,o),o.catch(()=>{Ne.get(t)===o&&Ne.delete(t)}),o}async function Mn(e){await $n(e),Kn(e),await Wn(e),Hn(e),zn(e),e.type==="TEXT"&&await Jn(e)}function jn(e){Ue(e)&&Ot(e)}function Gn(e){if(!Ue(e))return;let t=e.findAllWithCriteria({types:["SLOT"]});for(let n of t.reverse()){let o=n.parent;if(!o||!("children"in o))continue;let i=o.children.indexOf(n);if(i<0)continue;let a=n.clone();a.name=n.name,o.insertChild(i,a),n.remove()}}function Ot(e){for(let t of[...e.children]){let n=t.type==="INSTANCE"?t.detachInstance():t;Ue(n)&&Ot(n)}}async function $n(e){if(e.type==="TEXT"){let t=e.characters.length;if(t>0){let n=e.getRangeTextStyleId(0,t);(n===figma.mixed||n)&&await e.setRangeTextStyleIdAsync(0,t,"");let o=e.getRangeFillStyleId(0,t);(o===figma.mixed||o)&&await e.setRangeFillStyleIdAsync(0,t,"")}}else"fillStyleId"in e&&typeof e.fillStyleId=="string"&&e.fillStyleId&&await e.setFillStyleIdAsync("");"strokeStyleId"in e&&typeof e.strokeStyleId=="string"&&e.strokeStyleId&&await e.setStrokeStyleIdAsync(""),"effectStyleId"in e&&e.effectStyleId&&await e.setEffectStyleIdAsync(""),"gridStyleId"in e&&e.gridStyleId&&await e.setGridStyleIdAsync("")}function Kn(e){let t=e.boundVariables;if(!t)return;let n=new Map;for(let o of Object.keys(t)){if(_n.has(o))continue;let i=t[o];if(i&&!Array.isArray(i)){let a=o;n.set(a,e[a]),e.setBoundVariable(a,null)}}for(let[o,i]of n)o==="width"||o==="height"||(e[o]=i);if((n.has("width")||n.has("height"))&&"resizeWithoutConstraints"in e){let o=n.get("width"),i=n.get("height");e.resizeWithoutConstraints(typeof o=="number"?o:e.width,typeof i=="number"?i:e.height)}}async function Wn(e){"fills"in e&&(e.type==="TEXT"?await Vn(e):e.fills!==figma.mixed&&O(e.fills)&&await e.setFillsAsync(te(e.fills))),"strokes"in e&&O(e.strokes)&&await e.setStrokesAsync(te(e.strokes))}async function Vn(e){if(e.characters.length===0)return;let n=e.getStyledTextSegments(["fills"]);for(let o of n)O(o.fills)&&e.setRangeFills(o.start,o.end,te(o.fills))}function Hn(e){"effects"in e&&O(e.effects)&&(e.effects=te(e.effects))}function zn(e){"layoutGrids"in e&&O(e.layoutGrids)&&(e.layoutGrids=te(e.layoutGrids))}async function Jn(e){let t=e.characters.length;if(!(t===0||!e.boundVariables)){for(let n of vt)if(e.boundVariables[n]){let o=qn(e,n);e.setRangeBoundVariable(0,t,n,null),Xn(e,n,o)}}}function qn(e,t){let n=[];for(let o=0;o<e.characters.length;o+=1){let i=Yn(e,o,o+1,t);if(i===figma.mixed)continue;let a=n.at(-1);a&&Zn(a.value,i)?a.end=o+1:n.push({start:o,end:o+1,value:i})}return n}function Yn(e,t,n,o){switch(o){case"fontFamily":case"fontStyle":case"fontWeight":return e.getRangeFontName(t,n);case"fontSize":return e.getRangeFontSize(t,n);case"letterSpacing":return e.getRangeLetterSpacing(t,n);case"lineHeight":return e.getRangeLineHeight(t,n);case"paragraphSpacing":return e.getRangeParagraphSpacing(t,n);case"paragraphIndent":return e.getRangeParagraphIndent(t,n)}}function Xn(e,t,n){for(let o of n)switch(t){case"fontFamily":case"fontStyle":case"fontWeight":e.setRangeFontName(o.start,o.end,o.value);break;case"fontSize":e.setRangeFontSize(o.start,o.end,o.value);break;case"letterSpacing":e.setRangeLetterSpacing(o.start,o.end,o.value);break;case"lineHeight":e.setRangeLineHeight(o.start,o.end,o.value);break;case"paragraphSpacing":e.setRangeParagraphSpacing(o.start,o.end,o.value);break;case"paragraphIndent":e.setRangeParagraphIndent(o.start,o.end,o.value);break}}function Zn(e,t){return JSON.stringify(e)===JSON.stringify(t)}function te(e){return e.map(t=>Ve(t))}function O(e){return Array.isArray(e)?e.some(O):!e||typeof e!="object"?!1:Object.entries(e).some(([t,n])=>t==="boundVariables"?!!(n&&typeof n=="object"&&Object.keys(n).length>0):O(n))}function Ve(e){if(Array.isArray(e))return e.map(Ve);if(!e||typeof e!="object")return e;let t={};for(let[n,o]of Object.entries(e))n!=="boundVariables"&&(t[n]=Ve(o));return t}function Qn(e){let t=e.type==="TEXT"?[e]:[];return"findAllWithCriteria"in e?[...t,...e.findAllWithCriteria({types:["TEXT"]})]:t}function eo(e){if(e.characters.length===0)return!1;if(e.boundVariables&&Object.keys(e.boundVariables).length>0)return!0;let t=e.characters.length,n=e.getRangeTextStyleId(0,t);if(n===figma.mixed||n)return!0;let o=e.getRangeFillStyleId(0,t);return o===figma.mixed||!!o}function Ue(e){return"children"in e}function to(e){return e instanceof Error?e.message:String(e)}async function Ee(){return Kt(y(figma.root.getPluginData(g.settings)))}async function Je(e){figma.root.setPluginData(g.settings,JSON.stringify(Kt(e)))}async function ne(){let e=await figma.clientStorage.getAsync(fe.wecomWebhook);return typeof e=="string"?e.trim():""}async function Te(e){await figma.clientStorage.setAsync(fe.wecomWebhook,e.trim())}async function H(){let e=figma.root.getPluginData(g.fileIdentity);if(e)return e;let t=`file-${ee()}`;return figma.root.setPluginData(g.fileIdentity,t),t}function oe(e){let t=y(e.getPluginData(g.binding));if(pe(t))return t.sourceNodeId===e.id?t:void 0}function k(){let e=y(figma.root.getPluginData(g.bindingIndex));return Array.isArray(e)?e.filter(pe):[]}function kt(e){let t=e.reduce((n,o)=>$t(n,o),k());return figma.root.setPluginData(g.bindingIndex,JSON.stringify(t)),e.length}function _(e){let t=k().filter(n=>n.sourceFrameName===e.name).sort((n,o)=>o.updatedAt.localeCompare(n.updatedAt)).map(n=>({...n,isExact:!1}));return Lt(t)}async function re(e,t,n){let o=new Date().toISOString(),i=await H(),a={schemaVersion:"1",archiveKey:n?.archiveKey??ee(),sourceFileIdentity:i,sourceNodeId:e.id,sourceFrameName:e.name,targetUrl:t.url,targetFileKey:t.fileKey,targetNodeId:t.nodeId,targetFileName:t.fileName,createdAt:n?.createdAt??o,updatedAt:o},d=e.getPluginData(g.binding),s=figma.root.getPluginData(g.bindingIndex),c=$t(k(),a);try{e.setPluginData(g.binding,JSON.stringify(a)),figma.root.setPluginData(g.bindingIndex,JSON.stringify(c))}catch(f){throw e.setPluginData(g.binding,d),figma.root.setPluginData(g.bindingIndex,s),f}return a}async function _t(e,t){let n={url:t.targetUrl,fileKey:t.targetFileKey,nodeId:t.targetNodeId,fileName:t.targetFileName,kind:t.targetNodeId?"node":"file"};return re(e,n)}function Ft(e){e.setPluginData(g.binding,"")}function Dt(e){figma.root.setPluginData(g.pendingTargetBinding,e.id)}function Se(){return figma.root.getPluginData(g.pendingTargetBinding).trim()||void 0}function Ce(e){let t=Se();e&&t!==e||figma.root.setPluginData(g.pendingTargetBinding,"")}async function Mt(e){let t=await figma.clientStorage.getAsync(Wt(e));return oo(t)}async function jt(e,t){await figma.clientStorage.setAsync(Wt(e),t)}function qe(e){let t=y(e.getPluginData(g.temp));if(!(!t||t.schemaVersion!=="1"||typeof t.sourceFileIdentity!="string"))return{...t,nodeId:e.id,contentNodeId:t.contentNodeId??t.sourceNodeId,contentNodeName:t.contentNodeName??t.sourceFrameName}}function Ye(e,t){let n={...t,nodeId:e.id},o=JSON.stringify(n);return e.setPluginData(g.temp,o),figma.root.setPluginData(g.tempIndex,o),n}async function Gt(e){let t=y(figma.root.getPluginData(g.tempIndex));if(!t||t.schemaVersion!=="1"||t.sourceFileIdentity!==e||!t.nodeId)return;let n=await figma.getNodeByIdAsync(t.nodeId);if(!ro(n)){V(t.nodeId);return}let o=qe(n);if(!o||o.sourceFileIdentity!==e){V(t.nodeId);return}return o}function V(e){e&&y(figma.root.getPluginData(g.tempIndex))?.nodeId!==e||figma.root.setPluginData(g.tempIndex,"")}function $t(e,t){return[t,...e.filter(n=>n.archiveKey!==t.archiveKey&&n.sourceNodeId!==t.sourceNodeId)]}function no(e){if(!e||typeof e!="object")return!1;let t=e;return typeof t.bodyText=="string"&&typeof t.linkTitle=="string"&&typeof t.linkUrl=="string"}function oo(e){return no(e)?{bodyText:e.bodyText,linkTitle:e.linkTitle,linkUrl:e.linkUrl,archiveMode:e.archiveMode==="image"?"image":"layer"}:ye()}function Kt(e){if(!e||typeof e!="object")return Ut();let t=e;return{changelogProjectUrl:typeof t.changelogProjectUrl=="string"?C(t.changelogProjectUrl):""}}function Wt(e){return`${fe.draftPrefix}:${e}:shared`}function ro(e){return!!(e&&"visible"in e&&"remove"in e)}function Ae(e=figma.currentPage.selection){if(e.length===0)return{summary:{status:"none",message:"\u8BF7\u9009\u62E9\u9875\u9762\u7EA7\u539F\u578B\u3001\u7EC4\u4EF6\u3001\u7EC4\u4EF6\u5B9E\u4F8B\u6216\u5176\u5185\u90E8\u9700\u8981\u5F52\u6863\u7684\u56FE\u5C42"}};if(e.length>1)return{summary:{status:"multiple",message:"MVP \u6BCF\u6B21\u53EA\u80FD\u5F52\u6863\u4E00\u4E2A\u56FE\u5C42"}};let t=e[0];if(!t)return{summary:{status:"wrong-type",message:"\u8BF7\u9009\u62E9\u9700\u8981\u5F52\u6863\u7684\u56FE\u5C42"}};let n=Xe(t);if(!n)return{summary:{status:"nested",nodeId:t.id,name:t.name,nodeType:t.type,pageName:N(t)?.name,message:"\u6CA1\u6709\u627E\u5230\u8BE5\u56FE\u5C42\u6240\u5C5E\u7684\u9875\u9762\u7EA7\u539F\u578B\u3001\u7EC4\u4EF6\u6216\u7EC4\u4EF6\u5B9E\u4F8B"}};let o=N(t);return{node:t,ownerFrame:n,summary:{status:"valid",nodeId:t.id,name:t.name,nodeType:t.type,pageName:o?.name,ownerFrameId:n.id,ownerFrameName:n.name,message:"\u5DF2\u9009\u62E9\u53EF\u5F52\u6863\u7684\u539F\u578B"}}}function Xe(e){let t=[],n=e;for(;n&&n.type!=="DOCUMENT"&&(t.push(n),n.type!=="PAGE");)n=n.parent;let o=It(t.map(a=>a.type)),i=t[o];return Vt(i)?i:void 0}function z(e){if(!Vt(e))return!1;let t=[],n=e.parent;for(;n&&n.type!=="DOCUMENT"&&(t.push(n.type),n.type!=="PAGE");)n=n.parent;return We(t)}function N(e){let t=e;for(;t;){if(t.type==="PAGE")return t;t=t.parent}}function Ze(e){let t=e.parent;if(t?.type==="PAGE"||t?.type==="SECTION")return t;throw new Error("\u5F52\u6863\u4E3B\u4F53\u4E0D\u5728\u53EF\u5F52\u6863\u7684 Page \u6216 Section \u5C42\u7EA7\u4E2D")}function Vt(e){return!!(e&&(e.type==="FRAME"||e.type==="COMPONENT"||e.type==="INSTANCE"))}async function zt(e,t,n){let o,i,a,d=R();try{let s=figma.fileKey;if(!s)throw new Error("\u5F53\u524D\u63D2\u4EF6\u65E0\u6CD5\u8BFB\u53D6\u6587\u4EF6 key\uFF0C\u8BF7\u91CD\u65B0\u5BFC\u5165\u542F\u7528\u4E86 Private Plugin API \u7684 manifest.json");let c=Ze(e),f=Promise.all([so(),qt()]);i=He(e.clone()),I(c,i,"\u65E0\u6CD5\u51C6\u5907\u521D\u59CB\u7248\u672C\u539F\u578B\u526F\u672C"),i.type==="INSTANCE"&&(i=i.detachInstance());let m=i,P=(async()=>{await Zt(e,m),await ze(m)})(),[u,b]=await Promise.allSettled([f,P]);if(u.status==="rejected")throw u.reason;if(b.status==="rejected")throw b.reason;let[x,Q]=u.value;o=x.createInstance(),o.name=l.changelogContainer,I(c,o,"\u65E0\u6CD5\u628A\u521D\u59CB Change Log \u653E\u5230\u539F\u578B\u753B\u5E03"),a=Q.createInstance(),a.name=l.changelog;let U=Yt(Q.componentPropertyDefinitions);a.setProperties({[U.showReference]:!1}),await Promise.all([A(o),A(a)]);let M=go(o),T=Xt(a),Cn=K(s,e.id,e.name);L(M.frameName,e.name),lo(M.goTo,Cn,"go-to"),L(T.number,d),L(T.body,"\u521D\u59CB\u7248\u672C"),L(T.creatorName,n),i.x=0,i.y=0,Qe(T.slot),I(T.slot,i,"\u65E0\u6CD5\u628A\u521D\u59CB\u7248\u672C\u539F\u578B\u5199\u5165 Change Log Slot"),i=void 0,Qe(M.slot),I(M.slot,a,"\u65E0\u6CD5\u628A\u521D\u59CB\u7248\u672C\u8BB0\u5F55\u5199\u5165 Changelog Slot"),a=void 0,Qt(o,e);let An=Ye(o,{schemaVersion:"1",sourceFileIdentity:await H(),contentNodeId:e.id,contentNodeName:e.name,sourceNodeId:e.id,sourceFrameName:e.name,targetUrl:t,archiveKey:ee(),createdAt:new Date().toISOString(),archiveDate:d,creatorName:n,bodyText:"\u521D\u59CB\u7248\u672C",referenceTitle:"",referenceUrl:"",kind:"initial-container"});return figma.currentPage.selection=[o],figma.viewport.scrollAndZoomIntoView([o]),{node:o,temp:An}}catch(s){throw i?.remove(),a?.remove(),o?.remove(),s}}async function Jt(e,t,n,o,i){let a,d,s=R();try{let c=Ze(t),f=qt(),m=o.archiveMode==="image"?ao(e,c):io(e,c),[P,u]=await Promise.allSettled([f,m]);if(u.status==="fulfilled"&&(d=u.value),P.status==="rejected")throw P.reason;if(u.status==="rejected")throw u.reason;let b=P.value,x=u.value,Q=Yt(b.componentPropertyDefinitions);a=b.createInstance(),a.name=l.changelog,I(c,a,"\u65E0\u6CD5\u628A Change Log \u653E\u5230\u539F\u578B\u753B\u5E03"),a.setProperties({[Q.showReference]:!!o.linkTitle.trim()});let U=Xt(a);if(await A(a),L(U.number,s),L(U.body,o.bodyText.trim()),L(U.creatorName,i),o.linkTitle.trim()&&o.linkUrl.trim()){let T=o.linkTitle.trim();L(U.link,T),U.link.setRangeHyperlink(0,T.length,{type:"URL",value:o.linkUrl.trim()})}x.x=0,x.y=0,Qe(U.slot),I(U.slot,x,o.archiveMode==="image"?"\u65E0\u6CD5\u628A PNG \u56FE\u7247\u5199\u5165 Change Log Slot":"\u65E0\u6CD5\u628A\u51BB\u7ED3\u540E\u7684\u539F\u578B\u5199\u5165 Change Log Slot"),d=void 0,Qt(a,t);let M=Ye(a,{schemaVersion:"1",sourceFileIdentity:n.sourceFileIdentity,contentNodeId:e.id,contentNodeName:e.name,sourceNodeId:t.id,sourceFrameName:t.name,targetUrl:n.targetUrl,archiveKey:n.archiveKey,createdAt:new Date().toISOString(),archiveDate:s,creatorName:i,bodyText:o.bodyText.trim(),referenceTitle:o.linkTitle.trim(),referenceUrl:o.linkUrl.trim(),kind:"archive"});return figma.currentPage.selection=[a],figma.viewport.scrollAndZoomIntoView([a]),{node:a,temp:M}}catch(c){throw d?.remove(),a?.remove(),c}}async function io(e,t){let n;try{return n=He(e.clone()),I(t,n,"\u65E0\u6CD5\u51C6\u5907\u539F\u578B\u526F\u672C"),n.type==="INSTANCE"&&(n=n.detachInstance()),await Zt(e,n),await ze(n),n}catch(o){throw n?.remove(),o}}async function ao(e,t){let n;try{let o=await e.exportAsync({format:"PNG"}),i=figma.createImage(o);n=figma.createRectangle(),n.name=`${e.name}\uFF08PNG\uFF09`;let a=Math.max(e.width,.01),d=Math.max(e.height,.01);return n.resize(a,d),n.fills=[{type:"IMAGE",imageHash:i.hash,scaleMode:"FIT"}],I(t,n,"\u65E0\u6CD5\u51C6\u5907 PNG \u56FE\u7247"),n}catch(o){throw n?.remove(),new Error(`\u65E0\u6CD5\u5C06\u9009\u4E2D\u56FE\u5C42\u751F\u6210 PNG\u3002${Le(o)}`)}}async function qt(){try{return await $("changelog")}catch(e){throw new Error(`\u65E0\u6CD5\u52A0\u8F7D Change Log \u7EC4\u4EF6\u3002\u8BF7\u786E\u8BA4\u7EC4\u4EF6\u5DF2\u53D1\u5E03\u4E14\u4F60\u6709\u8BBF\u95EE\u6743\u9650\u3002${Le(e)}`)}}async function so(){try{return await $("changelog-container")}catch(e){throw new Error(`\u65E0\u6CD5\u52A0\u8F7D Changelog \u5BB9\u5668\u7EC4\u4EF6\u3002\u8BF7\u786E\u8BA4\u7EC4\u4EF6\u5DF2\u53D1\u5E03\u4E14\u4F60\u6709\u8BBF\u95EE\u6743\u9650\u3002${Le(e)}`)}}function Yt(e){let t=Ht(e,G.showReference,"BOOLEAN"),n=Ht(e,G.prototypeSlot,"SLOT"),o=[!t&&"Show reference\uFF08BOOLEAN\uFF09",!n&&"Protpype Container\uFF08SLOT\uFF09"].filter(Boolean);if(o.length>0||!t||!n)throw new Error(`Change Log \u7EC4\u4EF6\u7ED3\u6784\u5DF2\u53D8\u5316\uFF0C\u7F3A\u5C11\uFF1A${o.join("\u3001")}`);return{showReference:t,slot:n}}function Ht(e,t,n){return Object.entries(e).find(([o,i])=>we(o)===t&&i.type===n)?.[0]}function Xt(e){let t=e.findAllWithCriteria({types:["TEXT"]}),n=e.findAllWithCriteria({types:["SLOT"]}),o=J(t,l.number),i=J(t,l.body),a=co(t),d=po(e,t,l.creatorContainer,l.creatorName),s=J(n,l.slot);return{number:o,body:i,link:a,creatorName:d,slot:s}}function go(e){let t=e.findAllWithCriteria({types:["TEXT"]}),n=e.findAllWithCriteria({types:["SLOT"]});return{frameName:J(t,l.changelogFrameName),goTo:J(t,l.goTo),slot:J(n,l.changelogContainerSlot)}}function J(e,t){let n=e.filter(o=>o.name===t);if(n.length!==1||!n[0])throw new Error(`Change Log \u7EC4\u4EF6\u7ED3\u6784\u5DF2\u53D8\u5316\uFF1A\u56FE\u5C42\u201C${t}\u201D\u5E94\u6709\u4E14\u4EC5\u6709\u4E00\u4E2A\uFF0C\u5B9E\u9645\u627E\u5230 ${n.length} \u4E2A`);return n[0]}function co(e){let t=e.filter(n=>{if(n.name!==l.linkText)return!1;let o=n.parent;for(;o&&o.type!=="INSTANCE";){if("name"in o&&o.name===l.linkContainer)return!0;o=o.parent}return!1});if(t.length!==1||!t[0])throw new Error(`Change Log \u7EC4\u4EF6\u7ED3\u6784\u5DF2\u53D8\u5316\uFF1ALink \u5185\u7684\u201CText\u201D\u5E94\u6709\u4E14\u4EC5\u6709\u4E00\u4E2A\uFF0C\u5B9E\u9645\u627E\u5230 ${t.length} \u4E2A`);return t[0]}function po(e,t,n,o){let i=t.filter(a=>{if(a.name!==o)return!1;let d=a.parent;for(;d&&d.id!==e.id;){if("name"in d&&d.name===n)return!0;d=d.parent}return!1});if(i.length!==1||!i[0])throw new Error(`Change Log \u7EC4\u4EF6\u7ED3\u6784\u5DF2\u53D8\u5316\uFF1A${n} \u5185\u7684\u201C${o}\u201D\u5E94\u6709\u4E14\u4EC5\u6709\u4E00\u4E2A\uFF0C\u5B9E\u9645\u627E\u5230 ${i.length} \u4E2A`);return i[0]}function L(e,t){e.characters=t}function lo(e,t,n){if(!e.characters)throw new Error(`Change Log \u7684\u201C${n}\u201D\u6587\u672C\u4E3A\u7A7A`);e.setRangeHyperlink(0,e.characters.length,{type:"URL",value:t})}function Qe(e){for(let t of[...e.children])t.remove()}function I(e,t,n){try{e.appendChild(t)}catch(o){throw new Error(`${n}\uFF1A${Le(o)}`)}}async function Zt(e,t){await Promise.all(Object.entries(e.resolvedVariableModes).map(async([n,o])=>{let i=await figma.variables.getVariableCollectionByIdAsync(n);i&&t.setExplicitVariableModeForCollection(i,o)}))}function Qt(e,t){e.x=t.x+t.width+120,e.y=t.y}function Le(e){let t=e instanceof Error?e.message:String(e);return t?` \u8BE6\u7EC6\u4FE1\u606F\uFF1A${t}`:""}async function nn(e,t){let n=e.children.filter(a=>a.type==="INSTANCE"),i=(await Promise.all(n.map(async a=>{try{return{instance:a,main:await a.getMainComponentAsync()}}catch{return}}))).find(a=>a?.main?.key===E);if(i)return de(e,be(i.instance,e),t)}async function q(){let e=y(figma.root.getPluginData(g.projectUpdateLogBinding));if(v(e))try{return await cn(e),e}catch{figma.root.setPluginData(g.projectUpdateLogBinding,"");return}}function on(){let e=y(figma.root.getPluginData(g.projectUpdateLogBinding));return v(e)?e:void 0}function rn(){return figma.root.children.map(e=>y(e.getPluginData(g.pageUpdateLogBinding))).filter(v)}function an(e,t){let n=0,o=0;e&&(figma.root.setPluginData(g.projectUpdateLogBinding,JSON.stringify(e)),n+=1);let i=new Map(figma.root.children.map(a=>[a.id,a]));for(let a of t){let d=i.get(a.pageId);if(!d){o+=1;continue}d.setPluginData(g.pageUpdateLogBinding,JSON.stringify(a)),n+=1}return{imported:n,skipped:o}}async function Ie(e,t){if(!e.nodeId)throw new Error("\u9879\u76EE Update Log \u5FC5\u987B\u4F7F\u7528\u7EC4\u4EF6\u5B9E\u4F8B\u7684 selection link");if(figma.fileKey&&e.fileKey!==figma.fileKey)throw new Error("\u9879\u76EE Update Log \u94FE\u63A5\u5FC5\u987B\u6765\u81EA\u5F53\u524D\u539F\u578B\u6587\u4EF6");let n=await figma.getNodeByIdAsync(e.nodeId),o=n?ot(n):void 0;if(n?.type!=="INSTANCE"||!o)throw new Error("\u94FE\u63A5\u6CA1\u6709\u6307\u5411\u5F53\u524D\u6587\u4EF6\u5185\u7684\u7EC4\u4EF6\u5B9E\u4F8B");if(!rt(o))throw new Error(`\u9879\u76EE Update Log \u5FC5\u987B\u653E\u5728\u540D\u4E3A\u201C${le}\u201D\u7684 Page \u4E2D`);if(!await se(n,E))throw new Error("\u94FE\u63A5\u6307\u5411\u7684\u8282\u70B9\u4E0D\u662F\u6307\u5B9A\u7684 Page Update Log \u7EC4\u4EF6\u5B9E\u4F8B");let i=pn(o,n,e,t);return figma.root.setPluginData(g.projectUpdateLogBinding,JSON.stringify(i)),i}async function dn(e,t){await figma.loadAllPagesAsync();let n=figma.root.children.find(rt),o=!1;n||(await t?.("creating-page"),n=figma.createPage(),n.name="Change Log",o=!0),await t?.("binding");let i=await mo(n);if(i)return{binding:await Ie(be(i,n),e),node:i,createdPage:o,createdLog:!1};await t?.("creating-log");let a=await et(n);return{binding:await Ie(be(a.node,n),e),node:a.node,createdPage:o,createdLog:!0}}async function sn(e){let t=await cn(e),n=ot(t);if(!n)throw new Error("\u9879\u76EE Update Log \u6240\u5C5E Page \u5DF2\u4E0D\u5B58\u5728");await figma.setCurrentPageAsync(n),n.selection=[t],figma.viewport.scrollAndZoomIntoView([t])}async function et(e,t){let n;try{let o=await yo(),i=To(o.componentPropertyDefinitions,G.pageNameAliases);if(!i)throw new Error(`Page Update Log \u7EC4\u4EF6\u7F3A\u5C11\u9875\u9762\u540D\u79F0\u6587\u672C\u5C5E\u6027\uFF08\u652F\u6301\uFF1A${G.pageNameAliases.join("\u3001")}\uFF09`);return n=o.createInstance(),n.name=l.pageUpdateLog,n.setProperties({[i]:e.name}),e.appendChild(n),So(n,e),{binding:await de(e,be(n,e),t),node:n}}catch(o){throw n?.remove(),new Error(`\u65E0\u6CD5\u81EA\u52A8\u521B\u5EFA Page Update Log\u3002${ae(o)}`)}}async function tt(e){let t=await nt(e.page,e.binding),n=F(t.findAllWithCriteria({types:["SLOT"]}),l.pageUpdateLogSlot,"Page Update Log"),o=fo(n,e.operationId);if(o?.type==="INSTANCE"){let s=en(o);return await A(o),ie(s.creatorName,e.creatorName),{node:o,reused:!0}}let i=await uo(n),a=i.detail,d=!1;try{let s=i.template!==void 0&&n.children.length===1&&Po(i.template);a.name=l.pageUpdateLogDetail;let c=en(a);await A(a),ie(c.frameName,e.frameName),tn(c.goTo,At(e.binding.targetUrl,e.frameId),"go-to"),ie(c.date,Eo(e.archiveDate)?e.archiveDate:R(new Date(e.createdAt))),ie(c.body,e.bodyText),ie(c.creatorName,e.creatorName);let f=!!(e.referenceTitle.trim()&&e.referenceUrl.trim());c.referenceContainer.visible=f,f&&Uo(c.reference,e.referenceTitle.trim(),e.referenceUrl.trim()),tn(c.changelogLink,e.changelogTargetUrl,"Changelog Link"),a.setPluginData(g.pageUpdateLogDetailRecord,e.operationId);try{n.insertChild(0,a)}catch(m){throw new Error(`\u65E0\u6CD5\u628A PageUpdateLogDetail \u63D2\u5165\u9875\u9762\u65E5\u5FD7 Slot\uFF1A${ae(m)}`)}if(d=!0,s&&i.template)try{i.template.remove()}catch{}return{node:a,reused:!1}}catch(s){throw a.removed||a.remove(),new Error(`\u65E0\u6CD5\u66F4\u65B0\u5F53\u524D Page \u7684 Page Update Log\u3002${ae(s)}`)}finally{!d&&!a.removed&&a.remove()}}function fo(e,t){for(let n of e.children)if(n.type==="INSTANCE")try{if(n.getPluginData(g.pageUpdateLogDetailRecord)===t)return n}catch{}}async function uo(e){let t;for(let o of e.children)if(o.type==="INSTANCE")try{if((await o.getMainComponentAsync())?.key===j){t=o;break}}catch{}return{detail:(await ho()).createInstance(),template:t}}async function de(e,t,n){if(!t.nodeId)throw new Error("Page Update Log \u5FC5\u987B\u4F7F\u7528\u7EC4\u4EF6\u5B9E\u4F8B\u7684 selection link\uFF0C\u94FE\u63A5\u4E2D\u9700\u8981\u5305\u542B node-id");if(figma.fileKey&&t.fileKey!==figma.fileKey)throw new Error("Page Update Log \u94FE\u63A5\u5FC5\u987B\u6765\u81EA\u5F53\u524D\u539F\u578B\u6587\u4EF6");let o=await figma.getNodeByIdAsync(t.nodeId);if(o?.type!=="INSTANCE"||!ln(o,e))throw new Error(`\u94FE\u63A5\u6307\u5411\u7684\u8282\u70B9\u4E0D\u5728\u5F53\u524D Page\u300C${e.name}\u300D\u4E2D\uFF0C\u8BF7\u91CD\u65B0\u590D\u5236\u8BE5 Page \u5185 Page Update Log \u5B9E\u4F8B\u7684\u94FE\u63A5`);if(!await se(o,E))throw new Error("\u94FE\u63A5\u6307\u5411\u7684\u8282\u70B9\u4E0D\u662F\u6307\u5B9A\u7684 Page Update Log \u7EC4\u4EF6\u5B9E\u4F8B");let i=pn(e,o,t,n);return e.setPluginData(g.pageUpdateLogBinding,JSON.stringify(i)),i}async function Y(e){let t=y(e.getPluginData(g.pageUpdateLogBinding));if(!(!v(t)||t.pageId!==e.id))try{return await nt(e,t),{...t,pageName:e.name}}catch{e.setPluginData(g.pageUpdateLogBinding,"");return}}async function gn(e,t){let n=await nt(e,t);figma.currentPage.selection=[n],figma.viewport.scrollAndZoomIntoView([n])}async function nt(e,t){if(t.pageId!==e.id)throw new Error("Page Update Log \u5173\u8054\u4E0D\u5C5E\u4E8E\u5F53\u524D Page\uFF0C\u8BF7\u91CD\u65B0\u7ED1\u5B9A");let n=await figma.getNodeByIdAsync(t.nodeId);if(n?.type!=="INSTANCE"||!ln(n,e)||!await se(n,E))throw new Error("\u5F53\u524D Page \u5DF2\u5173\u8054\u7684 Page Update Log \u4E0D\u5B58\u5728\u6216\u7EC4\u4EF6\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u7ED1\u5B9A");return n}async function cn(e){let t=await figma.getNodeByIdAsync(e.nodeId),n=t?ot(t):void 0;if(t?.type!=="INSTANCE"||!n||n.id!==e.pageId||!rt(n)||!await se(t,E))throw new Error("\u9879\u76EE Update Log \u5173\u8054\u7684\u7EC4\u4EF6\u5B9E\u4F8B\u4E0D\u5B58\u5728\u6216\u7EC4\u4EF6\u5DF2\u53D8\u5316");return t}async function mo(e){let t=e.children.filter(n=>n.type==="INSTANCE");for(let n of t)try{if(await se(n,E))return n}catch{}}function pn(e,t,n,o){let i=new Date().toISOString();return{schemaVersion:"1",pageId:e.id,pageName:e.name,nodeId:t.id,nodeName:t.name,targetUrl:n.url,targetFileKey:n.fileKey,createdAt:o?.createdAt??i,updatedAt:i}}async function se(e,t){return(await e.getMainComponentAsync())?.key===t}async function ho(){try{return await $("page-update-log-detail")}catch(e){throw new Error(`\u65E0\u6CD5\u52A0\u8F7D PageUpdateLogDetail \u7EC4\u4EF6\u3002\u8BF7\u786E\u8BA4\u7EC4\u4EF6\u5DF2\u53D1\u5E03\u4E14\u4F60\u6709\u8BBF\u95EE\u6743\u9650\u3002${ae(e)}`)}}async function yo(){try{return await $("page-update-log")}catch(e){throw new Error(`\u65E0\u6CD5\u52A0\u8F7D Page Update Log \u7EC4\u4EF6\u3002\u8BF7\u786E\u8BA4\u7EC4\u4EF6\u5DF2\u53D1\u5E03\u4E14\u4F60\u6709\u8BBF\u95EE\u6743\u9650\u3002${ae(e)}`)}}function en(e){let t=e.findAllWithCriteria({types:["TEXT"]}),n=e.findAllWithCriteria({types:["FRAME"]}),o=F(t,l.pageUpdateFrameName,"PageUpdateLogDetail"),i=F(t,l.goTo,"PageUpdateLogDetail"),a=F(t,l.pageUpdateDate,"PageUpdateLogDetail"),d=F(t,l.pageUpdateBody,"PageUpdateLogDetail"),s=No(e,t,l.creatorContainer,l.creatorName,"PageUpdateLogDetail"),c=F(n,l.pageUpdateReferenceContainer,"PageUpdateLogDetail"),f=c.findAllWithCriteria({types:["TEXT"]}).filter(P=>P.name===l.pageUpdateReferenceText);if(f.length!==1||!f[0])throw new Error(`PageUpdateLogDetail \u7ED3\u6784\u5DF2\u53D8\u5316\uFF1A\u53C2\u8003\u94FE\u63A5\u56FE\u5C42\u201C${l.pageUpdateReferenceText}\u201D\u5E94\u6709\u4E14\u4EC5\u6709\u4E00\u4E2A\uFF0C\u5B9E\u9645\u627E\u5230 ${f.length} \u4E2A`);let m=F(t,l.pageUpdateChangelogLink,"PageUpdateLogDetail");return{frameName:o,goTo:i,date:a,body:d,creatorName:s,referenceContainer:c,reference:f[0],changelogLink:m}}function wo(e){let t=e.findAllWithCriteria({types:["TEXT"]});return[[l.pageUpdateFrameName,"Frame Name"],[l.goTo,"\u67E5\u770B\u539F\u578B"],[l.pageUpdateDate,"2026/01/01"],[l.pageUpdateBody,"Body text"],[l.pageUpdateReferenceText,"Supporting links"],[l.pageUpdateChangelogLink,"Change log Link"]].every(([i,a])=>t.filter(d=>d.name===i&&d.characters===a).length===1)}function Po(e){try{return!e.getPluginData(g.pageUpdateLogDetailRecord)&&wo(e)}catch{return!1}}function F(e,t,n){let o=e.filter(i=>i.name===t);if(o.length!==1||!o[0])throw new Error(`${n} \u7ED3\u6784\u5DF2\u53D8\u5316\uFF1A\u56FE\u5C42\u201C${t}\u201D\u5E94\u6709\u4E14\u4EC5\u6709\u4E00\u4E2A\uFF0C\u5B9E\u9645\u627E\u5230 ${o.length} \u4E2A`);return o[0]}function No(e,t,n,o,i){let a=t.filter(d=>{if(d.name!==o)return!1;let s=d.parent;for(;s&&s.id!==e.id;){if("name"in s&&s.name===n)return!0;s=s.parent}return!1});if(a.length!==1||!a[0])throw new Error(`${i} \u7ED3\u6784\u5DF2\u53D8\u5316\uFF1A${n} \u5185\u7684\u201C${o}\u201D\u5E94\u6709\u4E14\u4EC5\u6709\u4E00\u4E2A\uFF0C\u5B9E\u9645\u627E\u5230 ${a.length} \u4E2A`);return a[0]}function ie(e,t){e.characters=t}function Uo(e,t,n){e.characters=t,e.setRangeHyperlink(0,t.length,{type:"URL",value:n})}function tn(e,t,n){if(!e.characters)throw new Error(`PageUpdateLogDetail \u7684\u201C${n}\u201D\u6587\u672C\u4E3A\u7A7A`);e.setRangeHyperlink(0,e.characters.length,{type:"URL",value:t})}function Eo(e){return!!(e&&/\d{2}:\d{2}:\d{2}$/.test(e))}function be(e,t){let n=figma.fileKey;if(!n)throw new Error("\u5F53\u524D\u63D2\u4EF6\u65E0\u6CD5\u8BFB\u53D6\u6587\u4EF6 key\uFF0C\u8BF7\u91CD\u65B0\u5BFC\u5165\u542F\u7528\u4E86 Private Plugin API \u7684 manifest.json");return{url:K(n,e.id,t.name),fileKey:n,nodeId:e.id,fileName:t.name,kind:"node"}}function To(e,t){let n=t.map(o=>o.toLowerCase());return Object.entries(e).find(([o,i])=>i.type==="TEXT"&&n.includes(we(o).toLowerCase()))?.[0]}function So(e,t){let n=t.children.filter(i=>i.id!==e.id),o=n.reduce((i,a)=>Math.max(i,a.x+a.width),0);e.x=o+120,e.y=n.length?Math.min(...n.map(i=>i.y)):0}function ln(e,t){let n=e;for(;n&&n.type!=="PAGE";)n=n.parent;return n?.id===t.id}function ot(e){let t=e;for(;t&&t.type!=="PAGE";)t=t.parent;return t?.type==="PAGE"?t:void 0}function rt(e){return Et(e.name)}function ae(e){let t=e instanceof Error?e.message:String(e);return t?` \u8BE6\u7EC6\u4FE1\u606F\uFF1A${t}`:""}async function mn(e){if(e.length===0)throw new Error("\u8BF7\u5148\u9009\u62E9\u4E00\u6761\u6216\u591A\u6761 Page Update Log Detail");let t=await Promise.all(e.map(i=>yn(i))),n=new Map;for(let i of t){if(!i)throw new Error("\u6240\u9009\u5185\u5BB9\u4E2D\u5305\u542B\u975E Page Update Log Detail \u56FE\u5C42\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9");n.set(i.id,i)}return[...n.values()].sort(wn).map(Co)}async function hn(e){if(e.length===0)return{status:"none",count:0,names:[],message:"\u8BF7\u9009\u62E9\u4E00\u6761\u6216\u591A\u6761\u9700\u8981\u53D1\u5E03\u7684\u66F4\u65B0\u8BB0\u5F55"};let t=await Promise.all(e.map(a=>yn(a)));if(t.some(a=>!a))return{status:"invalid",count:0,names:[],message:"\u5F53\u524D\u9009\u62E9\u4E0D\u662F Page Update Log Detail\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u66F4\u65B0\u8BB0\u5F55"};let n=new Map;for(let a of t)a&&n.set(a.id,a);let o=[...n.values()].sort(wn),i=o.map(a=>a.findAllWithCriteria({types:["TEXT"]}).find(s=>s.name===l.pageUpdateFrameName)?.characters.trim()||a.name);return{status:"valid",count:o.length,names:i,message:`\u5DF2\u9009\u62E9 ${o.length} \u6761\u66F4\u65B0\u8BB0\u5F55`}}async function yn(e){let t=e;for(;t&&t.type!=="PAGE";){if(t.type==="INSTANCE"){if(t.name===l.pageUpdateLogDetail)return t;try{if((await t.getMainComponentAsync())?.key===j)return t}catch{}}t=t.parent}}function Co(e){let t=e.findAllWithCriteria({types:["TEXT"]}),n=un(t,l.pageUpdateFrameName),o=un(t,l.pageUpdateBody),i=Lo(t,l.goTo),a=n.characters.trim(),d=Ao(o);if(!a)throw new Error("\u6240\u9009\u66F4\u65B0\u8BB0\u5F55\u7684 Frame Name \u4E3A\u7A7A");if(!d)throw new Error(`\u201C${a}\u201D\u7684 Body text \u4E3A\u7A7A`);let s=fn(i)??fn(n);if(!s)throw new Error(`\u201C${a}\u201D\u7684 go-to \u6CA1\u6709\u7ED1\u5B9A\u552F\u4E00\u7684\u8DF3\u8F6C\u94FE\u63A5`);return{title:a,content:d,frameName:a,frameUrl:s}}function Ao(e){let t=e.characters,n=[],o=0,i=0;for(let a of t.split(`
-`)){let d=o+a.length,s=Math.min(t.length,Math.max(o+1,d)),c=o<t.length?e.getRangeListOptions(o,s):void 0;c!==void 0&&c!==figma.mixed&&c.type==="UNORDERED"?(i=0,n.push(`\u2022 ${a}`)):c!==void 0&&c!==figma.mixed&&c.type==="ORDERED"?(i+=1,n.push(`${i}. ${a}`)):(i=0,n.push(a)),o=d+1}return n.join(`
-`).trim()}function fn(e){if(!e?.characters.length)return;let t=e.getRangeHyperlink(0,e.characters.length);if(!t||t===figma.mixed)return;if(t.type==="URL")return t.value;let n=figma.fileKey;if(!n)throw new Error("\u5F53\u524D\u63D2\u4EF6\u65E0\u6CD5\u8BFB\u53D6 Figma \u6587\u4EF6 key");return K(n,t.value,figma.currentPage.name)}function un(e,t){let n=e.filter(o=>o.name===t);if(n.length!==1||!n[0])throw new Error(`PageUpdateLogDetail \u7ED3\u6784\u5DF2\u53D8\u5316\uFF1A\u6587\u672C\u56FE\u5C42\u201C${t}\u201D\u5E94\u6709\u4E14\u4EC5\u6709\u4E00\u4E2A\uFF0C\u5B9E\u9645\u627E\u5230 ${n.length} \u4E2A`);return n[0]}function Lo(e,t){let n=e.filter(o=>o.name===t);if(n.length>1)throw new Error(`PageUpdateLogDetail \u7ED3\u6784\u5DF2\u53D8\u5316\uFF1A\u6587\u672C\u56FE\u5C42\u201C${t}\u201D\u6700\u591A\u53EA\u80FD\u6709\u4E00\u4E2A\uFF0C\u5B9E\u9645\u627E\u5230 ${n.length} \u4E2A`);return n[0]}function wn(e,t){let n=e.absoluteBoundingBox,o=t.absoluteBoundingBox;return!n||!o?e.id.localeCompare(t.id):n.y-o.y||n.x-o.x||e.id.localeCompare(t.id)}var r={form:ye(),pageUpdateLogAutoStatus:"idle",projectUpdateLogAutoStatus:"idle",componentUpdate:{status:"idle",changedLabels:[]},settings:{changelogProjectUrl:""},wecomWebhookConfigured:!1,wecomSending:!1,candidates:[],generating:!1,openingTarget:!1},xe=!1,ge=!1,X=!1,at=!1;figma.showUI(__html__,{width:388,height:660,themeColors:!0,title:"Prototype Changelog"});figma.ui.onmessage=e=>{xo(e)};figma.on("selectionchange",()=>{Un("selection")});figma.on("currentpagechange",()=>{Un("page")});Io();async function Io(){try{await bo()}catch(e){r.error=`\u63D2\u4EF6\u521D\u59CB\u5316\u5931\u8D25\uFF1A${ce(e)}`;try{await p()}catch{figma.notify(r.error)}}finally{at=!0,(X||ge)&&dt()}}async function bo(){let e=await H(),[t,n,o,i]=await Promise.all([Mt(e),Ee(),ne(),q()]);r.form=t,r.settings=n,r.wecomWebhookConfigured=o?B(o).ok:!1,r.projectUpdateLogBinding=i;let a=Me();a.length>0&&(r.componentUpdate={status:"update-available",changedLabels:a});let d=await Gt(e);if(d){r.temp=d,r.sourceNodeId=d.contentNodeId,r.ownerFrameId=d.sourceNodeId,r.notice="\u53D1\u73B0\u4E0A\u6B21\u5C1A\u672A\u5904\u7406\u7684\u751F\u6210\u5185\u5BB9",await Nn(d.contentNodeId,d.sourceNodeId),await p();return}let s=Se();if(s){let c=await figma.getNodeByIdAsync(s);if(z(c)){let f=N(c);f&&figma.currentPage.id!==f.id&&await figma.setCurrentPageAsync(f),figma.currentPage.selection=[c],await Nn(c.id,c.id),r.notice="\u8BF7\u7C98\u8D34\u65B0\u5EFA Change Log \u5BB9\u5668\u7684 selection link",await p();return}Ce()}await Z()}function Un(e){r.generating||r.openingTarget||(e==="page"?X=!0:ge=!0,at&&!xe&&dt())}async function dt(){if(!xe){xe=!0;try{for(;X||ge;){let e=X;X=!1,ge=!1;try{e?await Ro():await Bo()}catch(t){r.error=ce(t);try{await p()}catch{figma.notify(`\u63D2\u4EF6\u72B6\u6001\u540C\u6B65\u5931\u8D25\uFF1A${r.error}`)}}}}finally{xe=!1,(X||ge)&&dt()}}}async function xo(e){try{switch(e.type){case"UI_READY":at&&await p();return;case"EXPORT_CONFIG":await Vo();return;case"IMPORT_CONFIG":await Ho(e.content);return;case"SAVE_FORM":r.form=e.form,await Tn();return;case"BIND_TARGET":await Oo(e.targetUrl);return;case"BIND_PAGE_UPDATE_LOG":await ko(e.targetUrl);return;case"AUTO_BIND_PAGE_UPDATE_LOG":await jo();return;case"CREATE_PAGE_UPDATE_LOG":await Go();return;case"BIND_PROJECT_UPDATE_LOG":await _o(e.targetUrl);return;case"AUTO_BIND_PROJECT_UPDATE_LOG":await Fo();return;case"REVEAL_PROJECT_UPDATE_LOG":await Do();return;case"OPEN_PROJECT_UPDATE_LOG":Mo();return;case"CHECK_COMPONENT_UPDATES":await $o();return;case"APPLY_COMPONENT_UPDATES":await Ko();return;case"SAVE_SETTINGS":await Wo(e.settings);return;case"SAVE_WECOM_WEBHOOK":await Yo(e.webhookUrl);return;case"TEST_WECOM_RICH_MESSAGE":await qo(e.webhookUrl);return;case"WECOM_SEND_RESULT":await Zo(e.ok,e.error);return;case"OPEN_CHANGELOG_PROJECT":Qo();return;case"OPEN_HELP_MANUAL":er();return;case"CREATE_CHANGELOG_CONTAINER":await tr();return;case"OPEN_CANDIDATE":or(e.archiveKey);return;case"USE_CANDIDATE":await nr(e.archiveKey);return;case"GENERATE":await En(e.form,e.targetUrl,e.pageUpdateLogUrl);return;case"RESELECT_TEMP":await ir();return;case"DELETE_TEMP":await ar();return;case"REGENERATE":await rr(e.form);return;case"OPEN_TARGET":await dr();return;case"OPEN_BOUND_TARGET":gr();return;case"REVEAL_PAGE_UPDATE_LOG":await cr();return;case"CLEAR_BINDING":await pr();return}}catch(t){r.error=ce(t),r.generating=!1,r.openingTarget=!1,(e.type==="TEST_WECOM_RICH_MESSAGE"||e.type==="WECOM_SEND_RESULT")&&(r.wecomSending=!1,r.wecomSendKind=void 0),r.componentUpdate.status==="checking"?r.componentUpdate={status:"idle",changedLabels:[]}:r.componentUpdate.status==="updating"&&(r.componentUpdate={status:"update-available",changedLabels:Me()}),r.projectUpdateLogAutoStatus!=="idle"&&(r.projectUpdateLogAutoStatus="idle"),await p()}}async function Z(e={}){let t=figma.currentPage,n=t.selection,{node:o,ownerFrame:i}=Ae(n),a=i?N(i):t,d=a?await Y(a):void 0;return vo(t.id,n)?(r.error=void 0,r.notice=void 0,r.sourceNodeId=o?.id,r.ownerFrameId=i?.id,r.binding=i?oe(i):void 0,r.pageUpdateLogBinding=d,r.candidates=i?_(i):[],e.post!==!1&&await p(),!0):!1}function vo(e,t){let n=figma.currentPage.selection;return figma.currentPage.id===e&&n.length===t.length&&n.every((o,i)=>o.id===t[i]?.id)}async function Bo(){if(!(r.generating||r.openingTarget)){if(r.temp){figma.currentPage.selection[0]?.id!==r.temp.nodeId?r.notice="\u5F85\u590D\u5236\u5185\u5BB9\u4ECD\u4FDD\u7559\u5728\u753B\u5E03\u4E2D\uFF0C\u8BF7\u786E\u8BA4\u590D\u5236\u7684\u662F changelog \u751F\u6210\u5185\u5BB9\u3002":r.notice=void 0,await p();return}await Z()}}async function Ro(){if(!(r.generating||r.openingTarget)){if(r.temp){r.notice="\u5F85\u590D\u5236\u7684\u5F52\u6863\u5185\u5BB9\u4ECD\u4FDD\u7559\u5728\u539F Page\uFF0C\u8BF7\u8FD4\u56DE\u540E\u7EE7\u7EED\u5904\u7406\u3002",await p();return}r.pageUpdateLogAutoStatus="idle",await Z()}}async function Oo(e){let t=await D(),n=h(e);if(!n.ok)throw new Error(n.error);r.binding=await re(t,n.target,r.binding),Ce(t.id),r.candidates=_(t),r.error=void 0,r.notice="Change Log \u76EE\u6807\u5DF2\u5173\u8054",await p()}async function ko(e){let t=h(e);if(!t.ok)throw new Error(t.error);let n=figma.currentPage;r.pageUpdateLogBinding=await de(n,t.target,r.pageUpdateLogBinding),r.pageUpdateLogAutoStatus="idle",r.error=void 0,r.notice="\u5DF2\u7ED1\u5B9A\u5F53\u524D\u9875\u9762\u7684\u66F4\u65B0\u65E5\u5FD7\u76EE\u5F55",await p()}async function _o(e){let t=h(e);if(!t.ok)throw new Error(t.error);r.projectUpdateLogBinding=await Ie(t.target,r.projectUpdateLogBinding),r.projectUpdateLogAutoStatus="idle",r.error=void 0,r.notice="\u9879\u76EE Update Log \u5DF2\u7ED1\u5B9A",await p()}async function Fo(){Be(),r.projectUpdateLogAutoStatus="binding",r.error=void 0,r.notice="\u6B63\u5728\u67E5\u627E change log Page",await p();let e=await dn(r.projectUpdateLogBinding,async t=>{r.projectUpdateLogAutoStatus=t,r.notice=t==="creating-page"?"\u672A\u627E\u5230 change log Page\uFF0C\u6B63\u5728\u521B\u5EFA":t==="creating-log"?"\u6B63\u5728\u521B\u5EFA\u9879\u76EE Update Log":"\u6B63\u5728\u67E5\u627E\u9879\u76EE Update Log",await p()});r.projectUpdateLogBinding=e.binding,r.projectUpdateLogAutoStatus="idle",r.notice=e.createdPage?"\u5DF2\u521B\u5EFA Change Log Page\u3001\u9879\u76EE Update Log \u5E76\u5B8C\u6210\u7ED1\u5B9A":e.createdLog?"\u5DF2\u521B\u5EFA\u9879\u76EE Update Log \u5E76\u5B8C\u6210\u7ED1\u5B9A":"\u5DF2\u627E\u5230\u5E76\u7ED1\u5B9A\u9879\u76EE Update Log",await p()}async function Do(){if(!r.projectUpdateLogBinding)throw new Error("\u9879\u76EE Update Log \u5C1A\u672A\u7ED1\u5B9A");await sn(r.projectUpdateLogBinding),r.notice="\u5DF2\u5B9A\u4F4D\u9879\u76EE Update Log",await p()}function Mo(){if(!r.projectUpdateLogBinding)throw new Error("\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740\u5C1A\u672A\u7ED1\u5B9A");figma.openExternal(r.projectUpdateLogBinding.targetUrl)}async function jo(){let e=figma.currentPage;r.pageUpdateLogAutoStatus="scanning",r.error=void 0,r.notice="\u6B63\u5728\u626B\u63CF\u5F53\u524D Page \u7684\u9876\u5C42\u56FE\u5C42",await p();let t=await nn(e,r.pageUpdateLogBinding);if(figma.currentPage.id!==e.id){r.pageUpdateLogAutoStatus="idle",await Z();return}t?(r.pageUpdateLogBinding=t,r.pageUpdateLogAutoStatus="idle",r.notice="\u5DF2\u81EA\u52A8\u627E\u5230\u5E76\u7ED1\u5B9A\u5F53\u524D\u9875\u9762\u7684\u66F4\u65B0\u65E5\u5FD7\u76EE\u5F55"):(r.pageUpdateLogAutoStatus="not-found",r.notice=void 0),await p()}async function Go(){Be();let e=figma.currentPage;r.pageUpdateLogAutoStatus="creating",r.error=void 0,r.notice="\u6B63\u5728\u521B\u5EFA\u5F53\u524D\u9875\u9762\u7684\u66F4\u65B0\u65E5\u5FD7\u76EE\u5F55",await p();let t=await et(e,r.pageUpdateLogBinding);if(figma.currentPage.id!==e.id){r.pageUpdateLogAutoStatus="idle",await Z();return}r.pageUpdateLogBinding=t.binding,r.pageUpdateLogAutoStatus="idle",figma.currentPage.selection=[t.node],figma.viewport.scrollAndZoomIntoView([t.node]),r.notice="Page Update Log \u5DF2\u521B\u5EFA\u5E76\u7ED1\u5B9A\u5230\u5F53\u524D\u9875\u9762",await p()}async function $o(){if(r.componentUpdate.status==="checking"||r.componentUpdate.status==="updating")return;r.componentUpdate={status:"checking",changedLabels:[]},r.error=void 0,r.notice=void 0,await p();let e=await ut();r.componentUpdate=e.changedAssets.length>0?{status:"update-available",changedLabels:e.changedLabels}:{status:"current",changedLabels:[]},r.notice=e.changedAssets.length>0?`\u53D1\u73B0 ${e.changedAssets.length} \u4E2A\u7EC4\u4EF6\u66F4\u65B0\uFF0C\u8BF7\u786E\u8BA4\u540E\u66F4\u65B0`:"\u5F53\u524D\u7EC4\u4EF6\u5DF2\u662F\u6700\u65B0\u53D1\u5E03\u7248\u672C",await p()}async function Ko(){if(r.componentUpdate.status!=="update-available")return;r.componentUpdate={...r.componentUpdate,status:"updating"},r.error=void 0,r.notice=void 0,await p();let e=await mt();r.componentUpdate={status:"current",changedLabels:[]},r.notice=e.length>0?`\u7EC4\u4EF6\u5DF2\u66F4\u65B0\uFF1A${e.join("\u3001")}`:"\u5F53\u524D\u7EC4\u4EF6\u5DF2\u662F\u6700\u65B0\u53D1\u5E03\u7248\u672C",await p()}async function Wo(e){let t=e.changelogProjectUrl.trim();if(!t)r.settings={changelogProjectUrl:""};else{let n=h(t);if(!n.ok)throw new Error(n.error);r.settings={changelogProjectUrl:C(n.target.url)}}await Je(r.settings),r.error=void 0,r.notice=r.settings.changelogProjectUrl?"Changelog \u9879\u76EE\u8DF3\u8F6C\u5730\u5740\u5DF2\u4FDD\u5B58":"Changelog \u9879\u76EE\u8DF3\u8F6C\u5730\u5740\u5DF2\u6E05\u9664",await p()}async function Vo(){let[e,t]=await Promise.all([Ee(),ne()]),n={kind:Oe,version:ke,exportedAt:new Date().toISOString(),pluginId:figma.pluginId??"",settings:e,wecomWebhook:t,bindingIndex:k(),projectUpdateLogBinding:on(),pageUpdateLogBindings:rn()},o=JSON.stringify(n,null,2);if(Pe(o)>_e)throw new Error("\u914D\u7F6E\u5185\u5BB9\u8D85\u8FC7 512 KB\uFF0C\u6682\u65F6\u65E0\u6CD5\u5BFC\u51FA");Re({type:"CONFIG_EXPORT",filename:Jo(new Date),content:o})}async function Ho(e){if(Pe(e)>_e)throw new Error("\u914D\u7F6E\u6587\u4EF6\u8D85\u8FC7 512 KB\uFF0C\u8BF7\u786E\u8BA4\u9009\u62E9\u4E86\u6B63\u786E\u7684\u6587\u4EF6");let t=pt(e);if(!t.ok)throw new Error(t.error);let{backup:n}=t,o=zo(n.settings),i=n.wecomWebhook.trim();if(i){let s=B(i);if(!s.ok)throw new Error(s.error)}for(let s of n.bindingIndex)it(s.targetUrl);n.projectUpdateLogBinding&&it(n.projectUpdateLogBinding.targetUrl);for(let s of n.pageUpdateLogBindings)it(s.targetUrl);await Je(o),await Te(i),kt(n.bindingIndex);let a=an(n.projectUpdateLogBinding,n.pageUpdateLogBindings);r.settings=await Ee();let d=await ne();r.wecomWebhookConfigured=d?B(d).ok:!1,r.projectUpdateLogBinding=await q(),await Z({post:!1}),r.error=void 0,r.notice=["\u914D\u7F6E\u5BFC\u5165\u5B8C\u6210",`\u6062\u590D ${n.bindingIndex.length} \u6761\u5386\u53F2\u7ED1\u5B9A`,`\u5BFC\u5165 ${a.imported} \u6761\u65E5\u5FD7\u7ED1\u5B9A`,a.skipped>0?`\u8DF3\u8FC7 ${a.skipped} \u6761\u4E0D\u5C5E\u4E8E\u5F53\u524D\u6587\u4EF6\u7684\u9875\u9762\u7ED1\u5B9A`:""].filter(Boolean).join("\uFF1B"),await p()}function zo(e){let t=e.changelogProjectUrl.trim();if(!t)return{changelogProjectUrl:""};let n=h(t);if(!n.ok)throw new Error(n.error);return{changelogProjectUrl:C(n.target.url)}}function it(e){let t=h(e);if(!t.ok)throw new Error(`\u914D\u7F6E\u6587\u4EF6\u5305\u542B\u65E0\u6548\u7684 Figma \u5730\u5740\uFF1A${t.error}`)}function Jo(e){let t=n=>String(n).padStart(2,"0");return["prototype-changelog-config-",e.getFullYear(),t(e.getMonth()+1),t(e.getDate()),"-",t(e.getHours()),t(e.getMinutes()),t(e.getSeconds()),".json"].join("")}async function qo(e){if(r.wecomSending)return;let t=await Xo(e),n=await mn(figma.currentPage.selection);if(r.projectUpdateLogBinding=await q(),!r.projectUpdateLogBinding)throw new Error("\u8BF7\u5148\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u7ED1\u5B9A\u201C\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740\u201D");let o=bt({pageUrl:r.projectUpdateLogBinding.targetUrl,details:n,sentAt:R(),senderName:st().name}),i=Pe(o);if(i>4096)throw new Error(`\u683C\u5F0F\u5316\u540E\u7684\u6D88\u606F\u4E3A ${i} \u5B57\u8282\uFF0C\u8D85\u8FC7\u4F01\u5FAE markdown_v2 \u7684 ${4096} \u5B57\u8282\u9650\u5236\uFF0C\u8BF7\u51CF\u5C11\u6240\u9009\u66F4\u65B0\u8BB0\u5F55`);r.wecomSending=!0,r.wecomSendKind="rich",r.error=void 0,r.notice=`\u6B63\u5728\u53D1\u9001 ${n.length} \u6761\u66F4\u65B0\u8BB0\u5F55\u7684\u683C\u5F0F\u6587\u672C\u6D88\u606F`,await p(),Re({type:"SEND_WECOM_RICH_MESSAGE",webhookUrl:t,content:o})}async function Yo(e){let t=B(e.trim());if(!t.ok)throw new Error(t.error);await Te(t.url),r.wecomWebhookConfigured=!0,r.error=void 0,r.notice="\u4F01\u4E1A\u5FAE\u4FE1\u7FA4\u673A\u5668\u4EBA Webhook \u5DF2\u7ED1\u5B9A",await p()}function st(){let e=figma.pluginId;try{let t=figma.currentUser?.name.trim();return t?t.toLowerCase()==="anonymous"?{status:"anonymous",pluginId:e}:{status:"available",name:t,pluginId:e}:{status:"unavailable",pluginId:e}}catch(t){return{status:ce(t).toLowerCase().includes("currentuser")?"permission-missing":"unavailable",pluginId:e}}}function gt(){let e=st();if(e.status==="available"&&e.name)return e.name;throw e.status==="permission-missing"?new Error("\u65E0\u6CD5\u8BFB\u53D6\u5F53\u524D Figma \u8D26\u53F7\u540D\u79F0\uFF0C\u8BF7\u91CD\u65B0\u5BFC\u5165\u5DF2\u58F0\u660E currentuser \u6743\u9650\u7684\u63D2\u4EF6"):e.status==="anonymous"?new Error("\u5F53\u524D Figma \u7528\u6237\u4E3A\u533F\u540D\u72B6\u6001\uFF0C\u65E0\u6CD5\u5199\u5165\u64CD\u4F5C\u4EBA\u540D\u79F0"):new Error("\u6682\u65F6\u65E0\u6CD5\u8BFB\u53D6\u5F53\u524D Figma \u8D26\u53F7\u540D\u79F0\uFF0C\u8BF7\u786E\u8BA4\u5DF2\u767B\u5F55\u540E\u91CD\u8BD5")}async function Xo(e){let t=e?.trim()??"";if(t){let o=B(t);if(!o.ok)throw new Error(o.error);t=o.url,await Te(t),r.wecomWebhookConfigured=!0}else t=await ne();if(!t)throw new Error("\u8BF7\u5148\u7C98\u8D34\u4F01\u4E1A\u5FAE\u4FE1\u7FA4\u673A\u5668\u4EBA\u7684 Webhook \u5730\u5740");let n=B(t);if(!n.ok)throw new Error(n.error);return n.url}async function Zo(e,t){if(!r.wecomSending)return;let n=r.wecomSendKind;if(r.wecomSending=!1,r.wecomSendKind=void 0,!e)throw new Error(t||"\u4F01\u5FAE\u6D4B\u8BD5\u8BF7\u6C42\u53D1\u9001\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC\u540E\u91CD\u8BD5");r.error=void 0,r.notice=n==="rich"?"\u4F01\u5FAE\u6D88\u606F\u5DF2\u53D1\u51FA\uFF0C\u8BF7\u524D\u5F80\u76EE\u6807\u7FA4\u804A\u786E\u8BA4":"\u4F01\u5FAE\u6D4B\u8BD5\u8BF7\u6C42\u5DF2\u53D1\u51FA\uFF0C\u8BF7\u524D\u5F80\u76EE\u6807\u7FA4\u804A\u786E\u8BA4\u662F\u5426\u6536\u5230",await p()}function Qo(){let e=r.settings.changelogProjectUrl.trim();if(!e)throw new Error("\u5C1A\u672A\u7ED1\u5B9A Changelog \u9879\u76EE\u8DF3\u8F6C\u5730\u5740");figma.openExternal(C(e))}function er(){figma.openExternal("https://xcnkdr7a342z.feishu.cn/wiki/PK2Ywmm46iD3mwkcSd1cfqW8nCf?from=from_copylink")}async function tr(){if(Be(),r.generating)return;if(r.temp)throw new Error("\u8BF7\u5148\u5904\u7406\u753B\u5E03\u4E2D\u5DF2\u6709\u7684\u5F85\u590D\u5236\u5185\u5BB9");let e=await D(),t=gt(),n=r.settings.changelogProjectUrl.trim();if(!n)throw new Error("\u8BF7\u5148\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u914D\u7F6E Changelog \u9879\u76EE\u8DF3\u8F6C\u5730\u5740");let o=h(n);if(!o.ok)throw new Error(o.error);let i=C(o.target.url);r.generating=!0,r.error=void 0,r.notice="\u6B63\u5728\u521B\u5EFA\u521D\u59CB Change Log",await p();try{let a=await zt(e,i,t);r.temp=a.temp,r.generating=!1,r.notice="\u521D\u59CB Change Log \u5DF2\u751F\u6210\u5E76\u9009\u4E2D\uFF0C\u8BF7\u4F7F\u7528 Figma \u539F\u751F\u5FEB\u6377\u952E\u590D\u5236",await p()}catch(a){throw r.generating=!1,a}}async function nr(e){let t=await D(),n=k().find(o=>o.archiveKey===e);if(!n)throw new Error("\u8BE5\u5386\u53F2\u5173\u8054\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u8F93\u5165\u65B0\u7684 Change Log \u94FE\u63A5");r.binding=await _t(t,n),r.candidates=_(t),r.error=void 0,r.notice="\u5DF2\u4E3A\u5F53\u524D\u5F52\u6863\u4E3B\u4F53\u5EFA\u7ACB\u7CBE\u786E\u5173\u8054",await p()}function or(e){let t=k().find(n=>n.archiveKey===e);if(!t)throw new Error("\u8BE5\u5386\u53F2\u5173\u8054\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u8F93\u5165\u65B0\u7684 Change Log \u94FE\u63A5");figma.openExternal(t.targetUrl)}async function En(e,t,n){if(Be(),r.generating)return;r.form=e;let o=Tt(e);if(St(o)){let s=Object.keys(o)[0];throw s&&Re({type:"FOCUS_FIELD",field:s}),new Error("\u8BF7\u5148\u4FEE\u6B63\u8868\u5355\u4E2D\u7684\u95EE\u9898")}let{content:i,ownerFrame:a}=lr(),d=N(a);if(!d)throw new Error("\u65E0\u6CD5\u786E\u5B9A\u5F53\u524D\u539F\u578B\u6240\u5C5E\u7684 Page");if(t){let s=h(t);if(!s.ok)throw new Error(s.error);r.binding=await re(a,s.target,r.binding),Ce(a.id)}if(!r.binding)throw new Error("\u8BF7\u5148\u5173\u8054 Change Log \u76EE\u6807");if(n){let s=h(n);if(!s.ok)throw new Error(s.error);r.pageUpdateLogBinding=await de(d,s.target,r.pageUpdateLogBinding)}else r.pageUpdateLogBinding=await Y(d);if(!r.pageUpdateLogBinding)throw new Error("\u8BF7\u5148\u5173\u8054\u5F53\u524D Page \u7684 Page Update Log selection link");if(r.projectUpdateLogBinding=await q(),!r.projectUpdateLogBinding)throw new Error("\u8BF7\u5148\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u7ED1\u5B9A\u9879\u76EE Update Log");if(r.binding.sourceFrameName!==a.name){let s=Ct(r.binding.targetUrl);if(!s)throw new Error("\u73B0\u6709\u76EE\u6807\u5173\u8054\u5DF2\u635F\u574F\uFF0C\u8BF7\u91CD\u65B0\u5173\u8054");r.binding=await re(a,s,r.binding)}r.generating=!0,r.error=void 0,r.notice=e.archiveMode==="image"?"\u6B63\u5728\u52A0\u8F7D\u7EC4\u4EF6\u5E76\u5C06\u9009\u4E2D\u56FE\u5C42\u751F\u6210 PNG":"\u6B63\u5728\u52A0\u8F7D\u7EC4\u4EF6\u5E76\u51BB\u7ED3\u539F\u578B\u5185\u5BB9",await Tn(),await p();try{let s=gt(),c=Date.now(),f=await Jt(i,a,r.binding,e,s),m=((Date.now()-c)/1e3).toFixed(1);r.temp=f.temp,r.generating=!1,r.notice=`\u5185\u5BB9\u5DF2\u751F\u6210\u5E76\u9009\u4E2D\uFF0C\u7528\u65F6 ${m} \u79D2\u3002\u8BF7\u4F7F\u7528 Figma \u539F\u751F\u5FEB\u6377\u952E\u590D\u5236`,await p()}catch(s){throw r.generating=!1,s}}async function rr(e){await ve();let t=await fr();figma.currentPage.selection=[t],await En(e)}async function ir(){let e=await Sn();figma.currentPage.selection=[e],figma.viewport.scrollAndZoomIntoView([e]),r.notice="\u5DF2\u91CD\u65B0\u9009\u4E2D\u751F\u6210\u5185\u5BB9",await p()}async function ar(){await ve(),r.notice="\u4E34\u65F6\u751F\u6210\u5185\u5BB9\u5DF2\u5220\u9664\uFF0C\u53EF\u91CD\u65B0\u751F\u6210",await p()}async function dr(){if(r.openingTarget)return;r.openingTarget=!0,await Sn();let e=r.temp;if(!e)throw new Error("\u751F\u6210\u5185\u5BB9\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u91CD\u65B0\u751F\u6210");if(e.kind==="initial-container"){await sr(e);return}if(!r.binding){let a=await D();r.binding=oe(a)}if(!r.binding)throw new Error("\u76EE\u6807\u5173\u8054\u5DF2\u4E22\u5931\uFF0C\u8BF7\u91CD\u65B0\u5173\u8054\u540E\u518D\u6253\u5F00");let t=await D(),n=N(t);if(!n)throw new Error("\u65E0\u6CD5\u786E\u5B9A\u5F53\u524D\u539F\u578B\u6240\u5C5E\u7684 Page");if(r.pageUpdateLogBinding=r.pageUpdateLogBinding??await Y(n),!r.pageUpdateLogBinding)throw new Error("\u5F53\u524D Page \u7684 Page Update Log \u5173\u8054\u5DF2\u4E22\u5931\uFF0C\u8BF7\u91CD\u65B0\u751F\u6210\u5E76\u7ED1\u5B9A");if(r.projectUpdateLogBinding=r.projectUpdateLogBinding??await q(),!r.projectUpdateLogBinding)throw new Error("\u9879\u76EE Update Log \u5173\u8054\u5DF2\u4E22\u5931\uFF0C\u8BF7\u5148\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u91CD\u65B0\u7ED1\u5B9A");r.error=void 0,r.notice="\u6B63\u5728\u751F\u6210\u9875\u9762\u4E0E\u9879\u76EE\u66F4\u65B0\u65E5\u5FD7\u5E76\u6253\u5F00 Change Log",await p();let o=!1,i=!1;try{let a={page:n,binding:r.pageUpdateLogBinding,operationId:`${e.archiveKey}:${e.createdAt}`,frameId:e.sourceNodeId,frameName:e.sourceFrameName,archiveDate:e.archiveDate,createdAt:e.createdAt,creatorName:e.creatorName??gt(),bodyText:e.bodyText??r.form.bodyText.trim(),referenceTitle:e.referenceTitle??r.form.linkTitle.trim(),referenceUrl:e.referenceUrl??r.form.linkUrl.trim(),changelogTargetUrl:e.targetUrl};await tt(a),o=!0,await tt({...a,page:await ur(r.projectUpdateLogBinding.pageId),binding:r.projectUpdateLogBinding}),i=!0,figma.openExternal(e.targetUrl)}catch(a){throw r.openingTarget=!1,o||i?new Error(`${o?"\u9875\u9762\u66F4\u65B0\u65E5\u5FD7\u5DF2\u751F\u6210":"\u9875\u9762\u66F4\u65B0\u65E5\u5FD7\u672A\u5B8C\u6210"}\uFF0C${i?"\u9879\u76EE\u66F4\u65B0\u65E5\u5FD7\u5DF2\u751F\u6210":"\u9879\u76EE\u66F4\u65B0\u65E5\u5FD7\u672A\u5B8C\u6210"}\uFF1B\u526A\u8D34\u677F\u5185\u5BB9\u672A\u88AB\u4FEE\u6539\u3002${ce(a)}`):a}await ve(),r.openingTarget=!1,r.notice="\u9875\u9762\u4E0E\u9879\u76EE\u66F4\u65B0\u65E5\u5FD7\u5747\u5DF2\u7F6E\u9876\uFF0CChange Log \u8DF3\u8F6C\u5DF2\u53D1\u8D77\u3002\u8BF7\u5728\u76EE\u6807\u4F4D\u7F6E\u7C98\u8D34\u5E76\u7F6E\u9876\u3002",await p()}async function sr(e){let t=await D(),n=h(e.targetUrl);if(!n.ok)throw r.openingTarget=!1,new Error("\u5DF2\u914D\u7F6E\u7684 Changelog \u9879\u76EE\u5730\u5740\u65E0\u6548\uFF0C\u8BF7\u91CD\u65B0\u914D\u7F6E");r.error=void 0,r.notice="\u6B63\u5728\u6253\u5F00 Changelog \u9879\u76EE",await p();try{Dt(t),figma.openExternal(C(n.target.url)),await ve(),figma.currentPage.selection=[t],r.openingTarget=!1,r.binding=oe(t),r.candidates=_(t),r.notice="\u5DF2\u6253\u5F00 Changelog \u9879\u76EE\u3002\u7C98\u8D34\u540E\u8BF7\u590D\u5236\u65B0\u5BB9\u5668\u7684 selection link\uFF0C\u8FD4\u56DE\u539F\u578B\u6587\u4EF6\u5B8C\u6210\u7CBE\u786E\u5173\u8054",await p()}catch(o){throw r.openingTarget=!1,o}}function gr(){if(!r.binding)throw new Error("\u5F53\u524D\u5F52\u6863\u4E3B\u4F53\u5C1A\u672A\u5173\u8054 Change Log \u76EE\u6807");figma.openExternal(r.binding.targetUrl)}async function cr(){let e=figma.currentPage;if(r.pageUpdateLogBinding=r.pageUpdateLogBinding??await Y(e),!r.pageUpdateLogBinding)throw new Error("\u5F53\u524D Page \u5C1A\u672A\u5173\u8054 Page Update Log");await gn(e,r.pageUpdateLogBinding),r.notice="\u5DF2\u5B9A\u4F4D\u5F53\u524D Page \u7684 Page Update Log",await p()}async function pr(){let e=await D();Ft(e),r.binding=void 0,r.candidates=_(e),r.notice="\u7CBE\u786E\u5173\u8054\u5DF2\u79FB\u9664\uFF0C\u8BF7\u8F93\u5165\u65B0\u7684\u76EE\u6807\u94FE\u63A5",await p()}async function Nn(e,t){r.sourceNodeId=e,r.ownerFrameId=t;let n=await figma.getNodeByIdAsync(t);if(!z(n)){r.binding=void 0,r.candidates=[];return}r.binding=oe(n),r.candidates=_(n);let o=N(n);r.pageUpdateLogBinding=o?await Y(o):void 0}async function Tn(){let e=await H();await jt(e,r.form)}function lr(){let{node:e,ownerFrame:t}=Ae();if(!e||!t||e.id!==r.sourceNodeId||t.id!==r.ownerFrameId)throw new Error("\u5F53\u524D\u9009\u62E9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u6700\u521D\u7684\u5F52\u6863\u5185\u5BB9");return{content:e,ownerFrame:t}}async function fr(){if(!r.sourceNodeId)throw new Error("\u8BF7\u5148\u9009\u62E9\u9700\u8981\u5F52\u6863\u7684\u5C40\u90E8\u5185\u5BB9");let e=await figma.getNodeByIdAsync(r.sourceNodeId);if(!ct(e))throw new Error("\u539F\u5F52\u6863\u5185\u5BB9\u5DF2\u4E0D\u5B58\u5728");let t=Xe(e);if(!t||t.id!==r.ownerFrameId)throw new Error("\u5F52\u6863\u5185\u5BB9\u5DF2\u88AB\u79FB\u52A8\u5230\u53E6\u4E00\u4E2A\u9875\u9762\u7EA7\u5F52\u6863\u4E3B\u4F53");return e}async function D(){if(!r.ownerFrameId)throw new Error("\u6CA1\u6709\u627E\u5230\u5F52\u6863\u5185\u5BB9\u6240\u5C5E\u7684\u9875\u9762\u7EA7\u539F\u578B\u3001\u7EC4\u4EF6\u6216\u7EC4\u4EF6\u5B9E\u4F8B");let e=await figma.getNodeByIdAsync(r.ownerFrameId);if(!z(e))throw new Error("\u7528\u4E8E\u76EE\u6807\u5173\u8054\u7684\u9875\u9762\u7EA7\u5F52\u6863\u4E3B\u4F53\u5DF2\u4E0D\u5B58\u5728");return e}async function Sn(){if(!r.temp)throw new Error("\u751F\u6210\u5185\u5BB9\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u91CD\u65B0\u751F\u6210");let e=await figma.getNodeByIdAsync(r.temp.nodeId);if(!ct(e))throw V(r.temp.nodeId),r.temp=void 0,new Error("\u751F\u6210\u5185\u5BB9\u5DF2\u88AB\u5220\u9664\uFF0C\u8BF7\u91CD\u65B0\u751F\u6210");if(!qe(e))throw V(r.temp.nodeId),r.temp=void 0,new Error("\u751F\u6210\u5185\u5BB9\u6807\u8BC6\u5DF2\u4E22\u5931\uFF0C\u8BF7\u91CD\u65B0\u751F\u6210");return e}async function ve(){if(r.temp){let e=await figma.getNodeByIdAsync(r.temp.nodeId);e&&"remove"in e&&e.remove(),V(r.temp.nodeId)}r.temp=void 0}async function p(){let e=figma.currentPage,t=e.selection,[n,o]=await Promise.all([mr(t),hn(t)]),i={currentPageId:e.id,currentPageName:e.name,selection:n,form:r.form,binding:r.binding,pageUpdateLogBinding:r.pageUpdateLogBinding,pageUpdateLogAutoStatus:r.pageUpdateLogAutoStatus,projectUpdateLogBinding:r.projectUpdateLogBinding,projectUpdateLogAutoStatus:r.projectUpdateLogAutoStatus,componentUpdate:r.componentUpdate,settings:r.settings,wecomWebhookConfigured:r.wecomWebhookConfigured,wecomSending:r.wecomSending,wecomSelection:o,figmaCurrentUser:st(),candidates:r.candidates.map(a=>({...a,isExact:!1})),targetBindingRequired:!!r.ownerFrameId&&!r.binding&&Se()===r.ownerFrameId,temp:r.temp,stage:r.generating?"generating":r.temp?"ready-to-copy":"editing",openingTarget:r.openingTarget,notice:r.notice,error:r.error};Re({type:"SNAPSHOT",snapshot:i})}async function ur(e){let t=await figma.getNodeByIdAsync(e);if(t?.type!=="PAGE")throw new Error("\u9879\u76EE Update Log \u6240\u5C5E Page \u5DF2\u4E0D\u5B58\u5728");return t}function Be(){if(r.componentUpdate.status==="update-available")throw new Error("\u53D1\u73B0\u7EC4\u4EF6\u65B0\u7248\u672C\uFF0C\u8BF7\u5148\u5728\u8BBE\u7F6E\u4E2D\u5B8C\u6210\u7EC4\u4EF6\u66F4\u65B0");if(r.componentUpdate.status==="checking"||r.componentUpdate.status==="updating")throw new Error("\u7EC4\u4EF6\u7248\u672C\u5904\u7406\u4E2D\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5")}async function mr(e){if(r.temp&&r.sourceNodeId){let t=await figma.getNodeByIdAsync(r.sourceNodeId),n=r.ownerFrameId?await figma.getNodeByIdAsync(r.ownerFrameId):void 0;return ct(t)&&z(n)?{status:"valid",nodeId:t.id,name:t.name,nodeType:t.type,pageName:N(n)?.name,ownerFrameId:n.id,ownerFrameName:n.name,message:"\u5DF2\u751F\u6210\u5F85\u590D\u5236\u5185\u5BB9"}:{status:"valid",nodeId:r.temp.contentNodeId,name:r.temp.contentNodeName,pageName:z(n)?N(n)?.name:void 0,ownerFrameId:r.temp.sourceNodeId,ownerFrameName:r.temp.sourceFrameName,message:"\u5DF2\u751F\u6210\u5F85\u590D\u5236\u5185\u5BB9"}}return Ae(e).summary}function Re(e){figma.ui.postMessage(e)}function ce(e){return e instanceof Error?e.message:String(e)}function ct(e){return!!(e&&"visible"in e&&"remove"in e)}})();
+  // src/shared/config-backup.ts
+  var CONFIG_BACKUP_KIND = "prototype-changelog-config";
+  var CONFIG_BACKUP_VERSION = 2;
+  var CONFIG_BACKUP_MAX_BYTES = 512 * 1024;
+  function parseConfigBackup(content) {
+    let value;
+    try {
+      value = JSON.parse(content);
+    } catch {
+      return { ok: false, error: "\u914D\u7F6E\u6587\u4EF6\u4E0D\u662F\u6709\u6548\u7684 JSON \u6587\u4EF6" };
+    }
+    if (!value || typeof value !== "object") {
+      return { ok: false, error: "\u914D\u7F6E\u6587\u4EF6\u7ED3\u6784\u65E0\u6548" };
+    }
+    const backup = value;
+    if (backup.kind !== CONFIG_BACKUP_KIND) {
+      return { ok: false, error: "\u8FD9\u4E0D\u662F Prototype Changelog \u914D\u7F6E\u6587\u4EF6" };
+    }
+    if (backup.version !== 1 && backup.version !== CONFIG_BACKUP_VERSION) {
+      return {
+        ok: false,
+        error: `\u6682\u4E0D\u652F\u6301\u6B64\u914D\u7F6E\u6587\u4EF6\u7248\u672C\uFF1A${String(backup.version)}`
+      };
+    }
+    if (!hasValidCommonBackupFields(backup)) {
+      return { ok: false, error: "\u914D\u7F6E\u6587\u4EF6\u5185\u5BB9\u4E0D\u5B8C\u6574\u6216\u5DF2\u635F\u574F" };
+    }
+    const wecomRobots = backup.version === 1 ? legacyWebhookRobots(backup.wecomWebhook) : Array.isArray(backup.wecomRobots) && backup.wecomRobots.every(isWecomRobot) ? backup.wecomRobots : void 0;
+    if (!wecomRobots) {
+      return { ok: false, error: "\u914D\u7F6E\u6587\u4EF6\u5185\u5BB9\u4E0D\u5B8C\u6574\u6216\u5DF2\u635F\u574F" };
+    }
+    return {
+      ok: true,
+      backup: {
+        kind: CONFIG_BACKUP_KIND,
+        version: CONFIG_BACKUP_VERSION,
+        exportedAt: backup.exportedAt,
+        pluginId: backup.pluginId,
+        settings: backup.settings,
+        wecomRobots,
+        bindingIndex: backup.bindingIndex,
+        projectUpdateLogBinding: backup.projectUpdateLogBinding,
+        pageUpdateLogBindings: backup.pageUpdateLogBindings
+      }
+    };
+  }
+  function hasValidCommonBackupFields(backup) {
+    return typeof backup.exportedAt === "string" && typeof backup.pluginId === "string" && isPluginSettings(backup.settings) && Array.isArray(backup.bindingIndex) && backup.bindingIndex.every(isBindingRecord) && Array.isArray(backup.pageUpdateLogBindings) && backup.pageUpdateLogBindings.every(isPageUpdateLogBindingRecord) && (backup.projectUpdateLogBinding === void 0 || isPageUpdateLogBindingRecord(
+      backup.projectUpdateLogBinding
+    ));
+  }
+  function legacyWebhookRobots(value) {
+    if (typeof value !== "string") return void 0;
+    const webhookUrl = value.trim();
+    return webhookUrl ? [
+      {
+        id: "legacy-default-robot",
+        name: DEFAULT_WECOM_ROBOT_NAME,
+        webhookUrl
+      }
+    ] : [];
+  }
+  function isWecomRobot(value) {
+    if (!value || typeof value !== "object") return false;
+    const robot = value;
+    return typeof robot.id === "string" && typeof robot.name === "string" && typeof robot.webhookUrl === "string";
+  }
+  function isBindingRecord(value) {
+    if (!value || typeof value !== "object") return false;
+    const record = value;
+    return record.schemaVersion === SCHEMA_VERSION && typeof record.archiveKey === "string" && typeof record.sourceFileIdentity === "string" && typeof record.sourceNodeId === "string" && typeof record.sourceFrameName === "string" && typeof record.targetUrl === "string" && typeof record.targetFileKey === "string" && (record.targetNodeId === void 0 || typeof record.targetNodeId === "string") && typeof record.targetFileName === "string" && typeof record.createdAt === "string" && typeof record.updatedAt === "string";
+  }
+  function isPageUpdateLogBindingRecord(value) {
+    if (!value || typeof value !== "object") return false;
+    const record = value;
+    return record.schemaVersion === SCHEMA_VERSION && typeof record.pageId === "string" && typeof record.pageName === "string" && typeof record.nodeId === "string" && typeof record.nodeName === "string" && typeof record.targetUrl === "string" && typeof record.targetFileKey === "string" && typeof record.createdAt === "string" && typeof record.updatedAt === "string";
+  }
+  function isPluginSettings(value) {
+    if (!value || typeof value !== "object") return false;
+    return typeof value.changelogProjectUrl === "string";
+  }
+
+  // src/plugin/component-library.ts
+  var ASSETS = {
+    changelog: {
+      key: CHANGELOG_COMPONENT_KEY,
+      cacheKey: PLUGIN_DATA_KEYS.componentNodeId,
+      label: "Change Log"
+    },
+    "changelog-container": {
+      key: CHANGELOG_CONTAINER_COMPONENT_KEY,
+      cacheKey: PLUGIN_DATA_KEYS.changelogContainerComponentNodeId,
+      label: "Changelog \u76EE\u5F55"
+    },
+    "page-update-log": {
+      key: PAGE_UPDATE_LOG_COMPONENT_KEY,
+      cacheKey: PLUGIN_DATA_KEYS.pageUpdateLogComponentNodeId,
+      label: "Page Update Log"
+    },
+    "page-update-log-detail": {
+      key: PAGE_UPDATE_LOG_DETAIL_COMPONENT_KEY,
+      cacheKey: PLUGIN_DATA_KEYS.pageUpdateLogDetailComponentNodeId,
+      label: "PageUpdateLogDetail"
+    }
+  };
+  var ASSET_IDS = Object.keys(ASSETS);
+  var FINGERPRINT_VERSION = "semantic-v2";
+  var VOLATILE_FINGERPRINT_FIELDS = /* @__PURE__ */ new Set([
+    "absoluteBoundingBox",
+    "absoluteRenderBounds",
+    "absoluteTransform",
+    "boundVariables",
+    "componentId",
+    "componentSetId",
+    "componentSets",
+    "components",
+    "destinationId",
+    "editorType",
+    "explicitVariableModes",
+    "id",
+    "lastModified",
+    "linkAccess",
+    "nodeId",
+    "prototypeStartNodeID",
+    "resolvedVariableModes",
+    "role",
+    "styles",
+    "thumbnailUrl",
+    "transitionNodeID",
+    "version"
+  ]);
+  var pendingComponents = /* @__PURE__ */ new Map();
+  var pendingFingerprints = /* @__PURE__ */ new Map();
+  var componentLoadRequests = /* @__PURE__ */ new Map();
+  async function getLibraryComponent(assetId) {
+    const activeRequest = componentLoadRequests.get(assetId);
+    if (activeRequest) return activeRequest;
+    const request = loadLibraryComponent(assetId);
+    componentLoadRequests.set(assetId, request);
+    try {
+      return await request;
+    } finally {
+      if (componentLoadRequests.get(assetId) === request) {
+        componentLoadRequests.delete(assetId);
+      }
+    }
+  }
+  async function loadLibraryComponent(assetId) {
+    const cached = await getCachedComponent(assetId);
+    if (cached) return cached;
+    const component = await importAsset(assetId);
+    cacheComponent(assetId, component);
+    return component;
+  }
+  async function checkComponentUpdates() {
+    const storedFingerprints = readFingerprints();
+    const baselines = /* @__PURE__ */ new Map();
+    await Promise.all(
+      ASSET_IDS.map(async (assetId) => {
+        const stored = storedFingerprints[assetId];
+        if (stored && isCurrentFingerprint(stored)) {
+          baselines.set(assetId, stored);
+          return;
+        }
+        const cached = await getCachedComponent(assetId);
+        baselines.set(
+          assetId,
+          cached ? await fingerprintComponent(cached) : void 0
+        );
+      })
+    );
+    const imported = await Promise.all(
+      ASSET_IDS.map(async (assetId) => ({
+        assetId,
+        component: await importAsset(assetId)
+      }))
+    );
+    const latest = await Promise.all(
+      imported.map(async ({ assetId, component }) => ({
+        assetId,
+        component,
+        fingerprint: await fingerprintComponent(component)
+      }))
+    );
+    pendingComponents = /* @__PURE__ */ new Map();
+    pendingFingerprints = /* @__PURE__ */ new Map();
+    const changedAssets = [];
+    const nextFingerprints = { ...storedFingerprints };
+    for (const item of latest) {
+      const baseline = baselines.get(item.assetId);
+      if (baseline && baseline !== item.fingerprint) {
+        changedAssets.push(item.assetId);
+        pendingComponents.set(item.assetId, item.component);
+        pendingFingerprints.set(item.assetId, item.fingerprint);
+        continue;
+      }
+      cacheComponent(item.assetId, item.component);
+      nextFingerprints[item.assetId] = item.fingerprint;
+    }
+    writeFingerprints(nextFingerprints);
+    writePendingAssets(changedAssets);
+    return {
+      changedAssets,
+      changedLabels: changedAssets.map(
+        (assetId) => ASSETS[assetId].label
+      )
+    };
+  }
+  async function applyComponentUpdates() {
+    const pendingAssets = readPendingAssets();
+    if (pendingAssets.length === 0) return [];
+    const fingerprints = readFingerprints();
+    const updatedLabels = [];
+    for (const assetId of pendingAssets) {
+      const component = pendingComponents.get(assetId) ?? await importAsset(assetId);
+      const fingerprint = pendingFingerprints.get(assetId) ?? await fingerprintComponent(component);
+      cacheComponent(assetId, component);
+      fingerprints[assetId] = fingerprint;
+      updatedLabels.push(ASSETS[assetId].label);
+    }
+    writeFingerprints(fingerprints);
+    writePendingAssets([]);
+    pendingComponents.clear();
+    pendingFingerprints.clear();
+    return updatedLabels;
+  }
+  function getPendingComponentUpdateLabels() {
+    return readPendingAssets().map((assetId) => ASSETS[assetId].label);
+  }
+  async function getCachedComponent(assetId) {
+    const asset = ASSETS[assetId];
+    const nodeId = figma.root.getPluginData(asset.cacheKey);
+    if (!nodeId) return void 0;
+    const node = await figma.getNodeByIdAsync(nodeId);
+    if (node?.type === "COMPONENT" && node.key === asset.key) {
+      return node;
+    }
+    figma.root.setPluginData(asset.cacheKey, "");
+    return void 0;
+  }
+  async function importAsset(assetId) {
+    return figma.importComponentByKeyAsync(ASSETS[assetId].key);
+  }
+  function cacheComponent(assetId, component) {
+    figma.root.setPluginData(ASSETS[assetId].cacheKey, component.id);
+  }
+  async function fingerprintComponent(component) {
+    const exported = await component.exportAsync({
+      format: "JSON_REST_V1"
+    });
+    const serialized = JSON.stringify(
+      normalizeFingerprintValue(exported)
+    );
+    let first = 2166136261;
+    let second = 5381;
+    for (let index = 0; index < serialized.length; index += 1) {
+      const code = serialized.charCodeAt(index);
+      first = Math.imul(first ^ code, 16777619);
+      second = Math.imul(second, 33) ^ code;
+    }
+    return `${FINGERPRINT_VERSION}:${serialized.length}:${(first >>> 0).toString(16)}:${(second >>> 0).toString(16)}`;
+  }
+  function isCurrentFingerprint(value) {
+    return value.startsWith(`${FINGERPRINT_VERSION}:`);
+  }
+  function normalizeFingerprintValue(value) {
+    if (Array.isArray(value)) {
+      return value.map(normalizeFingerprintValue);
+    }
+    if (!value || typeof value !== "object") return value;
+    const normalized = {};
+    const source = value;
+    for (const key of Object.keys(source).sort()) {
+      if (isVolatileFingerprintField(key)) continue;
+      normalized[key] = normalizeFingerprintValue(source[key]);
+    }
+    return normalized;
+  }
+  function isVolatileFingerprintField(key) {
+    return VOLATILE_FINGERPRINT_FIELDS.has(key) || /(?:Id|ID|Ids|IDs)$/.test(key);
+  }
+  function readFingerprints() {
+    const value = figma.root.getPluginData(
+      PLUGIN_DATA_KEYS.componentFingerprints
+    );
+    if (!value) return {};
+    try {
+      const parsed = JSON.parse(value);
+      const result = {};
+      for (const assetId of ASSET_IDS) {
+        if (typeof parsed[assetId] === "string") {
+          result[assetId] = parsed[assetId];
+        }
+      }
+      return result;
+    } catch {
+      return {};
+    }
+  }
+  function writeFingerprints(fingerprints) {
+    figma.root.setPluginData(
+      PLUGIN_DATA_KEYS.componentFingerprints,
+      JSON.stringify(fingerprints)
+    );
+  }
+  function readPendingAssets() {
+    const value = figma.root.getPluginData(
+      PLUGIN_DATA_KEYS.pendingComponentUpdates
+    );
+    if (!value) return [];
+    try {
+      const parsed = JSON.parse(value);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(
+        (value2) => typeof value2 === "string" && Object.prototype.hasOwnProperty.call(ASSETS, value2)
+      );
+    } catch {
+      return [];
+    }
+  }
+  function writePendingAssets(assetIds) {
+    figma.root.setPluginData(
+      PLUGIN_DATA_KEYS.pendingComponentUpdates,
+      assetIds.length > 0 ? JSON.stringify(assetIds) : ""
+    );
+  }
+
+  // src/shared/utils.ts
+  var FIGMA_HOSTS = /* @__PURE__ */ new Set(["figma.com", "www.figma.com"]);
+  var SUPPORTED_FIGMA_FILE_TYPES = /* @__PURE__ */ new Set(["design", "file", "proto"]);
+  function emptyForm() {
+    return {
+      bodyText: "",
+      linkTitle: "",
+      linkUrl: "",
+      logNameMode: "frame",
+      customLogName: "",
+      archiveMode: "layer"
+    };
+  }
+  function emptySettings() {
+    return {
+      changelogProjectUrl: ""
+    };
+  }
+  function isProjectUpdateLogPageName(value) {
+    return value.trim().toLowerCase() === PROJECT_UPDATE_LOG_PAGE_NAME;
+  }
+  function validateForm(form) {
+    const errors = {};
+    const body = form.bodyText.trim();
+    const title = form.linkTitle.trim();
+    const url = form.linkUrl.trim();
+    const customLogName = form.customLogName.trim();
+    if (!body) {
+      errors.bodyText = "\u8BF7\u8F93\u5165\u672C\u6B21\u66F4\u65B0\u5185\u5BB9";
+    }
+    if (form.logNameMode === "custom" && !customLogName) {
+      errors.customLogName = "\u8BF7\u8F93\u5165\u7528\u4E8E\u65E5\u5FD7\u8BB0\u5F55\u7684\u540D\u79F0";
+    }
+    if (title && !url) {
+      errors.linkUrl = "\u586B\u5199\u94FE\u63A5\u6807\u9898\u540E\uFF0C\u4E5F\u9700\u8981\u586B\u5199\u5730\u5740";
+    } else if (!title && url) {
+      errors.linkTitle = "\u586B\u5199\u94FE\u63A5\u5730\u5740\u540E\uFF0C\u4E5F\u9700\u8981\u586B\u5199\u6807\u9898";
+    }
+    if (url && !isHttpUrl(url)) {
+      errors.linkUrl = "\u8BF7\u8F93\u5165\u4EE5 http:// \u6216 https:// \u5F00\u5934\u7684\u6709\u6548\u5730\u5740";
+    }
+    return errors;
+  }
+  function hasFormErrors(errors) {
+    return Object.keys(errors).length > 0;
+  }
+  function parseFigmaTargetUrl(input) {
+    const result = parseFigmaTargetUrlDetailed(input);
+    return result.ok ? result.target : void 0;
+  }
+  function parseFigmaTargetUrlDetailed(input) {
+    const normalizedInput = normalizeFigmaTargetInput(input);
+    if (!normalizedInput) {
+      return { ok: false, error: "\u8BF7\u7C98\u8D34 Figma Change Log \u76EE\u6807\u94FE\u63A5" };
+    }
+    const urlParts = normalizedInput.match(
+      /^([a-z][a-z\d+.-]*):\/\/([^/?#]+)(\/[^?#]*)?(?:\?([^#]*))?(?:#.*)?$/i
+    );
+    if (!urlParts) {
+      return {
+        ok: false,
+        error: "\u65E0\u6CD5\u8BC6\u522B\u94FE\u63A5\u683C\u5F0F\uFF0C\u8BF7\u91CD\u65B0\u590D\u5236 Figma \u94FE\u63A5"
+      };
+    }
+    const protocol = urlParts[1]?.toLowerCase();
+    const hostname = urlParts[2]?.toLowerCase();
+    const pathname = urlParts[3] ?? "/";
+    const query = urlParts[4] ?? "";
+    if (!protocol || !["http", "https"].includes(protocol) || !hostname || !FIGMA_HOSTS.has(hostname)) {
+      return {
+        ok: false,
+        error: "\u76EE\u6807\u5FC5\u987B\u662F figma.com \u7684\u6587\u4EF6\u94FE\u63A5"
+      };
+    }
+    const parts = pathname.split("/").filter(Boolean);
+    const fileType = parts[0]?.toLowerCase();
+    if (!fileType || !SUPPORTED_FIGMA_FILE_TYPES.has(fileType)) {
+      return {
+        ok: false,
+        error: "\u8BF7\u9009\u62E9 Figma Design \u6587\u4EF6\u94FE\u63A5\uFF0C\u4E0D\u652F\u6301 FigJam\u3001Slides \u6216\u793E\u533A\u9875\u9762"
+      };
+    }
+    if (!parts[1]) {
+      return {
+        ok: false,
+        error: "\u94FE\u63A5\u4E2D\u7F3A\u5C11 Figma file key\uFF0C\u8BF7\u91CD\u65B0\u590D\u5236\u6587\u4EF6\u94FE\u63A5"
+      };
+    }
+    const fileKey = parts[1];
+    const fileName = safeDecodeURIComponent(
+      parts.length >= 3 ? parts.at(-1) ?? "Figma Design" : "Figma Design"
+    );
+    const rawNodeId = (readQueryParameter(query, "node-id") ?? readQueryParameter(query, "node_id"))?.trim();
+    const nodeId = rawNodeId ? normalizeNodeId(rawNodeId) : void 0;
+    const kind = nodeId ? inferTargetKind(nodeId) : "file";
+    const normalizedPathname = fileType === "proto" ? pathname.replace(/^\/proto(?=\/)/i, "/design") : pathname;
+    const normalizedUrl = `https://${hostname}${normalizedPathname}${query ? `?${query}` : ""}`;
+    return {
+      ok: true,
+      target: {
+        url: normalizedUrl,
+        fileKey,
+        nodeId,
+        fileName,
+        kind
+      }
+    };
+  }
+  function validateWecomWebhookUrl(input) {
+    const value = input.trim();
+    if (!value) {
+      return { ok: false, error: "\u8BF7\u7C98\u8D34\u4F01\u4E1A\u5FAE\u4FE1\u7FA4\u673A\u5668\u4EBA\u7684 Webhook \u5730\u5740" };
+    }
+    const match = value.match(
+      /^https:\/\/qyapi\.weixin\.qq\.com\/cgi-bin\/webhook\/send\?([^#\s]+)$/i
+    );
+    if (!match?.[1]) {
+      return {
+        ok: false,
+        error: "\u8BF7\u8F93\u5165 qyapi.weixin.qq.com \u7684\u7FA4\u673A\u5668\u4EBA Webhook \u5730\u5740"
+      };
+    }
+    const key = readQueryParameter(match[1], "key")?.trim();
+    if (!key) {
+      return { ok: false, error: "Webhook \u5730\u5740\u4E2D\u7F3A\u5C11 key \u53C2\u6570" };
+    }
+    return { ok: true, url: value };
+  }
+  function removeFigmaNodeTarget(targetUrl) {
+    const hashIndex = targetUrl.indexOf("#");
+    const withoutHash = hashIndex === -1 ? targetUrl : targetUrl.slice(0, hashIndex);
+    const queryIndex = withoutHash.indexOf("?");
+    if (queryIndex === -1) return withoutHash;
+    const pathname = withoutHash.slice(0, queryIndex);
+    const retained = withoutHash.slice(queryIndex + 1).split("&").filter(Boolean).filter((parameter) => {
+      const name = parameter.split("=", 1)[0]?.toLowerCase();
+      return name !== "node-id" && name !== "node_id";
+    });
+    return retained.length > 0 ? `${pathname}?${retained.join("&")}` : pathname;
+  }
+  function normalizeNodeId(value) {
+    return value.replaceAll("-", ":");
+  }
+  function formatLocalDateTime(date = /* @__PURE__ */ new Date()) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    const hours = String(date.getHours()).padStart(2, "0");
+    const minutes = String(date.getMinutes()).padStart(2, "0");
+    const seconds = String(date.getSeconds()).padStart(2, "0");
+    return `${year}/${month}/${day} ${hours}:${minutes}:${seconds}`;
+  }
+  function replaceFigmaTargetNodeId(targetUrl, nodeId) {
+    const normalizedNodeId = nodeId.replaceAll(":", "-");
+    const nodeParameter = /([?&])node(?:-|_)id=[^&#]*/i;
+    if (nodeParameter.test(targetUrl)) {
+      return targetUrl.replace(
+        nodeParameter,
+        `$1node-id=${normalizedNodeId}`
+      );
+    }
+    const separator = targetUrl.includes("?") ? "&" : "?";
+    return `${targetUrl}${separator}node-id=${normalizedNodeId}`;
+  }
+  function makeFigmaNodeUrl(fileKey, nodeId, fileName = "Prototype") {
+    const safeFileName = encodeURIComponent(fileName.trim() || "Prototype");
+    return `https://www.figma.com/design/${fileKey}/${safeFileName}?node-id=${nodeId.replaceAll(":", "-")}`;
+  }
+  function propertyDisplayName(propertyName) {
+    const marker = propertyName.lastIndexOf("#");
+    return marker === -1 ? propertyName : propertyName.slice(0, marker);
+  }
+  function makeArchiveKey() {
+    const cryptoApi = globalThis.crypto;
+    if (cryptoApi && "randomUUID" in cryptoApi) {
+      return cryptoApi.randomUUID();
+    }
+    return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  }
+  function safeJsonParse(value) {
+    if (!value) return void 0;
+    try {
+      return JSON.parse(value);
+    } catch {
+      return void 0;
+    }
+  }
+  function dedupeByTargetUrl(records) {
+    const seen = /* @__PURE__ */ new Set();
+    return records.filter((record) => {
+      if (seen.has(record.targetUrl)) return false;
+      seen.add(record.targetUrl);
+      return true;
+    });
+  }
+  function isSupportedFrameAncestorPath(types) {
+    if (types.length === 0 || types.at(-1) !== "PAGE") return false;
+    return types.slice(0, -1).every((type) => type === "SECTION");
+  }
+  function findArchiveOwnerFrameIndex(types) {
+    const supportedOwnerTypes = /* @__PURE__ */ new Set([
+      "FRAME",
+      "COMPONENT",
+      "INSTANCE"
+    ]);
+    return types.findIndex(
+      (type, index) => supportedOwnerTypes.has(type) && isSupportedFrameAncestorPath(types.slice(index + 1))
+    );
+  }
+  function isHttpUrl(input) {
+    const value = input.trim();
+    return /^https?:\/\/[^/?#\s]+(?:[/?#]\S*)?$/i.test(value);
+  }
+  function normalizeFigmaTargetInput(input) {
+    let value = input.trim();
+    if (!value) return "";
+    if (/^(?:www\.)?figma\.com\//i.test(value)) {
+      value = `https://${value}`;
+    }
+    return value;
+  }
+  function safeDecodeURIComponent(value) {
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return value;
+    }
+  }
+  function readQueryParameter(query, requestedName) {
+    for (const entry of query.split("&")) {
+      if (!entry) continue;
+      const separator = entry.indexOf("=");
+      const rawName = separator === -1 ? entry : entry.slice(0, separator);
+      const rawValue = separator === -1 ? "" : entry.slice(separator + 1);
+      if (safeDecodeURIComponent(rawName) === requestedName) {
+        return safeDecodeURIComponent(rawValue.replaceAll("+", " "));
+      }
+    }
+    return void 0;
+  }
+  function inferTargetKind(nodeId) {
+    return nodeId.startsWith("0:") ? "page" : "node";
+  }
+
+  // src/shared/wecom-robots.ts
+  function normalizeWecomRobots(robots) {
+    const webhookKeys = /* @__PURE__ */ new Set();
+    const ids = /* @__PURE__ */ new Set();
+    const usedNames = /* @__PURE__ */ new Set();
+    const result = [];
+    for (const robot of robots) {
+      if (result.length >= WECOM_ROBOT_LIMIT) break;
+      const validation = validateWecomWebhookUrl(robot.webhookUrl);
+      const id = robot.id.trim();
+      const webhookKey = validation.ok ? wecomWebhookIdentity(validation.url) : "";
+      if (!id || ids.has(id) || !validation.ok || !webhookKey || webhookKeys.has(webhookKey)) {
+        continue;
+      }
+      ids.add(id);
+      webhookKeys.add(webhookKey);
+      const requestedName = robot.name.trim();
+      const name = requestedName || nextAvailableDefaultName(usedNames);
+      usedNames.add(name);
+      result.push({
+        id,
+        name,
+        webhookUrl: validation.url
+      });
+    }
+    return result;
+  }
+  function hasDuplicateWecomWebhook(robots, webhookUrl, excludedId) {
+    const identity = wecomWebhookIdentity(webhookUrl);
+    return Boolean(
+      identity && robots.some(
+        (robot) => robot.id !== excludedId && wecomWebhookIdentity(robot.webhookUrl) === identity
+      )
+    );
+  }
+  function nextDefaultWecomRobotName(robots, excludedId) {
+    return nextAvailableDefaultName(
+      new Set(
+        robots.filter((robot) => robot.id !== excludedId).map((robot) => robot.name)
+      )
+    );
+  }
+  function wecomWebhookIdentity(webhookUrl) {
+    return webhookUrl.match(/[?&]key=([^&#]+)/i)?.[1] ?? "";
+  }
+  function nextAvailableDefaultName(used) {
+    if (!used.has(DEFAULT_WECOM_ROBOT_NAME)) {
+      return DEFAULT_WECOM_ROBOT_NAME;
+    }
+    for (let index = 2; index <= WECOM_ROBOT_LIMIT; index += 1) {
+      const candidate = `${DEFAULT_WECOM_ROBOT_NAME} ${index}`;
+      if (!used.has(candidate)) return candidate;
+    }
+    return `${DEFAULT_WECOM_ROBOT_NAME} ${used.size + 1}`;
+  }
+
+  // src/shared/wecom-message.ts
+  var WECOM_MARKDOWN_V2_MAX_BYTES = 4096;
+  function formatWecomUpdateMessage(input) {
+    const sections = input.details.map(
+      (detail2, index) => [
+        `**${index + 1}. ${escapeWecomMarkdown(detail2.title)}** \uFF5C [\u53BB\u67E5\u770B](${detail2.frameUrl})`,
+        "",
+        formatWecomContent(detail2.content)
+      ].join("\n")
+    );
+    return [
+      `**Figma \u539F\u578B\u66F4\u65B0\u901A\u77E5 ${escapeWecomMarkdown(input.sentAt)}**`,
+      "",
+      `> \u672C\u6B21\u5171 **${input.details.length}** \u6761\u66F4\u65B0\u8BB0\u5F55 \uFF5C [\u67E5\u770B\u5B8C\u6574\u53D8\u66F4\u8BB0\u5F55](${input.pageUrl})`,
+      "",
+      sections.join("\n\n---\n\n"),
+      ...input.senderName ? [
+        "",
+        `\u53D1\u9001\u4EBA\uFF1A${escapeWecomMarkdown(input.senderName)}`
+      ] : []
+    ].join("\n");
+  }
+  function formatWecomContent(value) {
+    return value.split(/\r?\n/).map((line) => {
+      const unordered = line.match(
+        /^\s*(?:[-*+]|\u2022|\u25e6|\u25aa)\s+(.*)$/
+      );
+      if (unordered) {
+        return `- ${escapeWecomMarkdown(unordered[1] ?? "")}`;
+      }
+      const ordered = line.match(/^\s*(\d+)[.)]\s+(.*)$/);
+      if (ordered) {
+        return `${ordered[1]}. ${escapeWecomMarkdown(ordered[2] ?? "")}`;
+      }
+      return escapeWecomMarkdown(line);
+    }).join("\n");
+  }
+  function escapeWecomMarkdown(value) {
+    return value.replace(
+      /([\\`*_[\]()#+\-.!|>])/g,
+      "\\$1"
+    );
+  }
+  function utf8ByteLength(value) {
+    let bytes = 0;
+    for (let index = 0; index < value.length; index += 1) {
+      const code = value.charCodeAt(index);
+      if (code <= 127) {
+        bytes += 1;
+      } else if (code <= 2047) {
+        bytes += 2;
+      } else if (code >= 55296 && code <= 56319 && index + 1 < value.length && value.charCodeAt(index + 1) >= 56320 && value.charCodeAt(index + 1) <= 57343) {
+        bytes += 4;
+        index += 1;
+      } else {
+        bytes += 3;
+      }
+    }
+    return bytes;
+  }
+
+  // src/plugin/freeze.ts
+  var TEXT_VARIABLE_FIELDS = [
+    "fontFamily",
+    "fontSize",
+    "fontStyle",
+    "fontWeight",
+    "letterSpacing",
+    "lineHeight",
+    "paragraphSpacing",
+    "paragraphIndent"
+  ];
+  var COMPOSITE_VARIABLE_FIELDS = /* @__PURE__ */ new Set([
+    "fills",
+    "strokes",
+    "effects",
+    "layoutGrids",
+    "componentProperties",
+    "textRangeFills",
+    ...TEXT_VARIABLE_FIELDS
+  ]);
+  var MATERIALIZE_CONCURRENCY = 16;
+  var loadedFontRequests = /* @__PURE__ */ new Map();
+  function materializeComponentNodes(root) {
+    const normalizedRoot = materializeComponentNode(root);
+    materializeNestedComponentNodes(normalizedRoot);
+    return normalizedRoot;
+  }
+  async function freezePrototypeClone(root) {
+    detachNestedInstances(root);
+    materializeDetachedSlots(root);
+    await loadFontsInTree(root, textNeedsFontLoad);
+    const nodes = [
+      root,
+      ..."findAll" in root ? root.findAll((node) => node.type !== "INSTANCE") : []
+    ];
+    const failures = [];
+    for (let start = 0; start < nodes.length; start += MATERIALIZE_CONCURRENCY) {
+      const batch = nodes.slice(start, start + MATERIALIZE_CONCURRENCY);
+      await Promise.all(
+        batch.map(async (node) => {
+          try {
+            await materializeNode(node);
+          } catch (error) {
+            failures.push(`${node.name}: ${errorMessage(error)}`);
+          }
+        })
+      );
+    }
+    if (failures.length > 0) {
+      throw new Error(
+        `\u4EE5\u4E0B\u56FE\u5C42\u65E0\u6CD5\u5B8C\u6210\u6837\u5F0F\u6216\u53D8\u91CF\u51BB\u7ED3\uFF1A${failures.slice(0, 5).join("\uFF1B")}`
+      );
+    }
+  }
+  function materializeNestedComponentNodes(container) {
+    if (!hasChildren(container) || container.type === "INSTANCE") return;
+    for (const originalChild of [...container.children]) {
+      const child = materializeComponentNode(originalChild);
+      materializeNestedComponentNodes(child);
+    }
+  }
+  function materializeComponentNode(node) {
+    if (node.type !== "COMPONENT" && node.type !== "COMPONENT_SET") {
+      return node;
+    }
+    const parent = node.parent;
+    if (!parent || !("children" in parent)) {
+      throw new Error(`\u65E0\u6CD5\u5B9E\u4F53\u5316\u7EC4\u4EF6\u4E3B\u8282\u70B9\u201C${node.name}\u201D`);
+    }
+    const index = parent.children.indexOf(node);
+    if (index < 0) {
+      throw new Error(`\u65E0\u6CD5\u786E\u5B9A\u7EC4\u4EF6\u4E3B\u8282\u70B9\u201C${node.name}\u201D\u7684\u4F4D\u7F6E`);
+    }
+    const sourceComponent = node.type === "COMPONENT" ? node : node.defaultVariant;
+    const instance = sourceComponent.createInstance();
+    const frame = instance.detachInstance();
+    frame.name = node.name;
+    parent.insertChild(index, frame);
+    copyPlacement(node, frame);
+    node.remove();
+    return frame;
+  }
+  function copyPlacement(source, target) {
+    try {
+      target.layoutPositioning = source.layoutPositioning;
+      target.layoutAlign = source.layoutAlign;
+      target.layoutGrow = source.layoutGrow;
+    } catch {
+    }
+    try {
+      target.constraints = source.constraints;
+      target.rotation = source.rotation;
+      target.x = source.x;
+      target.y = source.y;
+    } catch {
+    }
+  }
+  async function loadFontsInTree(root, shouldLoad = () => true) {
+    const textNodes = collectTextNodes(root).filter(shouldLoad);
+    const fonts = /* @__PURE__ */ new Map();
+    for (const text of textNodes) {
+      const names = text.characters.length > 0 ? text.getRangeAllFontNames(0, text.characters.length) : text.fontName === figma.mixed ? [] : [text.fontName];
+      for (const font of names) {
+        fonts.set(`${font.family}\0${font.style}`, font);
+      }
+    }
+    await Promise.all([...fonts.values()].map(loadFontOnce));
+  }
+  function loadFontOnce(font) {
+    const key = `${font.family}\0${font.style}`;
+    const activeRequest = loadedFontRequests.get(key);
+    if (activeRequest) return activeRequest;
+    const request = figma.loadFontAsync(font);
+    loadedFontRequests.set(key, request);
+    void request.catch(() => {
+      if (loadedFontRequests.get(key) === request) {
+        loadedFontRequests.delete(key);
+      }
+    });
+    return request;
+  }
+  async function materializeNode(node) {
+    await clearStyles(node);
+    unbindScalarVariables(node);
+    await materializePaints(node);
+    materializeEffects(node);
+    materializeLayoutGrids(node);
+    if (node.type === "TEXT") {
+      await unbindTextRanges(node);
+    }
+  }
+  function detachNestedInstances(root) {
+    if (hasChildren(root)) {
+      detachInstancesInContainer(root);
+    }
+  }
+  function materializeDetachedSlots(root) {
+    if (!hasChildren(root)) return;
+    const slots = root.findAllWithCriteria({ types: ["SLOT"] });
+    for (const slot of slots.reverse()) {
+      const parent = slot.parent;
+      if (!parent || !("children" in parent)) continue;
+      const index = parent.children.indexOf(slot);
+      if (index < 0) continue;
+      const frame = slot.clone();
+      frame.name = slot.name;
+      parent.insertChild(index, frame);
+      slot.remove();
+    }
+  }
+  function detachInstancesInContainer(container) {
+    for (const originalChild of [...container.children]) {
+      const child = originalChild.type === "INSTANCE" ? originalChild.detachInstance() : originalChild;
+      if (hasChildren(child)) {
+        detachInstancesInContainer(child);
+      }
+    }
+  }
+  async function clearStyles(node) {
+    if (node.type === "TEXT") {
+      const end = node.characters.length;
+      if (end > 0) {
+        const textStyleId = node.getRangeTextStyleId(0, end);
+        if (textStyleId === figma.mixed || textStyleId) {
+          await node.setRangeTextStyleIdAsync(0, end, "");
+        }
+        const fillStyleId = node.getRangeFillStyleId(0, end);
+        if (fillStyleId === figma.mixed || fillStyleId) {
+          await node.setRangeFillStyleIdAsync(0, end, "");
+        }
+      }
+    } else if ("fillStyleId" in node && typeof node.fillStyleId === "string" && node.fillStyleId) {
+      await node.setFillStyleIdAsync("");
+    }
+    if ("strokeStyleId" in node && typeof node.strokeStyleId === "string" && node.strokeStyleId) {
+      await node.setStrokeStyleIdAsync("");
+    }
+    if ("effectStyleId" in node && node.effectStyleId) {
+      await node.setEffectStyleIdAsync("");
+    }
+    if ("gridStyleId" in node && node.gridStyleId) {
+      await node.setGridStyleIdAsync("");
+    }
+  }
+  function unbindScalarVariables(node) {
+    const bindings = node.boundVariables;
+    if (!bindings) return;
+    const currentValues = /* @__PURE__ */ new Map();
+    for (const key of Object.keys(bindings)) {
+      if (COMPOSITE_VARIABLE_FIELDS.has(key)) continue;
+      const value = bindings[key];
+      if (value && !Array.isArray(value)) {
+        const field = key;
+        currentValues.set(
+          field,
+          node[field]
+        );
+        node.setBoundVariable(field, null);
+      }
+    }
+    for (const [field, value] of currentValues) {
+      if (field === "width" || field === "height") continue;
+      node[field] = value;
+    }
+    if ((currentValues.has("width") || currentValues.has("height")) && "resizeWithoutConstraints" in node) {
+      const width = currentValues.get("width");
+      const height = currentValues.get("height");
+      node.resizeWithoutConstraints(
+        typeof width === "number" ? width : node.width,
+        typeof height === "number" ? height : node.height
+      );
+    }
+  }
+  async function materializePaints(node) {
+    if ("fills" in node) {
+      if (node.type === "TEXT") {
+        await materializeTextFills(node);
+      } else if (node.fills !== figma.mixed && containsBindings(node.fills)) {
+        await node.setFillsAsync(stripBindings(node.fills));
+      }
+    }
+    if ("strokes" in node && containsBindings(node.strokes)) {
+      await node.setStrokesAsync(stripBindings(node.strokes));
+    }
+  }
+  async function materializeTextFills(text) {
+    const end = text.characters.length;
+    if (end === 0) return;
+    const segments = text.getStyledTextSegments(["fills"]);
+    for (const segment of segments) {
+      if (!containsBindings(segment.fills)) continue;
+      text.setRangeFills(
+        segment.start,
+        segment.end,
+        stripBindings(segment.fills)
+      );
+    }
+  }
+  function materializeEffects(node) {
+    if ("effects" in node && containsBindings(node.effects)) {
+      node.effects = stripBindings(node.effects);
+    }
+  }
+  function materializeLayoutGrids(node) {
+    if ("layoutGrids" in node && containsBindings(node.layoutGrids)) {
+      node.layoutGrids = stripBindings(node.layoutGrids);
+    }
+  }
+  async function unbindTextRanges(text) {
+    const end = text.characters.length;
+    if (end === 0 || !text.boundVariables) return;
+    for (const field of TEXT_VARIABLE_FIELDS) {
+      if (text.boundVariables[field]) {
+        const values = captureTextRangeValues(text, field);
+        text.setRangeBoundVariable(0, end, field, null);
+        applyTextRangeValues(text, field, values);
+      }
+    }
+  }
+  function captureTextRangeValues(text, field) {
+    const captured = [];
+    for (let index = 0; index < text.characters.length; index += 1) {
+      const value = getTextRangeValue(text, index, index + 1, field);
+      if (value === figma.mixed) continue;
+      const previous = captured.at(-1);
+      if (previous && sameTextValue(previous.value, value)) {
+        previous.end = index + 1;
+      } else {
+        captured.push({ start: index, end: index + 1, value });
+      }
+    }
+    return captured;
+  }
+  function getTextRangeValue(text, start, end, field) {
+    switch (field) {
+      case "fontFamily":
+      case "fontStyle":
+      case "fontWeight":
+        return text.getRangeFontName(start, end);
+      case "fontSize":
+        return text.getRangeFontSize(start, end);
+      case "letterSpacing":
+        return text.getRangeLetterSpacing(start, end);
+      case "lineHeight":
+        return text.getRangeLineHeight(start, end);
+      case "paragraphSpacing":
+        return text.getRangeParagraphSpacing(start, end);
+      case "paragraphIndent":
+        return text.getRangeParagraphIndent(start, end);
+    }
+  }
+  function applyTextRangeValues(text, field, values) {
+    for (const range of values) {
+      switch (field) {
+        case "fontFamily":
+        case "fontStyle":
+        case "fontWeight":
+          text.setRangeFontName(
+            range.start,
+            range.end,
+            range.value
+          );
+          break;
+        case "fontSize":
+          text.setRangeFontSize(
+            range.start,
+            range.end,
+            range.value
+          );
+          break;
+        case "letterSpacing":
+          text.setRangeLetterSpacing(
+            range.start,
+            range.end,
+            range.value
+          );
+          break;
+        case "lineHeight":
+          text.setRangeLineHeight(
+            range.start,
+            range.end,
+            range.value
+          );
+          break;
+        case "paragraphSpacing":
+          text.setRangeParagraphSpacing(
+            range.start,
+            range.end,
+            range.value
+          );
+          break;
+        case "paragraphIndent":
+          text.setRangeParagraphIndent(
+            range.start,
+            range.end,
+            range.value
+          );
+          break;
+      }
+    }
+  }
+  function sameTextValue(left, right) {
+    return JSON.stringify(left) === JSON.stringify(right);
+  }
+  function stripBindings(value) {
+    return value.map((item) => stripBindingObject(item));
+  }
+  function containsBindings(value) {
+    if (Array.isArray(value)) return value.some(containsBindings);
+    if (!value || typeof value !== "object") return false;
+    return Object.entries(value).some(([key, child]) => {
+      if (key === "boundVariables") {
+        return Boolean(
+          child && typeof child === "object" && Object.keys(child).length > 0
+        );
+      }
+      return containsBindings(child);
+    });
+  }
+  function stripBindingObject(value) {
+    if (Array.isArray(value)) {
+      return value.map(stripBindingObject);
+    }
+    if (!value || typeof value !== "object") return value;
+    const result = {};
+    for (const [key, child] of Object.entries(value)) {
+      if (key === "boundVariables") continue;
+      result[key] = stripBindingObject(child);
+    }
+    return result;
+  }
+  function collectTextNodes(root) {
+    const self = root.type === "TEXT" ? [root] : [];
+    if (!("findAllWithCriteria" in root)) return self;
+    return [...self, ...root.findAllWithCriteria({ types: ["TEXT"] })];
+  }
+  function textNeedsFontLoad(text) {
+    if (text.characters.length === 0) return false;
+    if (text.boundVariables && Object.keys(text.boundVariables).length > 0) {
+      return true;
+    }
+    const end = text.characters.length;
+    const textStyleId = text.getRangeTextStyleId(0, end);
+    if (textStyleId === figma.mixed || Boolean(textStyleId)) return true;
+    const fillStyleId = text.getRangeFillStyleId(0, end);
+    return fillStyleId === figma.mixed || Boolean(fillStyleId);
+  }
+  function hasChildren(node) {
+    return "children" in node;
+  }
+  function errorMessage(error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+
+  // src/plugin/persistence.ts
+  async function loadSettings() {
+    return normalizeSettings(
+      safeJsonParse(
+        figma.root.getPluginData(PLUGIN_DATA_KEYS.settings)
+      )
+    );
+  }
+  async function saveSettings(settings) {
+    figma.root.setPluginData(
+      PLUGIN_DATA_KEYS.settings,
+      JSON.stringify(normalizeSettings(settings))
+    );
+  }
+  async function loadWecomRobots() {
+    const stored = normalizeWecomRobots(
+      readStoredWecomRobots(
+        await figma.clientStorage.getAsync(
+          CLIENT_STORAGE_KEYS.wecomRobots
+        )
+      )
+    );
+    if (stored.length > 0) return stored;
+    const legacy = await figma.clientStorage.getAsync(
+      CLIENT_STORAGE_KEYS.wecomWebhook
+    );
+    const webhookUrl = typeof legacy === "string" ? legacy.trim() : "";
+    if (!webhookUrl) return [];
+    const migrated = [
+      {
+        id: `robot-${makeArchiveKey()}`,
+        name: "\u9ED8\u8BA4\u7FA4\u673A\u5668\u4EBA",
+        webhookUrl
+      }
+    ];
+    await saveWecomRobots(migrated);
+    return migrated;
+  }
+  async function saveWecomRobots(robots) {
+    await figma.clientStorage.setAsync(
+      CLIENT_STORAGE_KEYS.wecomRobots,
+      normalizeWecomRobots(robots)
+    );
+    await figma.clientStorage.deleteAsync(
+      CLIENT_STORAGE_KEYS.wecomWebhook
+    );
+  }
+  async function getFileIdentity() {
+    const existing = figma.root.getPluginData(PLUGIN_DATA_KEYS.fileIdentity);
+    if (existing) return existing;
+    const identity = `file-${makeArchiveKey()}`;
+    figma.root.setPluginData(PLUGIN_DATA_KEYS.fileIdentity, identity);
+    return identity;
+  }
+  function getExactBinding(frame) {
+    const binding = safeJsonParse(
+      frame.getPluginData(PLUGIN_DATA_KEYS.binding)
+    );
+    if (!isBindingRecord(binding)) return void 0;
+    return binding.sourceNodeId === frame.id ? binding : void 0;
+  }
+  function readLogNamePreference(frame) {
+    const value = safeJsonParse(
+      frame.getPluginData(PLUGIN_DATA_KEYS.logNamePreference)
+    );
+    if (!value || typeof value !== "object") {
+      return { mode: "frame", customName: "" };
+    }
+    const preference = value;
+    return {
+      mode: preference.mode === "custom" ? "custom" : "frame",
+      customName: typeof preference.customName === "string" ? preference.customName : ""
+    };
+  }
+  function saveLogNamePreference(frame, form) {
+    const preference = {
+      mode: form.logNameMode === "custom" ? "custom" : "frame",
+      customName: form.customLogName
+    };
+    frame.setPluginData(
+      PLUGIN_DATA_KEYS.logNamePreference,
+      JSON.stringify(preference)
+    );
+  }
+  function getBindingIndex() {
+    const parsed = safeJsonParse(
+      figma.root.getPluginData(PLUGIN_DATA_KEYS.bindingIndex)
+    );
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isBindingRecord);
+  }
+  function mergeBindingIndex(importedRecords) {
+    const merged = importedRecords.reduce(
+      (records, record) => upsertBinding(records, record),
+      getBindingIndex()
+    );
+    figma.root.setPluginData(
+      PLUGIN_DATA_KEYS.bindingIndex,
+      JSON.stringify(merged)
+    );
+    return importedRecords.length;
+  }
+  function getSameNameCandidates(frame) {
+    const matches = getBindingIndex().filter((record) => record.sourceFrameName === frame.name).sort((left, right) => right.updatedAt.localeCompare(left.updatedAt)).map((record) => ({ ...record, isExact: false }));
+    return dedupeByTargetUrl(matches);
+  }
+  async function saveBinding(frame, target, previous) {
+    const now = (/* @__PURE__ */ new Date()).toISOString();
+    const sourceFileIdentity = await getFileIdentity();
+    const record = {
+      schemaVersion: SCHEMA_VERSION,
+      archiveKey: previous?.archiveKey ?? makeArchiveKey(),
+      sourceFileIdentity,
+      sourceNodeId: frame.id,
+      sourceFrameName: frame.name,
+      targetUrl: target.url,
+      targetFileKey: target.fileKey,
+      targetNodeId: target.nodeId,
+      targetFileName: target.fileName,
+      createdAt: previous?.createdAt ?? now,
+      updatedAt: now
+    };
+    const previousFrameValue = frame.getPluginData(PLUGIN_DATA_KEYS.binding);
+    const previousIndexValue = figma.root.getPluginData(
+      PLUGIN_DATA_KEYS.bindingIndex
+    );
+    const nextIndex = upsertBinding(getBindingIndex(), record);
+    try {
+      frame.setPluginData(PLUGIN_DATA_KEYS.binding, JSON.stringify(record));
+      figma.root.setPluginData(
+        PLUGIN_DATA_KEYS.bindingIndex,
+        JSON.stringify(nextIndex)
+      );
+    } catch (error) {
+      frame.setPluginData(PLUGIN_DATA_KEYS.binding, previousFrameValue);
+      figma.root.setPluginData(
+        PLUGIN_DATA_KEYS.bindingIndex,
+        previousIndexValue
+      );
+      throw error;
+    }
+    return record;
+  }
+  async function bindFromCandidate(frame, candidate) {
+    const target = {
+      url: candidate.targetUrl,
+      fileKey: candidate.targetFileKey,
+      nodeId: candidate.targetNodeId,
+      fileName: candidate.targetFileName,
+      kind: candidate.targetNodeId ? "node" : "file"
+    };
+    return saveBinding(frame, target);
+  }
+  function clearBinding(frame) {
+    frame.setPluginData(PLUGIN_DATA_KEYS.binding, "");
+  }
+  function markPendingTargetBinding(frame) {
+    figma.root.setPluginData(
+      PLUGIN_DATA_KEYS.pendingTargetBinding,
+      frame.id
+    );
+  }
+  function getPendingTargetBindingFrameId() {
+    return figma.root.getPluginData(PLUGIN_DATA_KEYS.pendingTargetBinding).trim() || void 0;
+  }
+  function clearPendingTargetBinding(frameId) {
+    const pendingFrameId = getPendingTargetBindingFrameId();
+    if (frameId && pendingFrameId !== frameId) return;
+    figma.root.setPluginData(PLUGIN_DATA_KEYS.pendingTargetBinding, "");
+  }
+  async function loadSharedDraft(fileIdentity) {
+    const value = await figma.clientStorage.getAsync(
+      sharedDraftKey(fileIdentity)
+    );
+    return normalizeArchiveForm(value);
+  }
+  async function saveSharedDraft(fileIdentity, form) {
+    await figma.clientStorage.setAsync(
+      sharedDraftKey(fileIdentity),
+      form
+    );
+  }
+  function readTempRecord(node) {
+    const record = safeJsonParse(
+      node.getPluginData(PLUGIN_DATA_KEYS.temp)
+    );
+    if (!record || record.schemaVersion !== SCHEMA_VERSION || typeof record.sourceFileIdentity !== "string") {
+      return void 0;
+    }
+    return {
+      ...record,
+      nodeId: node.id,
+      contentNodeId: record.contentNodeId ?? record.sourceNodeId,
+      contentNodeName: record.contentNodeName ?? record.sourceFrameName
+    };
+  }
+  function writeTempRecord(node, record) {
+    const stored = { ...record, nodeId: node.id };
+    const serialized = JSON.stringify(stored);
+    node.setPluginData(PLUGIN_DATA_KEYS.temp, serialized);
+    figma.root.setPluginData(PLUGIN_DATA_KEYS.tempIndex, serialized);
+    return stored;
+  }
+  async function findRecoverableTemp(sourceFileIdentity) {
+    const indexed = safeJsonParse(
+      figma.root.getPluginData(PLUGIN_DATA_KEYS.tempIndex)
+    );
+    if (!indexed || indexed.schemaVersion !== SCHEMA_VERSION || indexed.sourceFileIdentity !== sourceFileIdentity || !indexed.nodeId) {
+      return void 0;
+    }
+    const node = await figma.getNodeByIdAsync(indexed.nodeId);
+    if (!isSceneNode(node)) {
+      clearTempIndex(indexed.nodeId);
+      return void 0;
+    }
+    const record = readTempRecord(node);
+    if (!record || record.sourceFileIdentity !== sourceFileIdentity) {
+      clearTempIndex(indexed.nodeId);
+      return void 0;
+    }
+    return record;
+  }
+  function clearTempIndex(nodeId) {
+    if (nodeId) {
+      const indexed = safeJsonParse(
+        figma.root.getPluginData(PLUGIN_DATA_KEYS.tempIndex)
+      );
+      if (indexed?.nodeId !== nodeId) return;
+    }
+    figma.root.setPluginData(PLUGIN_DATA_KEYS.tempIndex, "");
+  }
+  function upsertBinding(records, next) {
+    return [
+      next,
+      ...records.filter(
+        (record) => record.archiveKey !== next.archiveKey && record.sourceNodeId !== next.sourceNodeId
+      )
+    ];
+  }
+  function isArchiveForm(value) {
+    if (!value || typeof value !== "object") return false;
+    const form = value;
+    return typeof form.bodyText === "string" && typeof form.linkTitle === "string" && typeof form.linkUrl === "string";
+  }
+  function normalizeArchiveForm(value) {
+    if (!isArchiveForm(value)) return emptyForm();
+    return {
+      bodyText: value.bodyText,
+      linkTitle: value.linkTitle,
+      linkUrl: value.linkUrl,
+      logNameMode: value.logNameMode === "custom" ? "custom" : "frame",
+      customLogName: typeof value.customLogName === "string" ? value.customLogName : "",
+      archiveMode: value.archiveMode === "image" ? "image" : "layer"
+    };
+  }
+  function readStoredWecomRobots(value) {
+    if (!Array.isArray(value)) return [];
+    return value.filter(
+      (item) => Boolean(
+        item && typeof item === "object" && typeof item.id === "string" && typeof item.name === "string" && typeof item.webhookUrl === "string"
+      )
+    ).map((robot) => ({
+      id: robot.id.trim(),
+      name: robot.name.trim(),
+      webhookUrl: robot.webhookUrl.trim()
+    })).filter((robot) => robot.id && robot.webhookUrl);
+  }
+  function normalizeSettings(value) {
+    if (!value || typeof value !== "object") return emptySettings();
+    const settings = value;
+    return {
+      changelogProjectUrl: typeof settings.changelogProjectUrl === "string" ? removeFigmaNodeTarget(settings.changelogProjectUrl) : ""
+    };
+  }
+  function sharedDraftKey(fileIdentity) {
+    return `${CLIENT_STORAGE_KEYS.draftPrefix}:${fileIdentity}:shared`;
+  }
+  function isSceneNode(node) {
+    return Boolean(node && "visible" in node && "remove" in node);
+  }
+
+  // src/plugin/selection.ts
+  function readSelection(selection = figma.currentPage.selection) {
+    if (selection.length === 0) {
+      return {
+        summary: {
+          status: "none",
+          message: "\u8BF7\u9009\u62E9\u9875\u9762\u7EA7\u539F\u578B\u3001\u7EC4\u4EF6\u3001\u7EC4\u4EF6\u5B9E\u4F8B\u6216\u5176\u5185\u90E8\u9700\u8981\u5F52\u6863\u7684\u56FE\u5C42"
+        }
+      };
+    }
+    if (selection.length > 1) {
+      return {
+        summary: {
+          status: "multiple",
+          message: "MVP \u6BCF\u6B21\u53EA\u80FD\u5F52\u6863\u4E00\u4E2A\u56FE\u5C42"
+        }
+      };
+    }
+    const node = selection[0];
+    if (!node) {
+      return {
+        summary: {
+          status: "wrong-type",
+          message: "\u8BF7\u9009\u62E9\u9700\u8981\u5F52\u6863\u7684\u56FE\u5C42"
+        }
+      };
+    }
+    const ownerFrame = findArchiveOwnerFrame(node);
+    if (!ownerFrame) {
+      return {
+        summary: {
+          status: "nested",
+          nodeId: node.id,
+          name: node.name,
+          nodeType: node.type,
+          pageName: findOwningPage(node)?.name,
+          message: "\u6CA1\u6709\u627E\u5230\u8BE5\u56FE\u5C42\u6240\u5C5E\u7684\u9875\u9762\u7EA7\u539F\u578B\u3001\u7EC4\u4EF6\u6216\u7EC4\u4EF6\u5B9E\u4F8B"
+        }
+      };
+    }
+    const page = findOwningPage(node);
+    return {
+      node,
+      ownerFrame,
+      summary: {
+        status: "valid",
+        nodeId: node.id,
+        name: node.name,
+        nodeType: node.type,
+        pageName: page?.name,
+        ownerFrameId: ownerFrame.id,
+        ownerFrameName: ownerFrame.name,
+        message: "\u5DF2\u9009\u62E9\u53EF\u5F52\u6863\u7684\u539F\u578B"
+      }
+    };
+  }
+  function findArchiveOwnerFrame(node) {
+    const ancestry = [];
+    let current = node;
+    while (current && current.type !== "DOCUMENT") {
+      ancestry.push(current);
+      if (current.type === "PAGE") break;
+      current = current.parent;
+    }
+    const ownerIndex = findArchiveOwnerFrameIndex(
+      ancestry.map((ancestor) => ancestor.type)
+    );
+    const owner = ancestry[ownerIndex];
+    return isArchiveOwnerNode(owner) ? owner : void 0;
+  }
+  function isArchivableFrame(node) {
+    if (!isArchiveOwnerNode(node)) return false;
+    const ancestorTypes = [];
+    let current = node.parent;
+    while (current && current.type !== "DOCUMENT") {
+      ancestorTypes.push(current.type);
+      if (current.type === "PAGE") break;
+      current = current.parent;
+    }
+    return isSupportedFrameAncestorPath(ancestorTypes);
+  }
+  function findOwningPage(node) {
+    let current = node;
+    while (current) {
+      if (current.type === "PAGE") return current;
+      current = current.parent;
+    }
+    return void 0;
+  }
+  function getArchiveContainer(frame) {
+    const parent = frame.parent;
+    if (parent?.type === "PAGE" || parent?.type === "SECTION") {
+      return parent;
+    }
+    throw new Error(
+      "\u5F52\u6863\u4E3B\u4F53\u4E0D\u5728\u53EF\u5F52\u6863\u7684 Page \u6216 Section \u5C42\u7EA7\u4E2D"
+    );
+  }
+  function isArchiveOwnerNode(node) {
+    return Boolean(
+      node && (node.type === "FRAME" || node.type === "COMPONENT" || node.type === "INSTANCE")
+    );
+  }
+
+  // src/plugin/generator.ts
+  async function generateInitialChangelogContainer(ownerFrame, targetUrl, creatorName, logFrameName) {
+    let container;
+    let prototypeClone;
+    let initialChangelog;
+    const archiveDate = formatLocalDateTime();
+    try {
+      const fileKey = figma.fileKey;
+      if (!fileKey) {
+        throw new Error(
+          "\u5F53\u524D\u63D2\u4EF6\u65E0\u6CD5\u8BFB\u53D6\u6587\u4EF6 key\uFF0C\u8BF7\u91CD\u65B0\u5BFC\u5165\u542F\u7528\u4E86 Private Plugin API \u7684 manifest.json"
+        );
+      }
+      const archiveContainer = getArchiveContainer(ownerFrame);
+      const componentPromise = Promise.all([
+        importChangelogContainerComponent(),
+        importChangelogComponent()
+      ]);
+      prototypeClone = materializeComponentNodes(ownerFrame.clone());
+      appendWithContext(
+        archiveContainer,
+        prototypeClone,
+        "\u65E0\u6CD5\u51C6\u5907\u521D\u59CB\u7248\u672C\u539F\u578B\u526F\u672C"
+      );
+      if (prototypeClone.type === "INSTANCE") {
+        prototypeClone = prototypeClone.detachInstance();
+      }
+      const cloneToFreeze = prototypeClone;
+      const freezePromise = (async () => {
+        await copyResolvedVariableModes(ownerFrame, cloneToFreeze);
+        await freezePrototypeClone(cloneToFreeze);
+      })();
+      const [componentResult, freezeResult] = await Promise.allSettled([
+        componentPromise,
+        freezePromise
+      ]);
+      if (componentResult.status === "rejected") {
+        throw componentResult.reason;
+      }
+      if (freezeResult.status === "rejected") {
+        throw freezeResult.reason;
+      }
+      const [containerComponent, changelogComponent] = componentResult.value;
+      container = containerComponent.createInstance();
+      container.name = LAYER_NAMES.changelogContainer;
+      appendWithContext(
+        archiveContainer,
+        container,
+        "\u65E0\u6CD5\u628A\u521D\u59CB Change Log \u653E\u5230\u539F\u578B\u753B\u5E03"
+      );
+      initialChangelog = changelogComponent.createInstance();
+      initialChangelog.name = LAYER_NAMES.changelog;
+      const changelogProperties = resolveRequiredProperties(
+        changelogComponent.componentPropertyDefinitions
+      );
+      initialChangelog.setProperties({
+        [changelogProperties.showReference]: false
+      });
+      await Promise.all([
+        loadFontsInTree(container),
+        loadFontsInTree(initialChangelog)
+      ]);
+      const containerFields = resolveContainerFields(container);
+      const changelogFields = resolveTextFields(initialChangelog);
+      const frameLink = makeFigmaNodeUrl(
+        fileKey,
+        ownerFrame.id,
+        ownerFrame.name
+      );
+      setText(containerFields.frameName, logFrameName);
+      setHyperlinkOnCurrentText(
+        containerFields.goTo,
+        frameLink,
+        "go-to"
+      );
+      setText(changelogFields.number, archiveDate);
+      setText(changelogFields.body, "\u521D\u59CB\u7248\u672C");
+      setText(changelogFields.creatorName, creatorName);
+      prototypeClone.x = 0;
+      prototypeClone.y = 0;
+      clearSlot(changelogFields.slot);
+      appendWithContext(
+        changelogFields.slot,
+        prototypeClone,
+        "\u65E0\u6CD5\u628A\u521D\u59CB\u7248\u672C\u539F\u578B\u5199\u5165 Change Log Slot"
+      );
+      prototypeClone = void 0;
+      clearSlot(containerFields.slot);
+      appendWithContext(
+        containerFields.slot,
+        initialChangelog,
+        "\u65E0\u6CD5\u628A\u521D\u59CB\u7248\u672C\u8BB0\u5F55\u5199\u5165 Changelog Slot"
+      );
+      initialChangelog = void 0;
+      placeNextToSource(container, ownerFrame);
+      const temp = writeTempRecord(container, {
+        schemaVersion: SCHEMA_VERSION,
+        sourceFileIdentity: await getFileIdentity(),
+        contentNodeId: ownerFrame.id,
+        contentNodeName: ownerFrame.name,
+        sourceNodeId: ownerFrame.id,
+        sourceFrameName: ownerFrame.name,
+        logFrameName,
+        targetUrl,
+        archiveKey: makeArchiveKey(),
+        createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+        archiveDate,
+        creatorName,
+        bodyText: "\u521D\u59CB\u7248\u672C",
+        referenceTitle: "",
+        referenceUrl: "",
+        kind: "initial-container"
+      });
+      figma.currentPage.selection = [container];
+      figma.viewport.scrollAndZoomIntoView([container]);
+      return { node: container, temp };
+    } catch (error) {
+      prototypeClone?.remove();
+      initialChangelog?.remove();
+      container?.remove();
+      throw error;
+    }
+  }
+  async function generateChangelog(content, ownerFrame, binding, form, creatorName, logFrameName) {
+    let instance;
+    let archivedContent;
+    const archiveDate = formatLocalDateTime();
+    try {
+      const archiveContainer = getArchiveContainer(ownerFrame);
+      const componentPromise = importChangelogComponent();
+      const archivePromise = form.archiveMode === "image" ? createPngArchiveNode(content, archiveContainer) : createFrozenArchiveNode(content, archiveContainer);
+      const [componentResult, archiveResult] = await Promise.allSettled([
+        componentPromise,
+        archivePromise
+      ]);
+      if (archiveResult.status === "fulfilled") {
+        archivedContent = archiveResult.value;
+      }
+      if (componentResult.status === "rejected") {
+        throw componentResult.reason;
+      }
+      if (archiveResult.status === "rejected") {
+        throw archiveResult.reason;
+      }
+      const component = componentResult.value;
+      const preparedContent = archiveResult.value;
+      const properties = resolveRequiredProperties(
+        component.componentPropertyDefinitions
+      );
+      instance = component.createInstance();
+      instance.name = LAYER_NAMES.changelog;
+      appendWithContext(
+        archiveContainer,
+        instance,
+        "\u65E0\u6CD5\u628A Change Log \u653E\u5230\u539F\u578B\u753B\u5E03"
+      );
+      instance.setProperties({
+        [properties.showReference]: Boolean(form.linkTitle.trim())
+      });
+      const fields = resolveTextFields(instance);
+      await loadFontsInTree(instance);
+      setText(fields.number, archiveDate);
+      setText(fields.body, form.bodyText.trim());
+      setText(fields.creatorName, creatorName);
+      if (form.linkTitle.trim() && form.linkUrl.trim()) {
+        const title = form.linkTitle.trim();
+        setText(fields.link, title);
+        fields.link.setRangeHyperlink(0, title.length, {
+          type: "URL",
+          value: form.linkUrl.trim()
+        });
+      }
+      preparedContent.x = 0;
+      preparedContent.y = 0;
+      clearSlot(fields.slot);
+      appendWithContext(
+        fields.slot,
+        preparedContent,
+        form.archiveMode === "image" ? "\u65E0\u6CD5\u628A PNG \u56FE\u7247\u5199\u5165 Change Log Slot" : "\u65E0\u6CD5\u628A\u51BB\u7ED3\u540E\u7684\u539F\u578B\u5199\u5165 Change Log Slot"
+      );
+      archivedContent = void 0;
+      placeNextToSource(instance, ownerFrame);
+      const temp = writeTempRecord(instance, {
+        schemaVersion: SCHEMA_VERSION,
+        sourceFileIdentity: binding.sourceFileIdentity,
+        contentNodeId: content.id,
+        contentNodeName: content.name,
+        sourceNodeId: ownerFrame.id,
+        sourceFrameName: ownerFrame.name,
+        logFrameName,
+        targetUrl: binding.targetUrl,
+        archiveKey: binding.archiveKey,
+        createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+        archiveDate,
+        creatorName,
+        bodyText: form.bodyText.trim(),
+        referenceTitle: form.linkTitle.trim(),
+        referenceUrl: form.linkUrl.trim(),
+        kind: "archive"
+      });
+      figma.currentPage.selection = [instance];
+      figma.viewport.scrollAndZoomIntoView([instance]);
+      return { node: instance, temp };
+    } catch (error) {
+      archivedContent?.remove();
+      instance?.remove();
+      throw error;
+    }
+  }
+  async function createFrozenArchiveNode(content, archiveContainer) {
+    let clone;
+    try {
+      clone = materializeComponentNodes(content.clone());
+      appendWithContext(
+        archiveContainer,
+        clone,
+        "\u65E0\u6CD5\u51C6\u5907\u539F\u578B\u526F\u672C"
+      );
+      if (clone.type === "INSTANCE") {
+        clone = clone.detachInstance();
+      }
+      await copyResolvedVariableModes(content, clone);
+      await freezePrototypeClone(clone);
+      return clone;
+    } catch (error) {
+      clone?.remove();
+      throw error;
+    }
+  }
+  async function createPngArchiveNode(content, archiveContainer) {
+    let imageNode;
+    try {
+      const bytes = await content.exportAsync({ format: "PNG" });
+      const image = figma.createImage(bytes);
+      imageNode = figma.createRectangle();
+      imageNode.name = `${content.name}\uFF08PNG\uFF09`;
+      const width = Math.max(content.width, 0.01);
+      const height = Math.max(content.height, 0.01);
+      imageNode.resize(width, height);
+      imageNode.fills = [
+        {
+          type: "IMAGE",
+          imageHash: image.hash,
+          scaleMode: "FIT"
+        }
+      ];
+      appendWithContext(
+        archiveContainer,
+        imageNode,
+        "\u65E0\u6CD5\u51C6\u5907 PNG \u56FE\u7247"
+      );
+      return imageNode;
+    } catch (error) {
+      imageNode?.remove();
+      throw new Error(`\u65E0\u6CD5\u5C06\u9009\u4E2D\u56FE\u5C42\u751F\u6210 PNG\u3002${detail(error)}`);
+    }
+  }
+  async function importChangelogComponent() {
+    try {
+      return await getLibraryComponent("changelog");
+    } catch (error) {
+      throw new Error(
+        `\u65E0\u6CD5\u52A0\u8F7D Change Log \u7EC4\u4EF6\u3002\u8BF7\u786E\u8BA4\u7EC4\u4EF6\u5DF2\u53D1\u5E03\u4E14\u4F60\u6709\u8BBF\u95EE\u6743\u9650\u3002${detail(error)}`
+      );
+    }
+  }
+  async function importChangelogContainerComponent() {
+    try {
+      return await getLibraryComponent("changelog-container");
+    } catch (error) {
+      throw new Error(
+        `\u65E0\u6CD5\u52A0\u8F7D Changelog \u5BB9\u5668\u7EC4\u4EF6\u3002\u8BF7\u786E\u8BA4\u7EC4\u4EF6\u5DF2\u53D1\u5E03\u4E14\u4F60\u6709\u8BBF\u95EE\u6743\u9650\u3002${detail(error)}`
+      );
+    }
+  }
+  function resolveRequiredProperties(definitions) {
+    const showReference = findProperty(
+      definitions,
+      COMPONENT_PROPERTY_NAMES.showReference,
+      "BOOLEAN"
+    );
+    const slot = findProperty(
+      definitions,
+      COMPONENT_PROPERTY_NAMES.prototypeSlot,
+      "SLOT"
+    );
+    const missing = [
+      !showReference && "Show reference\uFF08BOOLEAN\uFF09",
+      !slot && "Protpype Container\uFF08SLOT\uFF09"
+    ].filter(Boolean);
+    if (missing.length > 0 || !showReference || !slot) {
+      throw new Error(`Change Log \u7EC4\u4EF6\u7ED3\u6784\u5DF2\u53D8\u5316\uFF0C\u7F3A\u5C11\uFF1A${missing.join("\u3001")}`);
+    }
+    return { showReference, slot };
+  }
+  function findProperty(definitions, displayName, type) {
+    return Object.entries(definitions).find(
+      ([name, definition]) => propertyDisplayName(name) === displayName && definition.type === type
+    )?.[0];
+  }
+  function resolveTextFields(instance) {
+    const textNodes = instance.findAllWithCriteria({ types: ["TEXT"] });
+    const slots = instance.findAllWithCriteria({ types: ["SLOT"] });
+    const number = uniqueNamed(textNodes, LAYER_NAMES.number);
+    const body = uniqueNamed(textNodes, LAYER_NAMES.body);
+    const link = uniqueLinkText(textNodes);
+    const creatorName = uniqueTextInContainer(
+      instance,
+      textNodes,
+      LAYER_NAMES.creatorContainer,
+      LAYER_NAMES.creatorName
+    );
+    const slot = uniqueNamed(slots, LAYER_NAMES.slot);
+    return { number, body, link, creatorName, slot };
+  }
+  function resolveContainerFields(instance) {
+    const texts = instance.findAllWithCriteria({ types: ["TEXT"] });
+    const slots = instance.findAllWithCriteria({ types: ["SLOT"] });
+    return {
+      frameName: uniqueNamed(texts, LAYER_NAMES.changelogFrameName),
+      goTo: uniqueNamed(texts, LAYER_NAMES.goTo),
+      slot: uniqueNamed(slots, LAYER_NAMES.changelogContainerSlot)
+    };
+  }
+  function uniqueNamed(nodes, name) {
+    const matches = nodes.filter((node) => node.name === name);
+    if (matches.length !== 1 || !matches[0]) {
+      throw new Error(
+        `Change Log \u7EC4\u4EF6\u7ED3\u6784\u5DF2\u53D8\u5316\uFF1A\u56FE\u5C42\u201C${name}\u201D\u5E94\u6709\u4E14\u4EC5\u6709\u4E00\u4E2A\uFF0C\u5B9E\u9645\u627E\u5230 ${matches.length} \u4E2A`
+      );
+    }
+    return matches[0];
+  }
+  function uniqueLinkText(nodes) {
+    const matches = nodes.filter((node) => {
+      if (node.name !== LAYER_NAMES.linkText) return false;
+      let parent = node.parent;
+      while (parent && parent.type !== "INSTANCE") {
+        if ("name" in parent && parent.name === LAYER_NAMES.linkContainer) {
+          return true;
+        }
+        parent = parent.parent;
+      }
+      return false;
+    });
+    if (matches.length !== 1 || !matches[0]) {
+      throw new Error(
+        `Change Log \u7EC4\u4EF6\u7ED3\u6784\u5DF2\u53D8\u5316\uFF1ALink \u5185\u7684\u201CText\u201D\u5E94\u6709\u4E14\u4EC5\u6709\u4E00\u4E2A\uFF0C\u5B9E\u9645\u627E\u5230 ${matches.length} \u4E2A`
+      );
+    }
+    return matches[0];
+  }
+  function uniqueTextInContainer(root, nodes, containerName, textName) {
+    const matches = nodes.filter((node) => {
+      if (node.name !== textName) return false;
+      let parent = node.parent;
+      while (parent && parent.id !== root.id) {
+        if ("name" in parent && parent.name === containerName) {
+          return true;
+        }
+        parent = parent.parent;
+      }
+      return false;
+    });
+    if (matches.length !== 1 || !matches[0]) {
+      throw new Error(
+        `Change Log \u7EC4\u4EF6\u7ED3\u6784\u5DF2\u53D8\u5316\uFF1A${containerName} \u5185\u7684\u201C${textName}\u201D\u5E94\u6709\u4E14\u4EC5\u6709\u4E00\u4E2A\uFF0C\u5B9E\u9645\u627E\u5230 ${matches.length} \u4E2A`
+      );
+    }
+    return matches[0];
+  }
+  function setText(node, value) {
+    node.characters = value;
+  }
+  function setHyperlinkOnCurrentText(node, url, layerName) {
+    if (!node.characters) {
+      throw new Error(`Change Log \u7684\u201C${layerName}\u201D\u6587\u672C\u4E3A\u7A7A`);
+    }
+    node.setRangeHyperlink(0, node.characters.length, {
+      type: "URL",
+      value: url
+    });
+  }
+  function clearSlot(slot) {
+    for (const child of [...slot.children]) {
+      child.remove();
+    }
+  }
+  function appendWithContext(parent, child, context) {
+    try {
+      parent.appendChild(child);
+    } catch (error) {
+      throw new Error(`${context}\uFF1A${detail(error)}`);
+    }
+  }
+  async function copyResolvedVariableModes(source, target) {
+    await Promise.all(
+      Object.entries(source.resolvedVariableModes).map(
+        async ([collectionId, modeId]) => {
+          const collection = await figma.variables.getVariableCollectionByIdAsync(collectionId);
+          if (collection) {
+            target.setExplicitVariableModeForCollection(collection, modeId);
+          }
+        }
+      )
+    );
+  }
+  function placeNextToSource(instance, source) {
+    const gap = 120;
+    instance.x = source.x + source.width + gap;
+    instance.y = source.y;
+  }
+  function detail(error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return message ? ` \u8BE6\u7EC6\u4FE1\u606F\uFF1A${message}` : "";
+  }
+
+  // src/plugin/page-update-log.ts
+  async function findAndBindPageUpdateLog(page, previous) {
+    const candidates = page.children.filter(
+      (child) => child.type === "INSTANCE"
+    );
+    const resolved = await Promise.all(
+      candidates.map(async (instance) => {
+        try {
+          return {
+            instance,
+            main: await instance.getMainComponentAsync()
+          };
+        } catch {
+          return void 0;
+        }
+      })
+    );
+    const match = resolved.find(
+      (candidate) => candidate?.main?.key === PAGE_UPDATE_LOG_COMPONENT_KEY
+    );
+    if (!match) return void 0;
+    return bindPageUpdateLog(
+      page,
+      currentFileTarget(match.instance, page),
+      previous
+    );
+  }
+  async function getProjectUpdateLogBinding() {
+    const record = safeJsonParse(
+      figma.root.getPluginData(
+        PLUGIN_DATA_KEYS.projectUpdateLogBinding
+      )
+    );
+    if (!isPageUpdateLogBindingRecord(record)) return void 0;
+    try {
+      await requireBoundPageUpdateLogByRecord(record);
+      return record;
+    } catch {
+      const current = readStoredProjectUpdateLogBinding();
+      if (sameStoredBinding(current, record)) {
+        figma.root.setPluginData(
+          PLUGIN_DATA_KEYS.projectUpdateLogBinding,
+          ""
+        );
+      }
+      return void 0;
+    }
+  }
+  function readStoredProjectUpdateLogBinding() {
+    const record = safeJsonParse(
+      figma.root.getPluginData(
+        PLUGIN_DATA_KEYS.projectUpdateLogBinding
+      )
+    );
+    return isPageUpdateLogBindingRecord(record) ? record : void 0;
+  }
+  function readStoredPageUpdateLogBindings() {
+    return figma.root.children.map(
+      (page) => safeJsonParse(
+        page.getPluginData(
+          PLUGIN_DATA_KEYS.pageUpdateLogBinding
+        )
+      )
+    ).filter(isPageUpdateLogBindingRecord);
+  }
+  function importStoredUpdateLogBindings(projectBinding, pageBindings) {
+    let imported = 0;
+    let skipped = 0;
+    if (projectBinding) {
+      figma.root.setPluginData(
+        PLUGIN_DATA_KEYS.projectUpdateLogBinding,
+        JSON.stringify(projectBinding)
+      );
+      imported += 1;
+    }
+    const pages = new Map(
+      figma.root.children.map((page) => [page.id, page])
+    );
+    for (const binding of pageBindings) {
+      const page = pages.get(binding.pageId);
+      if (!page) {
+        skipped += 1;
+        continue;
+      }
+      page.setPluginData(
+        PLUGIN_DATA_KEYS.pageUpdateLogBinding,
+        JSON.stringify(binding)
+      );
+      imported += 1;
+    }
+    return { imported, skipped };
+  }
+  async function bindProjectUpdateLog(target, previous) {
+    if (!target.nodeId) {
+      throw new Error(
+        "\u9879\u76EE Update Log \u5FC5\u987B\u4F7F\u7528\u7EC4\u4EF6\u5B9E\u4F8B\u7684 selection link"
+      );
+    }
+    if (figma.fileKey && target.fileKey !== figma.fileKey) {
+      throw new Error("\u9879\u76EE Update Log \u94FE\u63A5\u5FC5\u987B\u6765\u81EA\u5F53\u524D\u539F\u578B\u6587\u4EF6");
+    }
+    const node = await figma.getNodeByIdAsync(target.nodeId);
+    const page = node ? owningPage(node) : void 0;
+    if (node?.type !== "INSTANCE" || !page) {
+      throw new Error("\u94FE\u63A5\u6CA1\u6709\u6307\u5411\u5F53\u524D\u6587\u4EF6\u5185\u7684\u7EC4\u4EF6\u5B9E\u4F8B");
+    }
+    if (!isProjectUpdateLogPage(page)) {
+      throw new Error(
+        `\u9879\u76EE Update Log \u5FC5\u987B\u653E\u5728\u540D\u4E3A\u201C${PROJECT_UPDATE_LOG_PAGE_NAME}\u201D\u7684 Page \u4E2D`
+      );
+    }
+    if (!await hasMainComponentKey(node, PAGE_UPDATE_LOG_COMPONENT_KEY)) {
+      throw new Error(
+        "\u94FE\u63A5\u6307\u5411\u7684\u8282\u70B9\u4E0D\u662F\u6307\u5B9A\u7684 Page Update Log \u7EC4\u4EF6\u5B9E\u4F8B"
+      );
+    }
+    const record = makeBindingRecord(
+      page,
+      node,
+      target,
+      previous
+    );
+    figma.root.setPluginData(
+      PLUGIN_DATA_KEYS.projectUpdateLogBinding,
+      JSON.stringify(record)
+    );
+    return record;
+  }
+  async function autoBindOrCreateProjectUpdateLog(previous, onStatus) {
+    await figma.loadAllPagesAsync();
+    let page = figma.root.children.find(isProjectUpdateLogPage);
+    let createdPage = false;
+    if (!page) {
+      await onStatus?.("creating-page");
+      page = figma.createPage();
+      page.name = "Change Log";
+      createdPage = true;
+    }
+    await onStatus?.("binding");
+    const existing = await findPageUpdateLogInstance(page);
+    if (existing) {
+      const binding2 = await bindProjectUpdateLog(
+        currentFileTarget(existing, page),
+        previous
+      );
+      return {
+        binding: binding2,
+        node: existing,
+        createdPage,
+        createdLog: false
+      };
+    }
+    await onStatus?.("creating-log");
+    const created = await createAndBindPageUpdateLog(page);
+    const binding = await bindProjectUpdateLog(
+      currentFileTarget(created.node, page),
+      previous
+    );
+    return {
+      binding,
+      node: created.node,
+      createdPage,
+      createdLog: true
+    };
+  }
+  async function revealProjectUpdateLog(binding) {
+    const node = await requireBoundPageUpdateLogByRecord(binding);
+    const page = owningPage(node);
+    if (!page) throw new Error("\u9879\u76EE Update Log \u6240\u5C5E Page \u5DF2\u4E0D\u5B58\u5728");
+    await figma.setCurrentPageAsync(page);
+    page.selection = [node];
+    figma.viewport.scrollAndZoomIntoView([node]);
+  }
+  async function createAndBindPageUpdateLog(page, previous) {
+    let instance;
+    try {
+      const component = await importPageUpdateLogComponent();
+      const pageNameProperty = findTextPropertyByAliases(
+        component.componentPropertyDefinitions,
+        COMPONENT_PROPERTY_NAMES.pageNameAliases
+      );
+      if (!pageNameProperty) {
+        throw new Error(
+          `Page Update Log \u7EC4\u4EF6\u7F3A\u5C11\u9875\u9762\u540D\u79F0\u6587\u672C\u5C5E\u6027\uFF08\u652F\u6301\uFF1A${COMPONENT_PROPERTY_NAMES.pageNameAliases.join("\u3001")}\uFF09`
+        );
+      }
+      instance = component.createInstance();
+      instance.name = LAYER_NAMES.pageUpdateLog;
+      instance.setProperties({
+        [pageNameProperty]: page.name
+      });
+      page.appendChild(instance);
+      placeAtPageEnd(instance, page);
+      const binding = await bindPageUpdateLog(
+        page,
+        currentFileTarget(instance, page),
+        previous
+      );
+      return { binding, node: instance };
+    } catch (error) {
+      instance?.remove();
+      throw new Error(
+        `\u65E0\u6CD5\u81EA\u52A8\u521B\u5EFA Page Update Log\u3002${errorDetail(error)}`
+      );
+    }
+  }
+  async function appendPageUpdateLogDetail(input) {
+    const pageUpdateLog = await requireBoundPageUpdateLog(
+      input.page,
+      input.binding
+    );
+    const slot = uniqueNamed2(
+      pageUpdateLog.findAllWithCriteria({ types: ["SLOT"] }),
+      LAYER_NAMES.pageUpdateLogSlot,
+      "Page Update Log"
+    );
+    const existing = findExistingDetail(slot, input.operationId);
+    if (existing?.type === "INSTANCE") {
+      const fields = resolveDetailFields(existing);
+      await loadFontsInTree(existing);
+      setText2(fields.creatorName, input.creatorName);
+      return { node: existing, reused: true };
+    }
+    const detailSource = await createCompatibleDetail(slot);
+    const detail2 = detailSource.detail;
+    let inserted = false;
+    try {
+      const removeDefaultPlaceholder = detailSource.template !== void 0 && slot.children.length === 1 && isDefaultPlaceholder(detailSource.template);
+      detail2.name = LAYER_NAMES.pageUpdateLogDetail;
+      const fields = resolveDetailFields(detail2);
+      await loadFontsInTree(detail2);
+      setText2(fields.frameName, input.frameName);
+      setHyperlinkOnCurrentText2(
+        fields.goTo,
+        replaceFigmaTargetNodeId(
+          input.binding.targetUrl,
+          input.frameId
+        ),
+        "go-to"
+      );
+      setText2(
+        fields.date,
+        hasTimePrecision(input.archiveDate) ? input.archiveDate : formatLocalDateTime(new Date(input.createdAt))
+      );
+      setText2(fields.body, input.bodyText);
+      setText2(fields.creatorName, input.creatorName);
+      const hasReference = Boolean(
+        input.referenceTitle.trim() && input.referenceUrl.trim()
+      );
+      fields.referenceContainer.visible = hasReference;
+      if (hasReference) {
+        setLinkedText(
+          fields.reference,
+          input.referenceTitle.trim(),
+          input.referenceUrl.trim()
+        );
+      }
+      setHyperlinkOnCurrentText2(
+        fields.changelogLink,
+        input.changelogTargetUrl,
+        "Changelog Link"
+      );
+      detail2.setPluginData(
+        PLUGIN_DATA_KEYS.pageUpdateLogDetailRecord,
+        input.operationId
+      );
+      try {
+        slot.insertChild(0, detail2);
+      } catch (error) {
+        throw new Error(
+          `\u65E0\u6CD5\u628A PageUpdateLogDetail \u63D2\u5165\u9875\u9762\u65E5\u5FD7 Slot\uFF1A${errorDetail(error)}`
+        );
+      }
+      inserted = true;
+      if (removeDefaultPlaceholder && detailSource.template) {
+        try {
+          detailSource.template.remove();
+        } catch {
+        }
+      }
+      return { node: detail2, reused: false };
+    } catch (error) {
+      if (!detail2.removed) detail2.remove();
+      throw new Error(
+        `\u65E0\u6CD5\u66F4\u65B0\u5F53\u524D Page \u7684 Page Update Log\u3002${errorDetail(error)}`
+      );
+    } finally {
+      if (!inserted && !detail2.removed) detail2.remove();
+    }
+  }
+  function findExistingDetail(slot, operationId) {
+    for (const child of slot.children) {
+      if (child.type !== "INSTANCE") continue;
+      try {
+        if (child.getPluginData(
+          PLUGIN_DATA_KEYS.pageUpdateLogDetailRecord
+        ) === operationId) {
+          return child;
+        }
+      } catch {
+      }
+    }
+    return void 0;
+  }
+  async function createCompatibleDetail(slot) {
+    let template;
+    for (const child of slot.children) {
+      if (child.type !== "INSTANCE") continue;
+      try {
+        const main = await child.getMainComponentAsync();
+        if (main?.key === PAGE_UPDATE_LOG_DETAIL_COMPONENT_KEY) {
+          template = child;
+          break;
+        }
+      } catch {
+      }
+    }
+    const component = await importPageUpdateLogDetailComponent();
+    return { detail: component.createInstance(), template };
+  }
+  async function bindPageUpdateLog(page, target, previous) {
+    if (!target.nodeId) {
+      throw new Error(
+        "Page Update Log \u5FC5\u987B\u4F7F\u7528\u7EC4\u4EF6\u5B9E\u4F8B\u7684 selection link\uFF0C\u94FE\u63A5\u4E2D\u9700\u8981\u5305\u542B node-id"
+      );
+    }
+    if (figma.fileKey && target.fileKey !== figma.fileKey) {
+      throw new Error("Page Update Log \u94FE\u63A5\u5FC5\u987B\u6765\u81EA\u5F53\u524D\u539F\u578B\u6587\u4EF6");
+    }
+    const node = await figma.getNodeByIdAsync(target.nodeId);
+    if (node?.type !== "INSTANCE" || !belongsToPage(node, page)) {
+      throw new Error(
+        `\u94FE\u63A5\u6307\u5411\u7684\u8282\u70B9\u4E0D\u5728\u5F53\u524D Page\u300C${page.name}\u300D\u4E2D\uFF0C\u8BF7\u91CD\u65B0\u590D\u5236\u8BE5 Page \u5185 Page Update Log \u5B9E\u4F8B\u7684\u94FE\u63A5`
+      );
+    }
+    if (!await hasMainComponentKey(node, PAGE_UPDATE_LOG_COMPONENT_KEY)) {
+      throw new Error(
+        "\u94FE\u63A5\u6307\u5411\u7684\u8282\u70B9\u4E0D\u662F\u6307\u5B9A\u7684 Page Update Log \u7EC4\u4EF6\u5B9E\u4F8B"
+      );
+    }
+    const record = makeBindingRecord(page, node, target, previous);
+    page.setPluginData(
+      PLUGIN_DATA_KEYS.pageUpdateLogBinding,
+      JSON.stringify(record)
+    );
+    return record;
+  }
+  async function getPageUpdateLogBinding(page) {
+    const record = readStoredPageUpdateLogBinding(page);
+    if (!record) return void 0;
+    try {
+      await requireBoundPageUpdateLog(page, record);
+      return {
+        ...record,
+        pageName: page.name
+      };
+    } catch {
+      const current = readStoredPageUpdateLogBinding(page);
+      if (sameStoredBinding(current, record)) {
+        page.setPluginData(PLUGIN_DATA_KEYS.pageUpdateLogBinding, "");
+      }
+      return void 0;
+    }
+  }
+  function readStoredPageUpdateLogBinding(page) {
+    const record = safeJsonParse(
+      page.getPluginData(PLUGIN_DATA_KEYS.pageUpdateLogBinding)
+    );
+    if (!isPageUpdateLogBindingRecord(record) || record.pageId !== page.id) {
+      return void 0;
+    }
+    return {
+      ...record,
+      pageName: page.name
+    };
+  }
+  function sameStoredBinding(left, right) {
+    return left?.nodeId === right?.nodeId && left?.updatedAt === right?.updatedAt;
+  }
+  async function revealPageUpdateLog(page, binding) {
+    const node = await requireBoundPageUpdateLog(page, binding);
+    figma.currentPage.selection = [node];
+    figma.viewport.scrollAndZoomIntoView([node]);
+  }
+  async function requireBoundPageUpdateLog(page, binding) {
+    if (binding.pageId !== page.id) {
+      throw new Error("Page Update Log \u5173\u8054\u4E0D\u5C5E\u4E8E\u5F53\u524D Page\uFF0C\u8BF7\u91CD\u65B0\u7ED1\u5B9A");
+    }
+    const node = await figma.getNodeByIdAsync(binding.nodeId);
+    if (node?.type !== "INSTANCE" || !belongsToPage(node, page) || !await hasMainComponentKey(node, PAGE_UPDATE_LOG_COMPONENT_KEY)) {
+      throw new Error(
+        "\u5F53\u524D Page \u5DF2\u5173\u8054\u7684 Page Update Log \u4E0D\u5B58\u5728\u6216\u7EC4\u4EF6\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u7ED1\u5B9A"
+      );
+    }
+    return node;
+  }
+  async function requireBoundPageUpdateLogByRecord(binding) {
+    const node = await figma.getNodeByIdAsync(binding.nodeId);
+    const page = node ? owningPage(node) : void 0;
+    if (node?.type !== "INSTANCE" || !page || page.id !== binding.pageId || !isProjectUpdateLogPage(page) || !await hasMainComponentKey(node, PAGE_UPDATE_LOG_COMPONENT_KEY)) {
+      throw new Error(
+        "\u9879\u76EE Update Log \u5173\u8054\u7684\u7EC4\u4EF6\u5B9E\u4F8B\u4E0D\u5B58\u5728\u6216\u7EC4\u4EF6\u5DF2\u53D8\u5316"
+      );
+    }
+    return node;
+  }
+  async function findPageUpdateLogInstance(page) {
+    const candidates = page.children.filter(
+      (child) => child.type === "INSTANCE"
+    );
+    for (const instance of candidates) {
+      try {
+        if (await hasMainComponentKey(instance, PAGE_UPDATE_LOG_COMPONENT_KEY)) {
+          return instance;
+        }
+      } catch {
+      }
+    }
+    return void 0;
+  }
+  function makeBindingRecord(page, node, target, previous) {
+    const now = (/* @__PURE__ */ new Date()).toISOString();
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      pageId: page.id,
+      pageName: page.name,
+      nodeId: node.id,
+      nodeName: node.name,
+      targetUrl: target.url,
+      targetFileKey: target.fileKey,
+      createdAt: previous?.createdAt ?? now,
+      updatedAt: now
+    };
+  }
+  async function hasMainComponentKey(instance, key) {
+    const main = await instance.getMainComponentAsync();
+    return main?.key === key;
+  }
+  async function importPageUpdateLogDetailComponent() {
+    try {
+      return await getLibraryComponent("page-update-log-detail");
+    } catch (error) {
+      throw new Error(
+        `\u65E0\u6CD5\u52A0\u8F7D PageUpdateLogDetail \u7EC4\u4EF6\u3002\u8BF7\u786E\u8BA4\u7EC4\u4EF6\u5DF2\u53D1\u5E03\u4E14\u4F60\u6709\u8BBF\u95EE\u6743\u9650\u3002${errorDetail(error)}`
+      );
+    }
+  }
+  async function importPageUpdateLogComponent() {
+    try {
+      return await getLibraryComponent("page-update-log");
+    } catch (error) {
+      throw new Error(
+        `\u65E0\u6CD5\u52A0\u8F7D Page Update Log \u7EC4\u4EF6\u3002\u8BF7\u786E\u8BA4\u7EC4\u4EF6\u5DF2\u53D1\u5E03\u4E14\u4F60\u6709\u8BBF\u95EE\u6743\u9650\u3002${errorDetail(error)}`
+      );
+    }
+  }
+  function resolveDetailFields(instance) {
+    const texts = instance.findAllWithCriteria({ types: ["TEXT"] });
+    const frames = instance.findAllWithCriteria({ types: ["FRAME"] });
+    const frameName = uniqueNamed2(
+      texts,
+      LAYER_NAMES.pageUpdateFrameName,
+      "PageUpdateLogDetail"
+    );
+    const goTo = uniqueNamed2(
+      texts,
+      LAYER_NAMES.goTo,
+      "PageUpdateLogDetail"
+    );
+    const date = uniqueNamed2(
+      texts,
+      LAYER_NAMES.pageUpdateDate,
+      "PageUpdateLogDetail"
+    );
+    const body = uniqueNamed2(
+      texts,
+      LAYER_NAMES.pageUpdateBody,
+      "PageUpdateLogDetail"
+    );
+    const creatorName = uniqueTextInContainer2(
+      instance,
+      texts,
+      LAYER_NAMES.creatorContainer,
+      LAYER_NAMES.creatorName,
+      "PageUpdateLogDetail"
+    );
+    const referenceContainer = uniqueNamed2(
+      frames,
+      LAYER_NAMES.pageUpdateReferenceContainer,
+      "PageUpdateLogDetail"
+    );
+    const referenceMatches = referenceContainer.findAllWithCriteria({ types: ["TEXT"] }).filter((node) => node.name === LAYER_NAMES.pageUpdateReferenceText);
+    if (referenceMatches.length !== 1 || !referenceMatches[0]) {
+      throw new Error(
+        `PageUpdateLogDetail \u7ED3\u6784\u5DF2\u53D8\u5316\uFF1A\u53C2\u8003\u94FE\u63A5\u56FE\u5C42\u201C${LAYER_NAMES.pageUpdateReferenceText}\u201D\u5E94\u6709\u4E14\u4EC5\u6709\u4E00\u4E2A\uFF0C\u5B9E\u9645\u627E\u5230 ${referenceMatches.length} \u4E2A`
+      );
+    }
+    const changelogLink = uniqueNamed2(
+      texts,
+      LAYER_NAMES.pageUpdateChangelogLink,
+      "PageUpdateLogDetail"
+    );
+    return {
+      frameName,
+      goTo,
+      date,
+      body,
+      creatorName,
+      referenceContainer,
+      reference: referenceMatches[0],
+      changelogLink
+    };
+  }
+  function isPristineDetail(detail2) {
+    const texts = detail2.findAllWithCriteria({ types: ["TEXT"] });
+    const expected = [
+      [LAYER_NAMES.pageUpdateFrameName, "Frame Name"],
+      [LAYER_NAMES.goTo, "\u67E5\u770B\u539F\u578B"],
+      [LAYER_NAMES.pageUpdateDate, "2026/01/01"],
+      [LAYER_NAMES.pageUpdateBody, "Body text"],
+      [LAYER_NAMES.pageUpdateReferenceText, "Supporting links"],
+      [LAYER_NAMES.pageUpdateChangelogLink, "Change log Link"]
+    ];
+    const pristine = expected.every(
+      ([name, value]) => texts.filter(
+        (text) => text.name === name && text.characters === value
+      ).length === 1
+    );
+    return pristine;
+  }
+  function isDefaultPlaceholder(detail2) {
+    try {
+      return !detail2.getPluginData(
+        PLUGIN_DATA_KEYS.pageUpdateLogDetailRecord
+      ) && isPristineDetail(detail2);
+    } catch {
+      return false;
+    }
+  }
+  function uniqueNamed2(nodes, name, componentName) {
+    const matches = nodes.filter((node) => node.name === name);
+    if (matches.length !== 1 || !matches[0]) {
+      throw new Error(
+        `${componentName} \u7ED3\u6784\u5DF2\u53D8\u5316\uFF1A\u56FE\u5C42\u201C${name}\u201D\u5E94\u6709\u4E14\u4EC5\u6709\u4E00\u4E2A\uFF0C\u5B9E\u9645\u627E\u5230 ${matches.length} \u4E2A`
+      );
+    }
+    return matches[0];
+  }
+  function uniqueTextInContainer2(root, nodes, containerName, textName, componentName) {
+    const matches = nodes.filter((node) => {
+      if (node.name !== textName) return false;
+      let parent = node.parent;
+      while (parent && parent.id !== root.id) {
+        if ("name" in parent && parent.name === containerName) {
+          return true;
+        }
+        parent = parent.parent;
+      }
+      return false;
+    });
+    if (matches.length !== 1 || !matches[0]) {
+      throw new Error(
+        `${componentName} \u7ED3\u6784\u5DF2\u53D8\u5316\uFF1A${containerName} \u5185\u7684\u201C${textName}\u201D\u5E94\u6709\u4E14\u4EC5\u6709\u4E00\u4E2A\uFF0C\u5B9E\u9645\u627E\u5230 ${matches.length} \u4E2A`
+      );
+    }
+    return matches[0];
+  }
+  function setText2(node, value) {
+    node.characters = value;
+  }
+  function setLinkedText(node, title, url) {
+    node.characters = title;
+    node.setRangeHyperlink(0, title.length, { type: "URL", value: url });
+  }
+  function setHyperlinkOnCurrentText2(node, url, layerName) {
+    if (!node.characters) {
+      throw new Error(`PageUpdateLogDetail \u7684\u201C${layerName}\u201D\u6587\u672C\u4E3A\u7A7A`);
+    }
+    node.setRangeHyperlink(0, node.characters.length, {
+      type: "URL",
+      value: url
+    });
+  }
+  function hasTimePrecision(value) {
+    return Boolean(value && /\d{2}:\d{2}:\d{2}$/.test(value));
+  }
+  function currentFileTarget(node, page) {
+    const fileKey = figma.fileKey;
+    if (!fileKey) {
+      throw new Error(
+        "\u5F53\u524D\u63D2\u4EF6\u65E0\u6CD5\u8BFB\u53D6\u6587\u4EF6 key\uFF0C\u8BF7\u91CD\u65B0\u5BFC\u5165\u542F\u7528\u4E86 Private Plugin API \u7684 manifest.json"
+      );
+    }
+    return {
+      url: makeFigmaNodeUrl(fileKey, node.id, page.name),
+      fileKey,
+      nodeId: node.id,
+      fileName: page.name,
+      kind: "node"
+    };
+  }
+  function findTextPropertyByAliases(definitions, aliases) {
+    const normalizedAliases = aliases.map((name) => name.toLowerCase());
+    return Object.entries(definitions).find(
+      ([name, definition]) => definition.type === "TEXT" && normalizedAliases.includes(propertyDisplayName(name).toLowerCase())
+    )?.[0];
+  }
+  function placeAtPageEnd(node, page) {
+    const siblings = page.children.filter((child) => child.id !== node.id);
+    const rightEdge = siblings.reduce(
+      (maximum, child) => Math.max(maximum, child.x + child.width),
+      0
+    );
+    node.x = rightEdge + 120;
+    node.y = siblings.length ? Math.min(...siblings.map((child) => child.y)) : 0;
+  }
+  function belongsToPage(node, page) {
+    let current = node;
+    while (current && current.type !== "PAGE") current = current.parent;
+    return current?.id === page.id;
+  }
+  function owningPage(node) {
+    let current = node;
+    while (current && current.type !== "PAGE") current = current.parent;
+    return current?.type === "PAGE" ? current : void 0;
+  }
+  function isProjectUpdateLogPage(page) {
+    return isProjectUpdateLogPageName(page.name);
+  }
+  function errorDetail(error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return message ? ` \u8BE6\u7EC6\u4FE1\u606F\uFF1A${message}` : "";
+  }
+
+  // src/plugin/wecom-page-update-log.ts
+  async function readSelectedPageUpdateLogDetails(selection) {
+    if (selection.length === 0) {
+      throw new Error(
+        "\u8BF7\u5148\u9009\u62E9\u4E00\u6761\u6216\u591A\u6761 Page Update Log Detail"
+      );
+    }
+    const resolved = await Promise.all(
+      selection.map((node) => findOwningDetail(node))
+    );
+    const details = /* @__PURE__ */ new Map();
+    for (const detail2 of resolved) {
+      if (!detail2) {
+        throw new Error(
+          "\u6240\u9009\u5185\u5BB9\u4E2D\u5305\u542B\u975E Page Update Log Detail \u56FE\u5C42\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9"
+        );
+      }
+      details.set(detail2.id, detail2);
+    }
+    const ordered = [...details.values()].sort(compareCanvasPosition);
+    return ordered.map(readDetail);
+  }
+  async function summarizePageUpdateLogSelection(selection) {
+    if (selection.length === 0) {
+      return {
+        status: "none",
+        count: 0,
+        names: [],
+        message: "\u8BF7\u9009\u62E9\u4E00\u6761\u6216\u591A\u6761\u9700\u8981\u53D1\u5E03\u7684\u66F4\u65B0\u8BB0\u5F55"
+      };
+    }
+    const resolved = await Promise.all(
+      selection.map((node) => findOwningDetail(node))
+    );
+    if (resolved.some((detail2) => !detail2)) {
+      return {
+        status: "invalid",
+        count: 0,
+        names: [],
+        message: "\u5F53\u524D\u9009\u62E9\u4E0D\u662F Page Update Log Detail\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u66F4\u65B0\u8BB0\u5F55"
+      };
+    }
+    const details = /* @__PURE__ */ new Map();
+    for (const detail2 of resolved) {
+      if (detail2) details.set(detail2.id, detail2);
+    }
+    const ordered = [...details.values()].sort(compareCanvasPosition);
+    const names = ordered.map((detail2) => {
+      const frameName = detail2.findAllWithCriteria({ types: ["TEXT"] }).find((node) => node.name === LAYER_NAMES.pageUpdateFrameName)?.characters.trim();
+      return frameName || detail2.name;
+    });
+    return {
+      status: "valid",
+      count: ordered.length,
+      names,
+      message: `\u5DF2\u9009\u62E9 ${ordered.length} \u6761\u66F4\u65B0\u8BB0\u5F55`
+    };
+  }
+  async function findOwningDetail(node) {
+    let current = node;
+    while (current && current.type !== "PAGE") {
+      if (current.type === "INSTANCE") {
+        if (current.name === LAYER_NAMES.pageUpdateLogDetail) {
+          return current;
+        }
+        try {
+          const main = await current.getMainComponentAsync();
+          if (main?.key === PAGE_UPDATE_LOG_DETAIL_COMPONENT_KEY) {
+            return current;
+          }
+        } catch {
+        }
+      }
+      current = current.parent;
+    }
+    return void 0;
+  }
+  function readDetail(instance) {
+    const textNodes = instance.findAllWithCriteria({ types: ["TEXT"] });
+    const frameNameNode = requireUniqueText(
+      textNodes,
+      LAYER_NAMES.pageUpdateFrameName
+    );
+    const bodyNode = requireUniqueText(
+      textNodes,
+      LAYER_NAMES.pageUpdateBody
+    );
+    const goToNode = findOptionalUniqueText(
+      textNodes,
+      LAYER_NAMES.goTo
+    );
+    const frameName = frameNameNode.characters.trim();
+    const content = readBodyTextWithLists(bodyNode);
+    if (!frameName) {
+      throw new Error("\u6240\u9009\u66F4\u65B0\u8BB0\u5F55\u7684 Frame Name \u4E3A\u7A7A");
+    }
+    if (!content) {
+      throw new Error(`\u201C${frameName}\u201D\u7684 Body text \u4E3A\u7A7A`);
+    }
+    const frameUrl = readTextHyperlink(goToNode) ?? readTextHyperlink(frameNameNode);
+    if (!frameUrl) {
+      throw new Error(
+        `\u201C${frameName}\u201D\u7684 go-to \u6CA1\u6709\u7ED1\u5B9A\u552F\u4E00\u7684\u8DF3\u8F6C\u94FE\u63A5`
+      );
+    }
+    return {
+      // The component's Title and Content are container frames. Their actual
+      // dynamic text values are Frame Name and Body text respectively.
+      title: frameName,
+      content,
+      frameName,
+      frameUrl
+    };
+  }
+  function readBodyTextWithLists(node) {
+    const characters = node.characters;
+    const lines = [];
+    let start = 0;
+    let orderedIndex = 0;
+    for (const line of characters.split("\n")) {
+      const end = start + line.length;
+      const rangeEnd = Math.min(
+        characters.length,
+        Math.max(start + 1, end)
+      );
+      const listOptions = start < characters.length ? node.getRangeListOptions(start, rangeEnd) : void 0;
+      if (listOptions !== void 0 && listOptions !== figma.mixed && listOptions.type === "UNORDERED") {
+        orderedIndex = 0;
+        lines.push(`\u2022 ${line}`);
+      } else if (listOptions !== void 0 && listOptions !== figma.mixed && listOptions.type === "ORDERED") {
+        orderedIndex += 1;
+        lines.push(`${orderedIndex}. ${line}`);
+      } else {
+        orderedIndex = 0;
+        lines.push(line);
+      }
+      start = end + 1;
+    }
+    return lines.join("\n").trim();
+  }
+  function readTextHyperlink(node) {
+    if (!node?.characters.length) return void 0;
+    const target = node.getRangeHyperlink(0, node.characters.length);
+    if (!target || target === figma.mixed) {
+      return void 0;
+    }
+    if (target.type === "URL") return target.value;
+    const fileKey = figma.fileKey;
+    if (!fileKey) {
+      throw new Error("\u5F53\u524D\u63D2\u4EF6\u65E0\u6CD5\u8BFB\u53D6 Figma \u6587\u4EF6 key");
+    }
+    return makeFigmaNodeUrl(
+      fileKey,
+      target.value,
+      figma.currentPage.name
+    );
+  }
+  function requireUniqueText(nodes, name) {
+    const matches = nodes.filter((node) => node.name === name);
+    if (matches.length !== 1 || !matches[0]) {
+      throw new Error(
+        `PageUpdateLogDetail \u7ED3\u6784\u5DF2\u53D8\u5316\uFF1A\u6587\u672C\u56FE\u5C42\u201C${name}\u201D\u5E94\u6709\u4E14\u4EC5\u6709\u4E00\u4E2A\uFF0C\u5B9E\u9645\u627E\u5230 ${matches.length} \u4E2A`
+      );
+    }
+    return matches[0];
+  }
+  function findOptionalUniqueText(nodes, name) {
+    const matches = nodes.filter((node) => node.name === name);
+    if (matches.length > 1) {
+      throw new Error(
+        `PageUpdateLogDetail \u7ED3\u6784\u5DF2\u53D8\u5316\uFF1A\u6587\u672C\u56FE\u5C42\u201C${name}\u201D\u6700\u591A\u53EA\u80FD\u6709\u4E00\u4E2A\uFF0C\u5B9E\u9645\u627E\u5230 ${matches.length} \u4E2A`
+      );
+    }
+    return matches[0];
+  }
+  function compareCanvasPosition(left, right) {
+    const leftBox = left.absoluteBoundingBox;
+    const rightBox = right.absoluteBoundingBox;
+    if (!leftBox || !rightBox) return left.id.localeCompare(right.id);
+    return leftBox.y - rightBox.y || leftBox.x - rightBox.x || left.id.localeCompare(right.id);
+  }
+
+  // src/code.ts
+  var session = {
+    initializing: true,
+    form: emptyForm(),
+    pageUpdateLogAutoStatus: "idle",
+    projectUpdateLogAutoStatus: "idle",
+    componentUpdate: {
+      status: "idle",
+      changedLabels: []
+    },
+    settings: {
+      changelogProjectUrl: ""
+    },
+    wecomRobots: [],
+    wecomSending: false,
+    wecomSelection: {
+      status: "checking",
+      count: 0,
+      names: [],
+      message: "\u6B63\u5728\u68C0\u67E5\u5F53\u524D\u9009\u62E9"
+    },
+    wecomViewActive: false,
+    candidates: [],
+    generating: false,
+    openingTarget: false
+  };
+  var editorSyncRunning = false;
+  var selectionSyncPending = false;
+  var pageSyncPending = false;
+  var initializationComplete = false;
+  var currentFigmaUserStateCache;
+  figma.showUI(__html__, {
+    width: 388,
+    height: 660,
+    themeColors: true,
+    title: "Prototype Changelog"
+  });
+  figma.ui.onmessage = (message) => {
+    void handleMessage(message);
+  };
+  figma.on("selectionchange", () => {
+    scheduleEditorSync("selection");
+  });
+  figma.on("currentpagechange", () => {
+    scheduleEditorSync("page");
+  });
+  void startPlugin();
+  async function startPlugin() {
+    try {
+      await initialize();
+    } catch (error) {
+      session.initializing = false;
+      session.error = `\u63D2\u4EF6\u521D\u59CB\u5316\u5931\u8D25\uFF1A${errorMessage2(error)}`;
+      try {
+        await postSnapshot();
+      } catch {
+        figma.notify(session.error);
+      }
+    } finally {
+      initializationComplete = true;
+      if (!session.error) {
+        void validateStoredBindingsInBackground().catch((error) => {
+          console.warn(
+            "[Prototype Changelog] background binding validation failed",
+            errorMessage2(error)
+          );
+        });
+      }
+      if (pageSyncPending || selectionSyncPending) {
+        void drainEditorSyncQueue();
+      }
+    }
+  }
+  async function initialize() {
+    const fileIdentity = await getFileIdentity();
+    const page = figma.currentPage;
+    const selection = page.selection;
+    const { node, ownerFrame } = readSelection(selection);
+    const ownerPage = ownerFrame ? findOwningPage(ownerFrame) : page;
+    session.sourceNodeId = node?.id;
+    session.ownerFrameId = ownerFrame?.id;
+    session.binding = ownerFrame ? getExactBinding(ownerFrame) : void 0;
+    session.candidates = ownerFrame ? getSameNameCandidates(ownerFrame) : [];
+    session.projectUpdateLogBinding = readStoredProjectUpdateLogBinding();
+    session.pageUpdateLogBinding = ownerPage ? readStoredPageUpdateLogBinding(ownerPage) : void 0;
+    session.wecomSelection = deferredWecomSelection(selection);
+    const recoverablePromise = findRecoverableTemp(fileIdentity);
+    const [
+      form,
+      settings,
+      wecomRobots
+    ] = await Promise.all([
+      loadSharedDraft(fileIdentity),
+      loadSettings(),
+      loadWecomRobots()
+    ]);
+    session.form = formForOwnerFrame(form, ownerFrame);
+    session.settings = settings;
+    session.wecomRobots = wecomRobots;
+    const pendingComponentUpdates = getPendingComponentUpdateLabels();
+    if (pendingComponentUpdates.length > 0) {
+      session.componentUpdate = {
+        status: "update-available",
+        changedLabels: pendingComponentUpdates
+      };
+    }
+    session.initializing = false;
+    await postSnapshot();
+    const recoverable = await recoverablePromise;
+    if (recoverable) {
+      session.temp = recoverable;
+      session.sourceNodeId = recoverable.contentNodeId;
+      session.ownerFrameId = recoverable.sourceNodeId;
+      session.notice = "\u53D1\u73B0\u4E0A\u6B21\u5C1A\u672A\u5904\u7406\u7684\u751F\u6210\u5185\u5BB9";
+      await restoreSourceContext(
+        recoverable.contentNodeId,
+        recoverable.sourceNodeId
+      );
+      await refreshWecomSelectionIfActive();
+      await postSnapshot();
+      return;
+    }
+    const pendingFrameId = getPendingTargetBindingFrameId();
+    if (pendingFrameId) {
+      const pendingFrame = await figma.getNodeByIdAsync(pendingFrameId);
+      if (isArchivableFrame(pendingFrame)) {
+        const pendingPage = findOwningPage(pendingFrame);
+        if (pendingPage && figma.currentPage.id !== pendingPage.id) {
+          await figma.setCurrentPageAsync(pendingPage);
+        }
+        figma.currentPage.selection = [pendingFrame];
+        await restoreSourceContext(pendingFrame.id, pendingFrame.id);
+        session.notice = "\u8BF7\u7C98\u8D34\u65B0\u5EFA Change Log \u5BB9\u5668\u7684 selection link";
+        await refreshWecomSelectionIfActive();
+        await postSnapshot();
+        return;
+      }
+      clearPendingTargetBinding();
+    }
+    if (!isCurrentEditorContext(page.id, selection)) {
+      await syncFromCurrentSelection({ post: false });
+      await postSnapshot();
+    }
+  }
+  async function validateStoredBindingsInBackground() {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+    const page = figma.currentPage;
+    const selection = page.selection;
+    const { ownerFrame } = readSelection(selection);
+    const ownerPage = ownerFrame ? findOwningPage(ownerFrame) : page;
+    const projectBefore = readStoredProjectUpdateLogBinding();
+    const pageBefore = ownerPage ? readStoredPageUpdateLogBinding(ownerPage) : void 0;
+    const [projectValidated, pageValidated] = await Promise.all([
+      getProjectUpdateLogBinding(),
+      ownerPage ? getPageUpdateLogBinding(ownerPage) : Promise.resolve(void 0)
+    ]);
+    const projectNow = readStoredProjectUpdateLogBinding();
+    session.projectUpdateLogBinding = sameBindingTarget(projectBefore, projectNow) ? projectValidated : projectNow;
+    if (isCurrentEditorContext(page.id, selection)) {
+      const pageNow = ownerPage ? readStoredPageUpdateLogBinding(ownerPage) : void 0;
+      session.pageUpdateLogBinding = sameBindingTarget(pageBefore, pageNow) ? pageValidated : pageNow;
+    }
+    await postSnapshot();
+  }
+  function sameBindingTarget(before, after) {
+    return before?.nodeId === after?.nodeId && before?.updatedAt === after?.updatedAt;
+  }
+  function scheduleEditorSync(kind) {
+    if (session.generating || session.openingTarget) return;
+    if (kind === "page") {
+      pageSyncPending = true;
+    } else {
+      selectionSyncPending = true;
+    }
+    if (initializationComplete && !editorSyncRunning) {
+      void drainEditorSyncQueue();
+    }
+  }
+  async function drainEditorSyncQueue() {
+    if (editorSyncRunning) return;
+    editorSyncRunning = true;
+    try {
+      while (pageSyncPending || selectionSyncPending) {
+        const pageChanged = pageSyncPending;
+        pageSyncPending = false;
+        selectionSyncPending = false;
+        try {
+          if (pageChanged) {
+            await handleCurrentPageChange();
+          } else {
+            await handleSelectionChange();
+          }
+        } catch (error) {
+          session.error = errorMessage2(error);
+          try {
+            await postSnapshot();
+          } catch {
+            figma.notify(`\u63D2\u4EF6\u72B6\u6001\u540C\u6B65\u5931\u8D25\uFF1A${session.error}`);
+          }
+        }
+      }
+    } finally {
+      editorSyncRunning = false;
+      if (pageSyncPending || selectionSyncPending) {
+        void drainEditorSyncQueue();
+      }
+    }
+  }
+  async function handleMessage(message) {
+    try {
+      switch (message.type) {
+        case "UI_READY":
+          if (initializationComplete) {
+            await postSnapshot();
+          }
+          return;
+        case "SET_WECOM_VIEW_ACTIVE":
+          session.wecomViewActive = message.active;
+          await refreshWecomSelectionIfActive();
+          await postSnapshot();
+          return;
+        case "EXPORT_CONFIG":
+          await exportConfig();
+          return;
+        case "IMPORT_CONFIG":
+          await importConfig(message.content);
+          return;
+        case "SAVE_FORM":
+          if (!message.ownerFrameId || message.ownerFrameId === session.ownerFrameId) {
+            session.form = message.form;
+          }
+          await persistFormDraft(message.form);
+          if (message.persistLogName) {
+            await persistLogNamePreference(
+              message.form,
+              message.ownerFrameId
+            );
+          }
+          return;
+        case "BIND_TARGET":
+          await bindTarget(message.targetUrl);
+          return;
+        case "BIND_PAGE_UPDATE_LOG":
+          await bindCurrentPageUpdateLog(message.targetUrl);
+          return;
+        case "AUTO_BIND_PAGE_UPDATE_LOG":
+          await autoBindCurrentPageUpdateLog();
+          return;
+        case "CREATE_PAGE_UPDATE_LOG":
+          await createCurrentPageUpdateLog();
+          return;
+        case "BIND_PROJECT_UPDATE_LOG":
+          await bindCurrentProjectUpdateLog(message.targetUrl);
+          return;
+        case "AUTO_BIND_PROJECT_UPDATE_LOG":
+          await autoBindCurrentProjectUpdateLog();
+          return;
+        case "REVEAL_PROJECT_UPDATE_LOG":
+          await revealBoundProjectUpdateLog();
+          return;
+        case "OPEN_PROJECT_UPDATE_LOG":
+          await openBoundProjectUpdateLog();
+          return;
+        case "CHECK_COMPONENT_UPDATES":
+          await handleCheckComponentUpdates();
+          return;
+        case "APPLY_COMPONENT_UPDATES":
+          await handleApplyComponentUpdates();
+          return;
+        case "SAVE_SETTINGS":
+          await updateSettings(message.settings);
+          return;
+        case "UPSERT_WECOM_ROBOT":
+          await upsertWecomRobot(
+            message.robotId,
+            message.name,
+            message.webhookUrl
+          );
+          return;
+        case "DELETE_WECOM_ROBOT":
+          await deleteWecomRobot(message.robotId);
+          return;
+        case "SEND_WECOM_RICH_MESSAGE":
+          await sendWecomRichMessage(message.robotIds);
+          return;
+        case "WECOM_SEND_RESULT":
+          await handleWecomSendResult(message.ok, message.error);
+          return;
+        case "OPEN_CHANGELOG_PROJECT":
+          openConfiguredChangelogProject();
+          return;
+        case "OPEN_HELP_MANUAL":
+          openHelpManual();
+          return;
+        case "CREATE_CHANGELOG_CONTAINER":
+          await createInitialChangelog(message.form);
+          return;
+        case "OPEN_CANDIDATE":
+          openCandidate(message.archiveKey);
+          return;
+        case "USE_CANDIDATE":
+          await useCandidate(message.archiveKey);
+          return;
+        case "GENERATE":
+          await handleGenerate(
+            message.form,
+            message.targetUrl,
+            message.pageUpdateLogUrl
+          );
+          return;
+        case "RESELECT_TEMP":
+          await reselectTemp();
+          return;
+        case "DELETE_TEMP":
+          await deleteTemp();
+          return;
+        case "REGENERATE":
+          await regenerate(message.form);
+          return;
+        case "OPEN_TARGET":
+          await openTargetAndCleanUp();
+          return;
+        case "OPEN_BOUND_TARGET":
+          openBoundTarget();
+          return;
+        case "REVEAL_PAGE_UPDATE_LOG":
+          await revealBoundPageUpdateLog();
+          return;
+        case "CLEAR_BINDING":
+          await handleClearBinding();
+          return;
+      }
+    } catch (error) {
+      session.error = errorMessage2(error);
+      session.generating = false;
+      session.openingTarget = false;
+      if (message.type === "SEND_WECOM_RICH_MESSAGE" || message.type === "WECOM_SEND_RESULT") {
+        session.wecomSending = false;
+      }
+      if (session.componentUpdate.status === "checking") {
+        session.componentUpdate = {
+          status: "idle",
+          changedLabels: []
+        };
+      } else if (session.componentUpdate.status === "updating") {
+        session.componentUpdate = {
+          status: "update-available",
+          changedLabels: getPendingComponentUpdateLabels()
+        };
+      }
+      if (session.projectUpdateLogAutoStatus !== "idle") {
+        session.projectUpdateLogAutoStatus = "idle";
+      }
+      await postSnapshot();
+    }
+  }
+  async function syncFromCurrentSelection(options = {}) {
+    const page = figma.currentPage;
+    const selection = page.selection;
+    const { node, ownerFrame } = readSelection(selection);
+    const ownerPage = ownerFrame ? findOwningPage(ownerFrame) : page;
+    const pageUpdateLogBinding = ownerPage ? readStoredPageUpdateLogBinding(ownerPage) : void 0;
+    const wecomSelection = session.wecomViewActive ? await summarizePageUpdateLogSelection(selection) : deferredWecomSelection(selection);
+    if (!isCurrentEditorContext(page.id, selection)) {
+      return false;
+    }
+    session.error = void 0;
+    session.notice = void 0;
+    if (ownerFrame?.id !== session.ownerFrameId) {
+      session.form = formForOwnerFrame(session.form, ownerFrame);
+    }
+    session.sourceNodeId = node?.id;
+    session.ownerFrameId = ownerFrame?.id;
+    session.binding = ownerFrame ? getExactBinding(ownerFrame) : void 0;
+    session.pageUpdateLogBinding = pageUpdateLogBinding;
+    session.wecomSelection = session.wecomViewActive ? wecomSelection : deferredWecomSelection(selection);
+    session.candidates = ownerFrame ? getSameNameCandidates(ownerFrame) : [];
+    if (options.post !== false) {
+      await postSnapshot();
+    }
+    return true;
+  }
+  function isCurrentEditorContext(pageId, selection) {
+    const currentSelection = figma.currentPage.selection;
+    return figma.currentPage.id === pageId && currentSelection.length === selection.length && currentSelection.every(
+      (node, index) => node.id === selection[index]?.id
+    );
+  }
+  async function handleSelectionChange() {
+    if (session.generating || session.openingTarget) return;
+    if (session.temp) {
+      const selected = figma.currentPage.selection[0];
+      if (selected?.id !== session.temp.nodeId) {
+        session.notice = "\u5F85\u590D\u5236\u5185\u5BB9\u4ECD\u4FDD\u7559\u5728\u753B\u5E03\u4E2D\uFF0C\u8BF7\u786E\u8BA4\u590D\u5236\u7684\u662F changelog \u751F\u6210\u5185\u5BB9\u3002";
+      } else {
+        session.notice = void 0;
+      }
+      await refreshWecomSelectionIfActive();
+      await postSnapshot();
+      return;
+    }
+    await syncFromCurrentSelection();
+  }
+  async function handleCurrentPageChange() {
+    if (session.generating || session.openingTarget) return;
+    if (session.temp) {
+      session.notice = "\u5F85\u590D\u5236\u7684\u5F52\u6863\u5185\u5BB9\u4ECD\u4FDD\u7559\u5728\u539F Page\uFF0C\u8BF7\u8FD4\u56DE\u540E\u7EE7\u7EED\u5904\u7406\u3002";
+      await refreshWecomSelectionIfActive();
+      await postSnapshot();
+      return;
+    }
+    session.pageUpdateLogAutoStatus = "idle";
+    await syncFromCurrentSelection();
+  }
+  async function bindTarget(targetUrl) {
+    const frame = await requireOwnerFrame();
+    const parsedTarget = parseFigmaTargetUrlDetailed(targetUrl);
+    if (!parsedTarget.ok) {
+      throw new Error(parsedTarget.error);
+    }
+    session.binding = await saveBinding(
+      frame,
+      parsedTarget.target,
+      session.binding
+    );
+    clearPendingTargetBinding(frame.id);
+    session.candidates = getSameNameCandidates(frame);
+    session.error = void 0;
+    session.notice = "Change Log \u76EE\u6807\u5DF2\u5173\u8054";
+    await postSnapshot();
+  }
+  async function bindCurrentPageUpdateLog(targetUrl) {
+    const parsedTarget = parseFigmaTargetUrlDetailed(targetUrl);
+    if (!parsedTarget.ok) {
+      throw new Error(parsedTarget.error);
+    }
+    const page = figma.currentPage;
+    session.pageUpdateLogBinding = await bindPageUpdateLog(
+      page,
+      parsedTarget.target,
+      session.pageUpdateLogBinding
+    );
+    session.pageUpdateLogAutoStatus = "idle";
+    session.error = void 0;
+    session.notice = "\u5DF2\u7ED1\u5B9A\u5F53\u524D\u9875\u9762\u7684\u66F4\u65B0\u65E5\u5FD7\u76EE\u5F55";
+    await postSnapshot();
+  }
+  async function bindCurrentProjectUpdateLog(targetUrl) {
+    const parsedTarget = parseFigmaTargetUrlDetailed(targetUrl);
+    if (!parsedTarget.ok) throw new Error(parsedTarget.error);
+    session.projectUpdateLogBinding = await bindProjectUpdateLog(
+      parsedTarget.target,
+      session.projectUpdateLogBinding
+    );
+    session.projectUpdateLogAutoStatus = "idle";
+    session.error = void 0;
+    session.notice = "\u9879\u76EE Update Log \u5DF2\u7ED1\u5B9A";
+    await postSnapshot();
+  }
+  async function autoBindCurrentProjectUpdateLog() {
+    requireAcceptedComponentVersion();
+    session.projectUpdateLogAutoStatus = "binding";
+    session.error = void 0;
+    session.notice = "\u6B63\u5728\u67E5\u627E change log Page";
+    await postSnapshot();
+    const result = await autoBindOrCreateProjectUpdateLog(
+      session.projectUpdateLogBinding,
+      async (status) => {
+        session.projectUpdateLogAutoStatus = status;
+        session.notice = status === "creating-page" ? "\u672A\u627E\u5230 change log Page\uFF0C\u6B63\u5728\u521B\u5EFA" : status === "creating-log" ? "\u6B63\u5728\u521B\u5EFA\u9879\u76EE Update Log" : "\u6B63\u5728\u67E5\u627E\u9879\u76EE Update Log";
+        await postSnapshot();
+      }
+    );
+    session.projectUpdateLogBinding = result.binding;
+    session.projectUpdateLogAutoStatus = "idle";
+    session.notice = result.createdPage ? "\u5DF2\u521B\u5EFA Change Log Page\u3001\u9879\u76EE Update Log \u5E76\u5B8C\u6210\u7ED1\u5B9A" : result.createdLog ? "\u5DF2\u521B\u5EFA\u9879\u76EE Update Log \u5E76\u5B8C\u6210\u7ED1\u5B9A" : "\u5DF2\u627E\u5230\u5E76\u7ED1\u5B9A\u9879\u76EE Update Log";
+    await postSnapshot();
+  }
+  async function revealBoundProjectUpdateLog() {
+    if (!session.projectUpdateLogBinding) {
+      throw new Error("\u9879\u76EE Update Log \u5C1A\u672A\u7ED1\u5B9A");
+    }
+    await revealProjectUpdateLog(session.projectUpdateLogBinding);
+    session.notice = "\u5DF2\u5B9A\u4F4D\u9879\u76EE Update Log";
+    await postSnapshot();
+  }
+  async function openBoundProjectUpdateLog() {
+    session.projectUpdateLogBinding = await getProjectUpdateLogBinding();
+    if (!session.projectUpdateLogBinding) {
+      throw new Error("\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740\u5C1A\u672A\u7ED1\u5B9A");
+    }
+    figma.openExternal(
+      session.projectUpdateLogBinding.targetUrl
+    );
+  }
+  async function autoBindCurrentPageUpdateLog() {
+    const page = figma.currentPage;
+    session.pageUpdateLogAutoStatus = "scanning";
+    session.error = void 0;
+    session.notice = "\u6B63\u5728\u626B\u63CF\u5F53\u524D Page \u7684\u9876\u5C42\u56FE\u5C42";
+    await postSnapshot();
+    const binding = await findAndBindPageUpdateLog(
+      page,
+      session.pageUpdateLogBinding
+    );
+    if (figma.currentPage.id !== page.id) {
+      session.pageUpdateLogAutoStatus = "idle";
+      await syncFromCurrentSelection();
+      return;
+    }
+    if (binding) {
+      session.pageUpdateLogBinding = binding;
+      session.pageUpdateLogAutoStatus = "idle";
+      session.notice = "\u5DF2\u81EA\u52A8\u627E\u5230\u5E76\u7ED1\u5B9A\u5F53\u524D\u9875\u9762\u7684\u66F4\u65B0\u65E5\u5FD7\u76EE\u5F55";
+    } else {
+      session.pageUpdateLogAutoStatus = "not-found";
+      session.notice = void 0;
+    }
+    await postSnapshot();
+  }
+  async function createCurrentPageUpdateLog() {
+    requireAcceptedComponentVersion();
+    const page = figma.currentPage;
+    session.pageUpdateLogAutoStatus = "creating";
+    session.error = void 0;
+    session.notice = "\u6B63\u5728\u521B\u5EFA\u5F53\u524D\u9875\u9762\u7684\u66F4\u65B0\u65E5\u5FD7\u76EE\u5F55";
+    await postSnapshot();
+    const result = await createAndBindPageUpdateLog(
+      page,
+      session.pageUpdateLogBinding
+    );
+    if (figma.currentPage.id !== page.id) {
+      session.pageUpdateLogAutoStatus = "idle";
+      await syncFromCurrentSelection();
+      return;
+    }
+    session.pageUpdateLogBinding = result.binding;
+    session.pageUpdateLogAutoStatus = "idle";
+    figma.currentPage.selection = [result.node];
+    figma.viewport.scrollAndZoomIntoView([result.node]);
+    session.notice = "Page Update Log \u5DF2\u521B\u5EFA\u5E76\u7ED1\u5B9A\u5230\u5F53\u524D\u9875\u9762";
+    await postSnapshot();
+  }
+  async function handleCheckComponentUpdates() {
+    if (session.componentUpdate.status === "checking" || session.componentUpdate.status === "updating") {
+      return;
+    }
+    session.componentUpdate = {
+      status: "checking",
+      changedLabels: []
+    };
+    session.error = void 0;
+    session.notice = void 0;
+    await postSnapshot();
+    const result = await checkComponentUpdates();
+    session.componentUpdate = result.changedAssets.length > 0 ? {
+      status: "update-available",
+      changedLabels: result.changedLabels
+    } : {
+      status: "current",
+      changedLabels: []
+    };
+    session.notice = result.changedAssets.length > 0 ? `\u53D1\u73B0 ${result.changedAssets.length} \u4E2A\u7EC4\u4EF6\u66F4\u65B0\uFF0C\u8BF7\u786E\u8BA4\u540E\u66F4\u65B0` : "\u5F53\u524D\u7EC4\u4EF6\u5DF2\u662F\u6700\u65B0\u53D1\u5E03\u7248\u672C";
+    await postSnapshot();
+  }
+  async function handleApplyComponentUpdates() {
+    if (session.componentUpdate.status !== "update-available") return;
+    session.componentUpdate = {
+      ...session.componentUpdate,
+      status: "updating"
+    };
+    session.error = void 0;
+    session.notice = void 0;
+    await postSnapshot();
+    const updatedLabels = await applyComponentUpdates();
+    session.componentUpdate = {
+      status: "current",
+      changedLabels: []
+    };
+    session.notice = updatedLabels.length > 0 ? `\u7EC4\u4EF6\u5DF2\u66F4\u65B0\uFF1A${updatedLabels.join("\u3001")}` : "\u5F53\u524D\u7EC4\u4EF6\u5DF2\u662F\u6700\u65B0\u53D1\u5E03\u7248\u672C";
+    await postSnapshot();
+  }
+  async function updateSettings(settings) {
+    const value = settings.changelogProjectUrl.trim();
+    if (!value) {
+      session.settings = { changelogProjectUrl: "" };
+    } else {
+      const parsed = parseFigmaTargetUrlDetailed(value);
+      if (!parsed.ok) throw new Error(parsed.error);
+      session.settings = {
+        changelogProjectUrl: removeFigmaNodeTarget(parsed.target.url)
+      };
+    }
+    await saveSettings(session.settings);
+    session.error = void 0;
+    session.notice = session.settings.changelogProjectUrl ? "Changelog \u9879\u76EE\u8DF3\u8F6C\u5730\u5740\u5DF2\u4FDD\u5B58" : "Changelog \u9879\u76EE\u8DF3\u8F6C\u5730\u5740\u5DF2\u6E05\u9664";
+    await postSnapshot();
+  }
+  async function exportConfig() {
+    const [settings, wecomRobots] = await Promise.all([
+      loadSettings(),
+      loadWecomRobots()
+    ]);
+    const backup = {
+      kind: CONFIG_BACKUP_KIND,
+      version: CONFIG_BACKUP_VERSION,
+      exportedAt: (/* @__PURE__ */ new Date()).toISOString(),
+      pluginId: figma.pluginId ?? "",
+      settings,
+      wecomRobots,
+      bindingIndex: getBindingIndex(),
+      projectUpdateLogBinding: readStoredProjectUpdateLogBinding(),
+      pageUpdateLogBindings: readStoredPageUpdateLogBindings()
+    };
+    const content = JSON.stringify(backup, null, 2);
+    if (utf8ByteLength(content) > CONFIG_BACKUP_MAX_BYTES) {
+      throw new Error("\u914D\u7F6E\u5185\u5BB9\u8D85\u8FC7 512 KB\uFF0C\u6682\u65F6\u65E0\u6CD5\u5BFC\u51FA");
+    }
+    postMessage({
+      type: "CONFIG_EXPORT",
+      filename: configBackupFilename(/* @__PURE__ */ new Date()),
+      content
+    });
+  }
+  async function importConfig(content) {
+    if (utf8ByteLength(content) > CONFIG_BACKUP_MAX_BYTES) {
+      throw new Error("\u914D\u7F6E\u6587\u4EF6\u8D85\u8FC7 512 KB\uFF0C\u8BF7\u786E\u8BA4\u9009\u62E9\u4E86\u6B63\u786E\u7684\u6587\u4EF6");
+    }
+    const parsed = parseConfigBackup(content);
+    if (!parsed.ok) throw new Error(parsed.error);
+    const { backup } = parsed;
+    const normalizedSettings = normalizeImportedSettings(backup.settings);
+    const wecomRobots = requireImportedWecomRobots(
+      backup.wecomRobots
+    );
+    for (const record of backup.bindingIndex) {
+      requireImportedFigmaUrl(record.targetUrl);
+    }
+    if (backup.projectUpdateLogBinding) {
+      requireImportedFigmaUrl(
+        backup.projectUpdateLogBinding.targetUrl
+      );
+    }
+    for (const record of backup.pageUpdateLogBindings) {
+      requireImportedFigmaUrl(record.targetUrl);
+    }
+    await saveSettings(normalizedSettings);
+    await saveWecomRobots(wecomRobots);
+    mergeBindingIndex(backup.bindingIndex);
+    const bindingResult = importStoredUpdateLogBindings(
+      backup.projectUpdateLogBinding,
+      backup.pageUpdateLogBindings
+    );
+    session.settings = await loadSettings();
+    session.wecomRobots = await loadWecomRobots();
+    session.projectUpdateLogBinding = await getProjectUpdateLogBinding();
+    await syncFromCurrentSelection({ post: false });
+    session.error = void 0;
+    session.notice = [
+      "\u914D\u7F6E\u5BFC\u5165\u5B8C\u6210",
+      `\u6062\u590D ${wecomRobots.length} \u4E2A\u7FA4\u673A\u5668\u4EBA`,
+      `\u6062\u590D ${backup.bindingIndex.length} \u6761\u5386\u53F2\u7ED1\u5B9A`,
+      `\u5BFC\u5165 ${bindingResult.imported} \u6761\u65E5\u5FD7\u7ED1\u5B9A`,
+      bindingResult.skipped > 0 ? `\u8DF3\u8FC7 ${bindingResult.skipped} \u6761\u4E0D\u5C5E\u4E8E\u5F53\u524D\u6587\u4EF6\u7684\u9875\u9762\u7ED1\u5B9A` : ""
+    ].filter(Boolean).join("\uFF1B");
+    await postSnapshot();
+  }
+  function normalizeImportedSettings(settings) {
+    const value = settings.changelogProjectUrl.trim();
+    if (!value) return { changelogProjectUrl: "" };
+    const parsed = parseFigmaTargetUrlDetailed(value);
+    if (!parsed.ok) throw new Error(parsed.error);
+    return {
+      changelogProjectUrl: removeFigmaNodeTarget(
+        parsed.target.url
+      )
+    };
+  }
+  function requireImportedFigmaUrl(value) {
+    const parsed = parseFigmaTargetUrlDetailed(value);
+    if (!parsed.ok) {
+      throw new Error(`\u914D\u7F6E\u6587\u4EF6\u5305\u542B\u65E0\u6548\u7684 Figma \u5730\u5740\uFF1A${parsed.error}`);
+    }
+  }
+  function requireImportedWecomRobots(robots) {
+    if (robots.length > WECOM_ROBOT_LIMIT) {
+      throw new Error(
+        `\u914D\u7F6E\u6587\u4EF6\u4E2D\u7684\u7FA4\u673A\u5668\u4EBA\u8D85\u8FC7 ${WECOM_ROBOT_LIMIT} \u4E2A\uFF0C\u8BF7\u51CF\u5C11\u540E\u91CD\u65B0\u5BFC\u5165`
+      );
+    }
+    const ids = new Set(robots.map((robot) => robot.id.trim()));
+    if (ids.size !== robots.length || ids.has("")) {
+      throw new Error("\u914D\u7F6E\u6587\u4EF6\u5305\u542B\u91CD\u590D\u6216\u65E0\u6548\u7684\u7FA4\u673A\u5668\u4EBA\u6807\u8BC6");
+    }
+    const normalized = normalizeWecomRobots(robots);
+    if (normalized.length !== robots.length) {
+      throw new Error(
+        "\u914D\u7F6E\u6587\u4EF6\u5305\u542B\u65E0\u6548\u6216\u91CD\u590D\u7684\u4F01\u4E1A\u5FAE\u4FE1 Webhook \u5730\u5740"
+      );
+    }
+    return normalized;
+  }
+  function configBackupFilename(date) {
+    const digits = (value) => String(value).padStart(2, "0");
+    return [
+      "prototype-changelog-config-",
+      date.getFullYear(),
+      digits(date.getMonth() + 1),
+      digits(date.getDate()),
+      "-",
+      digits(date.getHours()),
+      digits(date.getMinutes()),
+      digits(date.getSeconds()),
+      ".json"
+    ].join("");
+  }
+  async function sendWecomRichMessage(robotIds) {
+    if (session.wecomSending) return;
+    const uniqueIds = [...new Set(robotIds)];
+    const robots = uniqueIds.map(
+      (id) => session.wecomRobots.find((robot) => robot.id === id)
+    ).filter(
+      (robot) => Boolean(robot)
+    );
+    if (robots.length === 0) {
+      throw new Error("\u8BF7\u81F3\u5C11\u9009\u62E9\u4E00\u4E2A\u4F01\u4E1A\u5FAE\u4FE1\u7FA4\u673A\u5668\u4EBA");
+    }
+    if (robots.length !== uniqueIds.length) {
+      throw new Error("\u6240\u9009\u7FA4\u673A\u5668\u4EBA\u5DF2\u53D1\u751F\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9");
+    }
+    const details = await readSelectedPageUpdateLogDetails(
+      figma.currentPage.selection
+    );
+    session.projectUpdateLogBinding = await getProjectUpdateLogBinding();
+    if (!session.projectUpdateLogBinding) {
+      throw new Error(
+        "\u8BF7\u5148\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u7ED1\u5B9A\u201C\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740\u201D"
+      );
+    }
+    const content = formatWecomUpdateMessage({
+      pageUrl: session.projectUpdateLogBinding.targetUrl,
+      details,
+      sentAt: formatLocalDateTime(),
+      senderName: getCurrentFigmaUserState().name
+    });
+    const messageBytes = utf8ByteLength(content);
+    if (messageBytes > WECOM_MARKDOWN_V2_MAX_BYTES) {
+      throw new Error(
+        `\u683C\u5F0F\u5316\u540E\u7684\u6D88\u606F\u4E3A ${messageBytes} \u5B57\u8282\uFF0C\u8D85\u8FC7\u4F01\u5FAE markdown_v2 \u7684 ${WECOM_MARKDOWN_V2_MAX_BYTES} \u5B57\u8282\u9650\u5236\uFF0C\u8BF7\u51CF\u5C11\u6240\u9009\u66F4\u65B0\u8BB0\u5F55`
+      );
+    }
+    session.wecomSending = true;
+    session.error = void 0;
+    session.notice = `\u6B63\u5728\u5411 ${robots.length} \u4E2A\u7FA4\u53D1\u9001 ${details.length} \u6761\u66F4\u65B0\u8BB0\u5F55`;
+    await postSnapshot();
+    postMessage({
+      type: "SEND_WECOM_RICH_MESSAGE",
+      targets: robots.map((robot) => ({
+        id: robot.id,
+        webhookUrl: robot.webhookUrl
+      })),
+      content
+    });
+  }
+  async function upsertWecomRobot(robotId, nameInput, webhookInput) {
+    const validation = validateWecomWebhookUrl(webhookInput.trim());
+    if (!validation.ok) throw new Error(validation.error);
+    const existing = robotId ? session.wecomRobots.find((robot2) => robot2.id === robotId) : void 0;
+    if (robotId && !existing) {
+      throw new Error("\u9700\u8981\u4FEE\u6539\u7684\u7FA4\u673A\u5668\u4EBA\u5DF2\u4E0D\u5B58\u5728");
+    }
+    if (!existing && session.wecomRobots.length >= WECOM_ROBOT_LIMIT) {
+      throw new Error(`\u6700\u591A\u53EA\u80FD\u6DFB\u52A0 ${WECOM_ROBOT_LIMIT} \u4E2A\u7FA4\u673A\u5668\u4EBA`);
+    }
+    if (hasDuplicateWecomWebhook(
+      session.wecomRobots,
+      validation.url,
+      robotId
+    )) {
+      throw new Error("\u8BE5 Webhook \u5730\u5740\u5DF2\u7ECF\u7ED1\u5B9A\u5230\u5176\u4ED6\u7FA4\u673A\u5668\u4EBA");
+    }
+    const name = nameInput.trim() || nextDefaultWecomRobotName(session.wecomRobots, robotId);
+    const robot = {
+      id: existing?.id ?? `robot-${makeArchiveKey()}`,
+      name,
+      webhookUrl: validation.url
+    };
+    session.wecomRobots = existing ? session.wecomRobots.map(
+      (item) => item.id === existing.id ? robot : item
+    ) : [...session.wecomRobots, robot];
+    await saveWecomRobots(session.wecomRobots);
+    session.error = void 0;
+    session.notice = existing ? "\u7FA4\u673A\u5668\u4EBA\u5DF2\u66F4\u65B0" : "\u7FA4\u673A\u5668\u4EBA\u5DF2\u6DFB\u52A0";
+    await postSnapshot();
+  }
+  async function deleteWecomRobot(robotId) {
+    const next = session.wecomRobots.filter(
+      (robot) => robot.id !== robotId
+    );
+    if (next.length === session.wecomRobots.length) {
+      throw new Error("\u9700\u8981\u5220\u9664\u7684\u7FA4\u673A\u5668\u4EBA\u5DF2\u4E0D\u5B58\u5728");
+    }
+    session.wecomRobots = next;
+    await saveWecomRobots(next);
+    session.error = void 0;
+    session.notice = "\u7FA4\u673A\u5668\u4EBA\u5DF2\u5220\u9664";
+    await postSnapshot();
+  }
+  function readCurrentFigmaUserState() {
+    const pluginId = figma.pluginId;
+    try {
+      const name = figma.currentUser?.name.trim();
+      if (!name) {
+        return { status: "unavailable", pluginId };
+      }
+      if (name.toLowerCase() === "anonymous") {
+        return { status: "anonymous", pluginId };
+      }
+      return { status: "available", name, pluginId };
+    } catch (error) {
+      const message = errorMessage2(error).toLowerCase();
+      return {
+        status: message.includes("currentuser") ? "permission-missing" : "unavailable",
+        pluginId
+      };
+    }
+  }
+  function getCurrentFigmaUserState() {
+    currentFigmaUserStateCache ??= readCurrentFigmaUserState();
+    return currentFigmaUserStateCache;
+  }
+  function requireCurrentFigmaUserName() {
+    const state = getCurrentFigmaUserState();
+    if (state.status === "available" && state.name) {
+      return state.name;
+    }
+    if (state.status === "permission-missing") {
+      throw new Error(
+        "\u65E0\u6CD5\u8BFB\u53D6\u5F53\u524D Figma \u8D26\u53F7\u540D\u79F0\uFF0C\u8BF7\u91CD\u65B0\u5BFC\u5165\u5DF2\u58F0\u660E currentuser \u6743\u9650\u7684\u63D2\u4EF6"
+      );
+    }
+    if (state.status === "anonymous") {
+      throw new Error(
+        "\u5F53\u524D Figma \u7528\u6237\u4E3A\u533F\u540D\u72B6\u6001\uFF0C\u65E0\u6CD5\u5199\u5165\u64CD\u4F5C\u4EBA\u540D\u79F0"
+      );
+    }
+    throw new Error(
+      "\u6682\u65F6\u65E0\u6CD5\u8BFB\u53D6\u5F53\u524D Figma \u8D26\u53F7\u540D\u79F0\uFF0C\u8BF7\u786E\u8BA4\u5DF2\u767B\u5F55\u540E\u91CD\u8BD5"
+    );
+  }
+  async function handleWecomSendResult(ok, error) {
+    if (!session.wecomSending) return;
+    session.wecomSending = false;
+    if (!ok) {
+      throw new Error(error || "\u4F01\u5FAE\u6D88\u606F\u8BF7\u6C42\u53D1\u9001\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC\u540E\u91CD\u8BD5");
+    }
+    session.error = void 0;
+    session.notice = "\u4F01\u5FAE\u6D88\u606F\u5DF2\u53D1\u51FA\uFF0C\u8BF7\u524D\u5F80\u76EE\u6807\u7FA4\u804A\u786E\u8BA4";
+    await postSnapshot();
+  }
+  function openConfiguredChangelogProject() {
+    const targetUrl = session.settings.changelogProjectUrl.trim();
+    if (!targetUrl) {
+      throw new Error("\u5C1A\u672A\u7ED1\u5B9A Changelog \u9879\u76EE\u8DF3\u8F6C\u5730\u5740");
+    }
+    figma.openExternal(removeFigmaNodeTarget(targetUrl));
+  }
+  function openHelpManual() {
+    figma.openExternal(
+      "https://xcnkdr7a342z.feishu.cn/wiki/PK2Ywmm46iD3mwkcSd1cfqW8nCf?from=from_copylink"
+    );
+  }
+  async function createInitialChangelog(form) {
+    requireAcceptedComponentVersion();
+    if (session.generating) return;
+    if (session.temp) {
+      throw new Error("\u8BF7\u5148\u5904\u7406\u753B\u5E03\u4E2D\u5DF2\u6709\u7684\u5F85\u590D\u5236\u5185\u5BB9");
+    }
+    const ownerFrame = await requireOwnerFrame();
+    const logFrameName = requireLogFrameName(form, ownerFrame);
+    session.form = form;
+    saveLogNamePreference(ownerFrame, form);
+    await persistCurrentDraft();
+    const creatorName = requireCurrentFigmaUserName();
+    const configuredUrl = session.settings.changelogProjectUrl.trim();
+    if (!configuredUrl) {
+      throw new Error("\u8BF7\u5148\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u914D\u7F6E Changelog \u9879\u76EE\u8DF3\u8F6C\u5730\u5740");
+    }
+    const parsed = parseFigmaTargetUrlDetailed(configuredUrl);
+    if (!parsed.ok) throw new Error(parsed.error);
+    const navigationUrl = removeFigmaNodeTarget(parsed.target.url);
+    session.generating = true;
+    session.error = void 0;
+    session.notice = "\u6B63\u5728\u521B\u5EFA\u521D\u59CB Change Log";
+    await postSnapshot();
+    try {
+      const result = await generateInitialChangelogContainer(
+        ownerFrame,
+        navigationUrl,
+        creatorName,
+        logFrameName
+      );
+      session.temp = result.temp;
+      session.generating = false;
+      session.notice = "\u521D\u59CB Change Log \u5DF2\u751F\u6210\u5E76\u9009\u4E2D\uFF0C\u8BF7\u4F7F\u7528 Figma \u539F\u751F\u5FEB\u6377\u952E\u590D\u5236";
+      await postSnapshot();
+    } catch (error) {
+      session.generating = false;
+      throw error;
+    }
+  }
+  async function useCandidate(archiveKey) {
+    const frame = await requireOwnerFrame();
+    const candidate = getBindingIndex().find(
+      (record) => record.archiveKey === archiveKey
+    );
+    if (!candidate) {
+      throw new Error("\u8BE5\u5386\u53F2\u5173\u8054\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u8F93\u5165\u65B0\u7684 Change Log \u94FE\u63A5");
+    }
+    session.binding = await bindFromCandidate(frame, candidate);
+    session.candidates = getSameNameCandidates(frame);
+    session.error = void 0;
+    session.notice = "\u5DF2\u4E3A\u5F53\u524D\u5F52\u6863\u4E3B\u4F53\u5EFA\u7ACB\u7CBE\u786E\u5173\u8054";
+    await postSnapshot();
+  }
+  function openCandidate(archiveKey) {
+    const candidate = getBindingIndex().find(
+      (record) => record.archiveKey === archiveKey
+    );
+    if (!candidate) {
+      throw new Error("\u8BE5\u5386\u53F2\u5173\u8054\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u8F93\u5165\u65B0\u7684 Change Log \u94FE\u63A5");
+    }
+    figma.openExternal(candidate.targetUrl);
+  }
+  async function handleGenerate(form, targetUrl, pageUpdateLogUrl) {
+    requireAcceptedComponentVersion();
+    if (session.generating) return;
+    session.form = form;
+    const errors = validateForm(form);
+    if (hasFormErrors(errors)) {
+      const first = Object.keys(errors)[0];
+      if (first) postMessage({ type: "FOCUS_FIELD", field: first });
+      throw new Error("\u8BF7\u5148\u4FEE\u6B63\u8868\u5355\u4E2D\u7684\u95EE\u9898");
+    }
+    const { content, ownerFrame } = requireCurrentSelection();
+    const logFrameName = requireLogFrameName(form, ownerFrame);
+    const ownerPage = findOwningPage(ownerFrame);
+    if (!ownerPage) {
+      throw new Error("\u65E0\u6CD5\u786E\u5B9A\u5F53\u524D\u539F\u578B\u6240\u5C5E\u7684 Page");
+    }
+    if (targetUrl) {
+      const parsedTarget = parseFigmaTargetUrlDetailed(targetUrl);
+      if (!parsedTarget.ok) {
+        throw new Error(parsedTarget.error);
+      }
+      session.binding = await saveBinding(
+        ownerFrame,
+        parsedTarget.target,
+        session.binding
+      );
+      clearPendingTargetBinding(ownerFrame.id);
+    }
+    if (!session.binding) {
+      throw new Error("\u8BF7\u5148\u5173\u8054 Change Log \u76EE\u6807");
+    }
+    if (pageUpdateLogUrl) {
+      const parsedPageUpdateLog = parseFigmaTargetUrlDetailed(
+        pageUpdateLogUrl
+      );
+      if (!parsedPageUpdateLog.ok) {
+        throw new Error(parsedPageUpdateLog.error);
+      }
+      session.pageUpdateLogBinding = await bindPageUpdateLog(
+        ownerPage,
+        parsedPageUpdateLog.target,
+        session.pageUpdateLogBinding
+      );
+    } else {
+      session.pageUpdateLogBinding = await getPageUpdateLogBinding(ownerPage);
+    }
+    if (!session.pageUpdateLogBinding) {
+      throw new Error(
+        "\u8BF7\u5148\u5173\u8054\u5F53\u524D Page \u7684 Page Update Log selection link"
+      );
+    }
+    session.projectUpdateLogBinding = await getProjectUpdateLogBinding();
+    if (!session.projectUpdateLogBinding) {
+      throw new Error("\u8BF7\u5148\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u7ED1\u5B9A\u9879\u76EE Update Log");
+    }
+    if (session.binding.sourceFrameName !== ownerFrame.name) {
+      const target = parseFigmaTargetUrl(session.binding.targetUrl);
+      if (!target) {
+        throw new Error("\u73B0\u6709\u76EE\u6807\u5173\u8054\u5DF2\u635F\u574F\uFF0C\u8BF7\u91CD\u65B0\u5173\u8054");
+      }
+      session.binding = await saveBinding(
+        ownerFrame,
+        target,
+        session.binding
+      );
+    }
+    session.generating = true;
+    saveLogNamePreference(ownerFrame, form);
+    session.error = void 0;
+    session.notice = form.archiveMode === "image" ? "\u6B63\u5728\u52A0\u8F7D\u7EC4\u4EF6\u5E76\u5C06\u9009\u4E2D\u56FE\u5C42\u751F\u6210 PNG" : "\u6B63\u5728\u52A0\u8F7D\u7EC4\u4EF6\u5E76\u51BB\u7ED3\u539F\u578B\u5185\u5BB9";
+    await persistCurrentDraft();
+    await postSnapshot();
+    try {
+      const creatorName = requireCurrentFigmaUserName();
+      const generationStartedAt = Date.now();
+      const result = await generateChangelog(
+        content,
+        ownerFrame,
+        session.binding,
+        form,
+        creatorName,
+        logFrameName
+      );
+      const generationSeconds = ((Date.now() - generationStartedAt) / 1e3).toFixed(1);
+      session.temp = result.temp;
+      session.generating = false;
+      session.notice = `\u5185\u5BB9\u5DF2\u751F\u6210\u5E76\u9009\u4E2D\uFF0C\u7528\u65F6 ${generationSeconds} \u79D2\u3002\u8BF7\u4F7F\u7528 Figma \u539F\u751F\u5FEB\u6377\u952E\u590D\u5236`;
+      await postSnapshot();
+    } catch (error) {
+      session.generating = false;
+      throw error;
+    }
+  }
+  async function regenerate(form) {
+    await removeCurrentTemp();
+    const source = await requireContentNode();
+    figma.currentPage.selection = [source];
+    await handleGenerate(form);
+  }
+  async function reselectTemp() {
+    const node = await requireTempNode();
+    figma.currentPage.selection = [node];
+    figma.viewport.scrollAndZoomIntoView([node]);
+    session.notice = "\u5DF2\u91CD\u65B0\u9009\u4E2D\u751F\u6210\u5185\u5BB9";
+    await postSnapshot();
+  }
+  async function deleteTemp() {
+    await removeCurrentTemp();
+    session.notice = "\u4E34\u65F6\u751F\u6210\u5185\u5BB9\u5DF2\u5220\u9664\uFF0C\u53EF\u91CD\u65B0\u751F\u6210";
+    await postSnapshot();
+  }
+  async function openTargetAndCleanUp() {
+    if (session.openingTarget) return;
+    session.openingTarget = true;
+    await requireTempNode();
+    const temp = session.temp;
+    if (!temp) {
+      throw new Error("\u751F\u6210\u5185\u5BB9\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u91CD\u65B0\u751F\u6210");
+    }
+    if (temp.kind === "initial-container") {
+      await openInitialChangelogTarget(temp);
+      return;
+    }
+    if (!session.binding) {
+      const frame = await requireOwnerFrame();
+      session.binding = getExactBinding(frame);
+    }
+    if (!session.binding) {
+      throw new Error("\u76EE\u6807\u5173\u8054\u5DF2\u4E22\u5931\uFF0C\u8BF7\u91CD\u65B0\u5173\u8054\u540E\u518D\u6253\u5F00");
+    }
+    const ownerFrame = await requireOwnerFrame();
+    const ownerPage = findOwningPage(ownerFrame);
+    if (!ownerPage) {
+      throw new Error("\u65E0\u6CD5\u786E\u5B9A\u5F53\u524D\u539F\u578B\u6240\u5C5E\u7684 Page");
+    }
+    session.pageUpdateLogBinding = await getPageUpdateLogBinding(ownerPage);
+    if (!session.pageUpdateLogBinding) {
+      throw new Error(
+        "\u5F53\u524D Page \u7684 Page Update Log \u5173\u8054\u5DF2\u4E22\u5931\uFF0C\u8BF7\u91CD\u65B0\u751F\u6210\u5E76\u7ED1\u5B9A"
+      );
+    }
+    session.projectUpdateLogBinding = await getProjectUpdateLogBinding();
+    if (!session.projectUpdateLogBinding) {
+      throw new Error(
+        "\u9879\u76EE Update Log \u5173\u8054\u5DF2\u4E22\u5931\uFF0C\u8BF7\u5148\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u91CD\u65B0\u7ED1\u5B9A"
+      );
+    }
+    session.error = void 0;
+    session.notice = "\u6B63\u5728\u751F\u6210\u9875\u9762\u4E0E\u9879\u76EE\u66F4\u65B0\u65E5\u5FD7\u5E76\u6253\u5F00 Change Log";
+    await postSnapshot();
+    let pageUpdateLogCompleted = false;
+    let projectUpdateLogCompleted = false;
+    try {
+      const detailInput = {
+        page: ownerPage,
+        binding: session.pageUpdateLogBinding,
+        operationId: `${temp.archiveKey}:${temp.createdAt}`,
+        frameId: temp.sourceNodeId,
+        frameName: temp.logFrameName ?? temp.sourceFrameName,
+        archiveDate: temp.archiveDate,
+        createdAt: temp.createdAt,
+        creatorName: temp.creatorName ?? requireCurrentFigmaUserName(),
+        bodyText: temp.bodyText ?? session.form.bodyText.trim(),
+        referenceTitle: temp.referenceTitle ?? session.form.linkTitle.trim(),
+        referenceUrl: temp.referenceUrl ?? session.form.linkUrl.trim(),
+        changelogTargetUrl: temp.targetUrl
+      };
+      await appendPageUpdateLogDetail(detailInput);
+      pageUpdateLogCompleted = true;
+      await appendPageUpdateLogDetail({
+        ...detailInput,
+        page: await requirePageById(
+          session.projectUpdateLogBinding.pageId
+        ),
+        binding: session.projectUpdateLogBinding
+      });
+      projectUpdateLogCompleted = true;
+      figma.openExternal(temp.targetUrl);
+    } catch (error) {
+      session.openingTarget = false;
+      if (pageUpdateLogCompleted || projectUpdateLogCompleted) {
+        throw new Error(
+          `${pageUpdateLogCompleted ? "\u9875\u9762\u66F4\u65B0\u65E5\u5FD7\u5DF2\u751F\u6210" : "\u9875\u9762\u66F4\u65B0\u65E5\u5FD7\u672A\u5B8C\u6210"}\uFF0C${projectUpdateLogCompleted ? "\u9879\u76EE\u66F4\u65B0\u65E5\u5FD7\u5DF2\u751F\u6210" : "\u9879\u76EE\u66F4\u65B0\u65E5\u5FD7\u672A\u5B8C\u6210"}\uFF1B\u526A\u8D34\u677F\u5185\u5BB9\u672A\u88AB\u4FEE\u6539\u3002${errorMessage2(error)}`
+        );
+      }
+      throw error;
+    }
+    await removeCurrentTemp();
+    session.openingTarget = false;
+    session.notice = "\u9875\u9762\u4E0E\u9879\u76EE\u66F4\u65B0\u65E5\u5FD7\u5747\u5DF2\u7F6E\u9876\uFF0CChange Log \u8DF3\u8F6C\u5DF2\u53D1\u8D77\u3002\u8BF7\u5728\u76EE\u6807\u4F4D\u7F6E\u7C98\u8D34\u5E76\u7F6E\u9876\u3002";
+    await postSnapshot();
+  }
+  async function openInitialChangelogTarget(temp) {
+    const ownerFrame = await requireOwnerFrame();
+    const parsed = parseFigmaTargetUrlDetailed(temp.targetUrl);
+    if (!parsed.ok) {
+      session.openingTarget = false;
+      throw new Error("\u5DF2\u914D\u7F6E\u7684 Changelog \u9879\u76EE\u5730\u5740\u65E0\u6548\uFF0C\u8BF7\u91CD\u65B0\u914D\u7F6E");
+    }
+    session.error = void 0;
+    session.notice = "\u6B63\u5728\u6253\u5F00 Changelog \u9879\u76EE";
+    await postSnapshot();
+    try {
+      markPendingTargetBinding(ownerFrame);
+      figma.openExternal(removeFigmaNodeTarget(parsed.target.url));
+      await removeCurrentTemp();
+      figma.currentPage.selection = [ownerFrame];
+      session.openingTarget = false;
+      session.binding = getExactBinding(ownerFrame);
+      session.candidates = getSameNameCandidates(ownerFrame);
+      session.notice = "\u5DF2\u6253\u5F00 Changelog \u9879\u76EE\u3002\u7C98\u8D34\u540E\u8BF7\u590D\u5236\u65B0\u5BB9\u5668\u7684 selection link\uFF0C\u8FD4\u56DE\u539F\u578B\u6587\u4EF6\u5B8C\u6210\u7CBE\u786E\u5173\u8054";
+      await postSnapshot();
+    } catch (error) {
+      session.openingTarget = false;
+      throw error;
+    }
+  }
+  function openBoundTarget() {
+    if (!session.binding) {
+      throw new Error("\u5F53\u524D\u5F52\u6863\u4E3B\u4F53\u5C1A\u672A\u5173\u8054 Change Log \u76EE\u6807");
+    }
+    figma.openExternal(session.binding.targetUrl);
+  }
+  async function revealBoundPageUpdateLog() {
+    const page = figma.currentPage;
+    session.pageUpdateLogBinding = session.pageUpdateLogBinding ?? await getPageUpdateLogBinding(page);
+    if (!session.pageUpdateLogBinding) {
+      throw new Error("\u5F53\u524D Page \u5C1A\u672A\u5173\u8054 Page Update Log");
+    }
+    await revealPageUpdateLog(page, session.pageUpdateLogBinding);
+    session.notice = "\u5DF2\u5B9A\u4F4D\u5F53\u524D Page \u7684 Page Update Log";
+    await postSnapshot();
+  }
+  async function handleClearBinding() {
+    const frame = await requireOwnerFrame();
+    clearBinding(frame);
+    session.binding = void 0;
+    session.candidates = getSameNameCandidates(frame);
+    session.notice = "\u7CBE\u786E\u5173\u8054\u5DF2\u79FB\u9664\uFF0C\u8BF7\u8F93\u5165\u65B0\u7684\u76EE\u6807\u94FE\u63A5";
+    await postSnapshot();
+  }
+  async function restoreSourceContext(contentNodeId, ownerFrameId) {
+    session.sourceNodeId = contentNodeId;
+    session.ownerFrameId = ownerFrameId;
+    const owner = await figma.getNodeByIdAsync(ownerFrameId);
+    if (!isArchivableFrame(owner)) {
+      session.binding = void 0;
+      session.candidates = [];
+      return;
+    }
+    session.binding = getExactBinding(owner);
+    session.candidates = getSameNameCandidates(owner);
+    session.form = formForOwnerFrame(session.form, owner);
+    const ownerPage = findOwningPage(owner);
+    session.pageUpdateLogBinding = ownerPage ? await getPageUpdateLogBinding(ownerPage) : void 0;
+  }
+  async function persistCurrentDraft() {
+    await persistFormDraft(session.form);
+  }
+  async function persistFormDraft(form) {
+    const fileIdentity = await getFileIdentity();
+    await saveSharedDraft(fileIdentity, form);
+  }
+  async function persistLogNamePreference(form, ownerFrameId) {
+    if (!ownerFrameId) return;
+    const owner = await figma.getNodeByIdAsync(ownerFrameId);
+    if (isArchivableFrame(owner)) {
+      saveLogNamePreference(owner, form);
+    }
+  }
+  function formForOwnerFrame(form, ownerFrame) {
+    const preference = ownerFrame ? readLogNamePreference(ownerFrame) : { mode: "frame", customName: "" };
+    return {
+      ...form,
+      logNameMode: preference.mode,
+      customLogName: preference.customName
+    };
+  }
+  function requireLogFrameName(form, ownerFrame) {
+    if (form.logNameMode !== "custom") return ownerFrame.name;
+    const customName = form.customLogName.trim();
+    if (!customName) {
+      postMessage({
+        type: "FOCUS_FIELD",
+        field: "customLogName"
+      });
+      throw new Error("\u8BF7\u8F93\u5165\u7528\u4E8E\u65E5\u5FD7\u8BB0\u5F55\u7684\u540D\u79F0");
+    }
+    return customName;
+  }
+  function requireCurrentSelection() {
+    const { node, ownerFrame } = readSelection();
+    if (!node || !ownerFrame || node.id !== session.sourceNodeId || ownerFrame.id !== session.ownerFrameId) {
+      throw new Error("\u5F53\u524D\u9009\u62E9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u6700\u521D\u7684\u5F52\u6863\u5185\u5BB9");
+    }
+    return { content: node, ownerFrame };
+  }
+  async function requireContentNode() {
+    if (!session.sourceNodeId) {
+      throw new Error("\u8BF7\u5148\u9009\u62E9\u9700\u8981\u5F52\u6863\u7684\u5C40\u90E8\u5185\u5BB9");
+    }
+    const node = await figma.getNodeByIdAsync(session.sourceNodeId);
+    if (!isSceneNode2(node)) {
+      throw new Error("\u539F\u5F52\u6863\u5185\u5BB9\u5DF2\u4E0D\u5B58\u5728");
+    }
+    const ownerFrame = findArchiveOwnerFrame(node);
+    if (!ownerFrame || ownerFrame.id !== session.ownerFrameId) {
+      throw new Error(
+        "\u5F52\u6863\u5185\u5BB9\u5DF2\u88AB\u79FB\u52A8\u5230\u53E6\u4E00\u4E2A\u9875\u9762\u7EA7\u5F52\u6863\u4E3B\u4F53"
+      );
+    }
+    return node;
+  }
+  async function requireOwnerFrame() {
+    if (!session.ownerFrameId) {
+      throw new Error(
+        "\u6CA1\u6709\u627E\u5230\u5F52\u6863\u5185\u5BB9\u6240\u5C5E\u7684\u9875\u9762\u7EA7\u539F\u578B\u3001\u7EC4\u4EF6\u6216\u7EC4\u4EF6\u5B9E\u4F8B"
+      );
+    }
+    const node = await figma.getNodeByIdAsync(session.ownerFrameId);
+    if (!isArchivableFrame(node)) {
+      throw new Error("\u7528\u4E8E\u76EE\u6807\u5173\u8054\u7684\u9875\u9762\u7EA7\u5F52\u6863\u4E3B\u4F53\u5DF2\u4E0D\u5B58\u5728");
+    }
+    return node;
+  }
+  async function requireTempNode() {
+    if (!session.temp) {
+      throw new Error("\u751F\u6210\u5185\u5BB9\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u91CD\u65B0\u751F\u6210");
+    }
+    const node = await figma.getNodeByIdAsync(session.temp.nodeId);
+    if (!isSceneNode2(node)) {
+      clearTempIndex(session.temp.nodeId);
+      session.temp = void 0;
+      throw new Error("\u751F\u6210\u5185\u5BB9\u5DF2\u88AB\u5220\u9664\uFF0C\u8BF7\u91CD\u65B0\u751F\u6210");
+    }
+    const record = readTempRecord(node);
+    if (!record) {
+      clearTempIndex(session.temp.nodeId);
+      session.temp = void 0;
+      throw new Error("\u751F\u6210\u5185\u5BB9\u6807\u8BC6\u5DF2\u4E22\u5931\uFF0C\u8BF7\u91CD\u65B0\u751F\u6210");
+    }
+    return node;
+  }
+  async function removeCurrentTemp() {
+    if (session.temp) {
+      const node = await figma.getNodeByIdAsync(session.temp.nodeId);
+      if (node && "remove" in node) node.remove();
+      clearTempIndex(session.temp.nodeId);
+    }
+    session.temp = void 0;
+  }
+  async function postSnapshot() {
+    const page = figma.currentPage;
+    const currentSelection = page.selection;
+    const selection = await selectionForSnapshot(currentSelection);
+    const snapshot = {
+      initializing: session.initializing,
+      currentPageId: page.id,
+      currentPageName: page.name,
+      selection,
+      form: session.form,
+      binding: session.binding,
+      pageUpdateLogBinding: session.pageUpdateLogBinding,
+      pageUpdateLogAutoStatus: session.pageUpdateLogAutoStatus,
+      projectUpdateLogBinding: session.projectUpdateLogBinding,
+      projectUpdateLogAutoStatus: session.projectUpdateLogAutoStatus,
+      componentUpdate: session.componentUpdate,
+      settings: session.settings,
+      wecomRobots: session.wecomRobots,
+      wecomSending: session.wecomSending,
+      wecomSelection: session.wecomSelection,
+      figmaCurrentUser: getCurrentFigmaUserState(),
+      candidates: session.candidates.map((candidate) => ({
+        ...candidate,
+        isExact: false
+      })),
+      targetBindingRequired: Boolean(session.ownerFrameId) && !session.binding && getPendingTargetBindingFrameId() === session.ownerFrameId,
+      temp: session.temp,
+      stage: session.generating ? "generating" : session.temp ? "ready-to-copy" : "editing",
+      openingTarget: session.openingTarget,
+      notice: session.notice,
+      error: session.error
+    };
+    postMessage({ type: "SNAPSHOT", snapshot });
+  }
+  function deferredWecomSelection(selection) {
+    if (selection.length === 0) {
+      return {
+        status: "none",
+        count: 0,
+        names: [],
+        message: "\u8BF7\u9009\u62E9\u4E00\u6761\u6216\u591A\u6761\u9700\u8981\u53D1\u5E03\u7684\u66F4\u65B0\u8BB0\u5F55"
+      };
+    }
+    return {
+      status: "checking",
+      count: 0,
+      names: [],
+      message: "\u6B63\u5728\u68C0\u67E5\u5F53\u524D\u9009\u62E9"
+    };
+  }
+  async function refreshWecomSelectionIfActive() {
+    const selection = figma.currentPage.selection;
+    if (!session.wecomViewActive) {
+      session.wecomSelection = deferredWecomSelection(selection);
+      return;
+    }
+    const pageId = figma.currentPage.id;
+    const summary = await summarizePageUpdateLogSelection(selection);
+    if (session.wecomViewActive && isCurrentEditorContext(pageId, selection)) {
+      session.wecomSelection = summary;
+    }
+  }
+  async function requirePageById(pageId) {
+    const node = await figma.getNodeByIdAsync(pageId);
+    if (node?.type !== "PAGE") {
+      throw new Error("\u9879\u76EE Update Log \u6240\u5C5E Page \u5DF2\u4E0D\u5B58\u5728");
+    }
+    return node;
+  }
+  function requireAcceptedComponentVersion() {
+    if (session.componentUpdate.status === "update-available") {
+      throw new Error("\u53D1\u73B0\u7EC4\u4EF6\u65B0\u7248\u672C\uFF0C\u8BF7\u5148\u5728\u8BBE\u7F6E\u4E2D\u5B8C\u6210\u7EC4\u4EF6\u66F4\u65B0");
+    }
+    if (session.componentUpdate.status === "checking" || session.componentUpdate.status === "updating") {
+      throw new Error("\u7EC4\u4EF6\u7248\u672C\u5904\u7406\u4E2D\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5");
+    }
+  }
+  async function selectionForSnapshot(currentSelection) {
+    if (session.temp && session.sourceNodeId) {
+      const source = await figma.getNodeByIdAsync(session.sourceNodeId);
+      const owner = session.ownerFrameId ? await figma.getNodeByIdAsync(session.ownerFrameId) : void 0;
+      if (isSceneNode2(source) && isArchivableFrame(owner)) {
+        return {
+          status: "valid",
+          nodeId: source.id,
+          name: source.name,
+          nodeType: source.type,
+          pageName: findOwningPage(owner)?.name,
+          ownerFrameId: owner.id,
+          ownerFrameName: owner.name,
+          message: "\u5DF2\u751F\u6210\u5F85\u590D\u5236\u5185\u5BB9"
+        };
+      }
+      return {
+        status: "valid",
+        nodeId: session.temp.contentNodeId,
+        name: session.temp.contentNodeName,
+        pageName: isArchivableFrame(owner) ? findOwningPage(owner)?.name : void 0,
+        ownerFrameId: session.temp.sourceNodeId,
+        ownerFrameName: session.temp.sourceFrameName,
+        message: "\u5DF2\u751F\u6210\u5F85\u590D\u5236\u5185\u5BB9"
+      };
+    }
+    return readSelection(currentSelection).summary;
+  }
+  function postMessage(message) {
+    figma.ui.postMessage(message);
+  }
+  function errorMessage2(error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+  function isSceneNode2(node) {
+    return Boolean(node && "visible" in node && "remove" in node);
+  }
+})();
+//# sourceMappingURL=code.js.map
