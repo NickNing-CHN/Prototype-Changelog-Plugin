@@ -20,6 +20,13 @@ describe("emptyForm", () => {
   it("defaults new archives to editable layers", () => {
     expect(emptyForm().archiveMode).toBe("layer");
   });
+
+  it("defaults log names to the selected frame name", () => {
+    expect(emptyForm()).toMatchObject({
+      logNameMode: "frame",
+      customLogName: "",
+    });
+  });
 });
 
 describe("isProjectUpdateLogPageName", () => {
@@ -34,10 +41,10 @@ describe("validateForm", () => {
   it("accepts body text without a version field", () => {
     expect(
       validateForm({
+        ...emptyForm(),
         bodyText: "更新内容",
         linkTitle: "",
         linkUrl: "",
-        archiveMode: "layer",
       }),
     ).toEqual({});
   });
@@ -45,20 +52,20 @@ describe("validateForm", () => {
   it("requires both reference fields", () => {
     expect(
       validateForm({
+        ...emptyForm(),
         bodyText: "更新内容",
         linkTitle: "需求文档",
         linkUrl: "",
-        archiveMode: "layer",
       }).linkUrl,
     ).toBeTruthy();
   });
 
   it("rejects an unsupported URL format", () => {
     const result = validateForm({
+      ...emptyForm(),
       bodyText: "更新内容",
       linkTitle: "需求文档",
       linkUrl: "javascript:alert(1)",
-      archiveMode: "layer",
     });
     expect(result.linkUrl).toBeTruthy();
   });
@@ -66,12 +73,30 @@ describe("validateForm", () => {
   it("requires update body text", () => {
     expect(
       validateForm({
+        ...emptyForm(),
         bodyText: "",
         linkTitle: "",
         linkUrl: "",
-        archiveMode: "layer",
       }).bodyText,
     ).toBeTruthy();
+  });
+
+  it("requires a name only when manual naming is selected", () => {
+    expect(
+      validateForm({
+        ...emptyForm(),
+        bodyText: "更新内容",
+        logNameMode: "custom",
+      }).customLogName,
+    ).toBeTruthy();
+    expect(
+      validateForm({
+        ...emptyForm(),
+        bodyText: "更新内容",
+        logNameMode: "custom",
+        customLogName: "商品详情",
+      }).customLogName,
+    ).toBeUndefined();
   });
 });
 

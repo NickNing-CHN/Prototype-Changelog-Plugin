@@ -22,6 +22,8 @@ export function emptyForm(): ArchiveForm {
     bodyText: "",
     linkTitle: "",
     linkUrl: "",
+    logNameMode: "frame",
+    customLogName: "",
     archiveMode: "layer",
   };
 }
@@ -43,9 +45,14 @@ export function validateForm(form: ArchiveForm): FormErrors {
   const body = form.bodyText.trim();
   const title = form.linkTitle.trim();
   const url = form.linkUrl.trim();
+  const customLogName = form.customLogName.trim();
 
   if (!body) {
     errors.bodyText = "请输入本次更新内容";
+  }
+
+  if (form.logNameMode === "custom" && !customLogName) {
+    errors.customLogName = "请输入用于日志记录的名称";
   }
 
   if (title && !url) {

@@ -3,11 +3,13 @@ import {
   type BindingRecord,
   type PageUpdateLogBindingRecord,
   type PluginSettings,
+  type WecomRobot,
 } from "./types";
+import { DEFAULT_WECOM_ROBOT_NAME } from "./constants";
 
 export const CONFIG_BACKUP_KIND =
   "prototype-changelog-config" as const;
-export const CONFIG_BACKUP_VERSION = 1 as const;
+export const CONFIG_BACKUP_VERSION = 2 as const;
 export const CONFIG_BACKUP_MAX_BYTES = 512 * 1024;
 
 export interface PluginConfigBackup {
@@ -16,7 +18,7 @@ export interface PluginConfigBackup {
   exportedAt: string;
   pluginId: string;
   settings: PluginSettings;
-  wecomWebhook: string;
+  wecomRobots: WecomRobot[];
   bindingIndex: BindingRecord[];
   projectUpdateLogBinding?: PageUpdateLogBindingRecord;
   pageUpdateLogBindings: PageUpdateLogBindingRecord[];
@@ -39,34 +41,91 @@ export function parseConfigBackup(
   if (!value || typeof value !== "object") {
     return { ok: false, error: "配置文件结构无效" };
   }
-  const backup = value as Partial<PluginConfigBackup>;
+  const backup = value as Record<string, unknown>;
   if (backup.kind !== CONFIG_BACKUP_KIND) {
     return { ok: false, error: "这不是 Prototype Changelog 配置文件" };
   }
-  if (backup.version !== CONFIG_BACKUP_VERSION) {
+  if (backup.version !== 1 && backup.version !== CONFIG_BACKUP_VERSION) {
     return {
       ok: false,
       error: `暂不支持此配置文件版本：${String(backup.version)}`,
     };
   }
-  if (
-    typeof backup.exportedAt !== "string" ||
-    typeof backup.pluginId !== "string" ||
-    !isPluginSettings(backup.settings) ||
-    typeof backup.wecomWebhook !== "string" ||
-    !Array.isArray(backup.bindingIndex) ||
-    !backup.bindingIndex.every(isBindingRecord) ||
-    !Array.isArray(backup.pageUpdateLogBindings) ||
-    !backup.pageUpdateLogBindings.every(isPageUpdateLogBindingRecord) ||
-    (backup.projectUpdateLogBinding !== undefined &&
-      !isPageUpdateLogBindingRecord(
-        backup.projectUpdateLogBinding,
-      ))
-  ) {
+  if (!hasValidCommonBackupFields(backup)) {
     return { ok: false, error: "配置文件内容不完整或已损坏" };
   }
 
-  return { ok: true, backup: backup as PluginConfigBackup };
+  const wecomRobots =
+    backup.version === 1
+      ? legacyWebhookRobots(backup.wecomWebhook)
+      : Array.isArray(backup.wecomRobots) &&
+          backup.wecomRobots.every(isWecomRobot)
+        ? backup.wecomRobots
+        : undefined;
+  if (!wecomRobots) {
+    return { ok: false, error: "配置文件内容不完整或已损坏" };
+  }
+
+  return {
+    ok: true,
+    backup: {
+      kind: CONFIG_BACKUP_KIND,
+      version: CONFIG_BACKUP_VERSION,
+      exportedAt: backup.exportedAt as string,
+      pluginId: backup.pluginId as string,
+      settings: backup.settings as PluginSettings,
+      wecomRobots,
+      bindingIndex: backup.bindingIndex as BindingRecord[],
+      projectUpdateLogBinding:
+        backup.projectUpdateLogBinding as
+          | PageUpdateLogBindingRecord
+          | undefined,
+      pageUpdateLogBindings:
+        backup.pageUpdateLogBindings as PageUpdateLogBindingRecord[],
+    },
+  };
+}
+
+function hasValidCommonBackupFields(
+  backup: Record<string, unknown>,
+): boolean {
+  return (
+    typeof backup.exportedAt === "string" &&
+    typeof backup.pluginId === "string" &&
+    isPluginSettings(backup.settings) &&
+    Array.isArray(backup.bindingIndex) &&
+    backup.bindingIndex.every(isBindingRecord) &&
+    Array.isArray(backup.pageUpdateLogBindings) &&
+    backup.pageUpdateLogBindings.every(isPageUpdateLogBindingRecord) &&
+    (backup.projectUpdateLogBinding === undefined ||
+      isPageUpdateLogBindingRecord(
+        backup.projectUpdateLogBinding,
+      ))
+  );
+}
+
+function legacyWebhookRobots(value: unknown): WecomRobot[] | undefined {
+  if (typeof value !== "string") return undefined;
+  const webhookUrl = value.trim();
+  return webhookUrl
+    ? [
+        {
+          id: "legacy-default-robot",
+          name: DEFAULT_WECOM_ROBOT_NAME,
+          webhookUrl,
+        },
+      ]
+    : [];
+}
+
+function isWecomRobot(value: unknown): value is WecomRobot {
+  if (!value || typeof value !== "object") return false;
+  const robot = value as Partial<WecomRobot>;
+  return (
+    typeof robot.id === "string" &&
+    typeof robot.name === "string" &&
+    typeof robot.webhookUrl === "string"
+  );
 }
 
 export function isBindingRecord(

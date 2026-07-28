@@ -29,6 +29,8 @@ export const PLUGIN_DATA_KEYS = {
     "prototypeChangelog.pageUpdateLogDetailComponentNodeId.v1",
   pageUpdateLogDetailRecord:
     "prototypeChangelog.pageUpdateLogDetailRecord.v1",
+  logNamePreference:
+    "prototypeChangelog.logNamePreference.v1",
   componentFingerprints:
     "prototypeChangelog.componentFingerprints.v1",
   pendingComponentUpdates:
@@ -42,7 +44,11 @@ export const PROJECT_UPDATE_LOG_PAGE_NAME = "change log";
 export const CLIENT_STORAGE_KEYS = {
   draftPrefix: "prototypeChangelog.draft.v1",
   wecomWebhook: "prototypeChangelog.wecomWebhook.v1",
+  wecomRobots: "prototypeChangelog.wecomRobots.v2",
 } as const;
+
+export const WECOM_ROBOT_LIMIT = 5;
+export const DEFAULT_WECOM_ROBOT_NAME = "默认群机器人";
 
 export const LAYER_NAMES = {
   changelog: "changelog",

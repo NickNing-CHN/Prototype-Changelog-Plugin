@@ -28,6 +28,7 @@ export async function generateInitialChangelogContainer(
   ownerFrame: ArchiveOwnerNode,
   targetUrl: string,
   creatorName: string,
+  logFrameName: string,
 ): Promise<{ node: InstanceNode; temp: TempRecord }> {
   let container: InstanceNode | undefined;
   let prototypeClone: SceneNode | undefined;
@@ -103,7 +104,7 @@ export async function generateInitialChangelogContainer(
       ownerFrame.id,
       ownerFrame.name,
     );
-    setText(containerFields.frameName, ownerFrame.name);
+    setText(containerFields.frameName, logFrameName);
     setHyperlinkOnCurrentText(
       containerFields.goTo,
       frameLink,
@@ -139,6 +140,7 @@ export async function generateInitialChangelogContainer(
       contentNodeName: ownerFrame.name,
       sourceNodeId: ownerFrame.id,
       sourceFrameName: ownerFrame.name,
+      logFrameName,
       targetUrl,
       archiveKey: makeArchiveKey(),
       createdAt: new Date().toISOString(),
@@ -167,6 +169,7 @@ export async function generateChangelog(
   binding: BindingRecord,
   form: ArchiveForm,
   creatorName: string,
+  logFrameName: string,
 ): Promise<{ node: InstanceNode; temp: TempRecord }> {
   let instance: InstanceNode | undefined;
   let archivedContent: SceneNode | undefined;
@@ -247,6 +250,7 @@ export async function generateChangelog(
       contentNodeName: content.name,
       sourceNodeId: ownerFrame.id,
       sourceFrameName: ownerFrame.name,
+      logFrameName,
       targetUrl: binding.targetUrl,
       archiveKey: binding.archiveKey,
       createdAt: new Date().toISOString(),
