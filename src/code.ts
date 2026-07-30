@@ -5,6 +5,7 @@ import type {
   BindingRecord,
   ComponentUpdateState,
   FigmaCurrentUserState,
+  InitialChangelogForm,
   PageUpdateLogAutoStatus,
   PageUpdateLogBindingRecord,
   PluginSettings,
@@ -1196,13 +1197,24 @@ function openHelpManual(): void {
   );
 }
 
-async function createInitialChangelog(form: ArchiveForm): Promise<void> {
+async function createInitialChangelog(
+  initialForm: InitialChangelogForm,
+): Promise<void> {
   requireAcceptedComponentVersion();
   if (session.generating) return;
   if (session.temp) {
     throw new Error("请先处理画布中已有的待复制内容");
   }
+  const bodyText = initialForm.bodyText.trim();
+  if (!bodyText) {
+    throw new Error("请输入初始版本的更新内容");
+  }
   const ownerFrame = await requireOwnerFrame();
+  const form: ArchiveForm = {
+    ...session.form,
+    logNameMode: initialForm.logNameMode,
+    customLogName: initialForm.customLogName,
+  };
   const logFrameName = requireLogFrameName(form, ownerFrame);
   session.form = form;
   saveLogNamePreference(ownerFrame, form);
@@ -1226,6 +1238,8 @@ async function createInitialChangelog(form: ArchiveForm): Promise<void> {
       navigationUrl,
       creatorName,
       logFrameName,
+      bodyText,
+      initialForm.insertUpdateLogs,
     );
     session.temp = result.temp;
     session.generating = false;
@@ -1491,6 +1505,11 @@ async function openInitialChangelogTarget(
   temp: TempRecord,
 ): Promise<void> {
   const ownerFrame = await requireOwnerFrame();
+  const ownerPage = findOwningPage(ownerFrame);
+  if (!ownerPage) {
+    session.openingTarget = false;
+    throw new Error("无法确定当前原型所属的 Page");
+  }
   const parsed = parseFigmaTargetUrlDetailed(temp.targetUrl);
   if (!parsed.ok) {
     session.openingTarget = false;
@@ -1498,9 +1517,52 @@ async function openInitialChangelogTarget(
   }
 
   session.error = undefined;
-  session.notice = "正在打开 Changelog 项目";
+  session.notice = temp.insertUpdateLogs
+    ? "正在生成页面与文件更新日志并打开 Changelog 项目"
+    : "正在打开 Changelog 项目";
   await postSnapshot();
+  let pageUpdateLogCompleted = false;
+  let projectUpdateLogCompleted = false;
   try {
+    if (temp.insertUpdateLogs) {
+      session.pageUpdateLogBinding =
+        await getPageUpdateLogBinding(ownerPage);
+      if (!session.pageUpdateLogBinding) {
+        throw new Error(
+          "当前 Page 的功能模块更新日志关联已丢失，请重新配置",
+        );
+      }
+      session.projectUpdateLogBinding =
+        await getProjectUpdateLogBinding();
+      if (!session.projectUpdateLogBinding) {
+        throw new Error("文件更新日志关联已丢失，请重新配置");
+      }
+      const detailInput = {
+        page: ownerPage,
+        binding: session.pageUpdateLogBinding,
+        operationId: `${temp.archiveKey}:${temp.createdAt}`,
+        frameId: temp.sourceNodeId,
+        frameName: temp.logFrameName ?? temp.sourceFrameName,
+        archiveDate: temp.archiveDate,
+        createdAt: temp.createdAt,
+        creatorName:
+          temp.creatorName ?? requireCurrentFigmaUserName(),
+        bodyText: temp.bodyText ?? "初始版本",
+        referenceTitle: "",
+        referenceUrl: "",
+        changelogTargetUrl: temp.targetUrl,
+      };
+      await appendPageUpdateLogDetail(detailInput);
+      pageUpdateLogCompleted = true;
+      await appendPageUpdateLogDetail({
+        ...detailInput,
+        page: await requirePageById(
+          session.projectUpdateLogBinding.pageId,
+        ),
+        binding: session.projectUpdateLogBinding,
+      });
+      projectUpdateLogCompleted = true;
+    }
     markPendingTargetBinding(ownerFrame);
     figma.openExternal(removeFigmaNodeTarget(parsed.target.url));
     await removeCurrentTemp();
@@ -1508,11 +1570,17 @@ async function openInitialChangelogTarget(
     session.openingTarget = false;
     session.binding = getExactBinding(ownerFrame);
     session.candidates = getSameNameCandidates(ownerFrame);
-    session.notice =
-      "已打开 Changelog 项目。粘贴后请复制新容器的 selection link，返回原型文件完成精确关联";
+    session.notice = temp.insertUpdateLogs
+      ? "功能模块与文件更新日志均已置顶，并已打开 Changelog 项目。粘贴后请复制新容器的 selection link，返回原型文件完成精确关联"
+      : "已打开 Changelog 项目。粘贴后请复制新容器的 selection link，返回原型文件完成精确关联";
     await postSnapshot();
   } catch (error) {
     session.openingTarget = false;
+    if (pageUpdateLogCompleted || projectUpdateLogCompleted) {
+      throw new Error(
+        `${pageUpdateLogCompleted ? "功能模块更新日志已生成" : "功能模块更新日志未完成"}，${projectUpdateLogCompleted ? "文件更新日志已生成" : "文件更新日志未完成"}；临时内容仍保留。${errorMessage(error)}`,
+      );
+    }
     throw error;
   }
 }

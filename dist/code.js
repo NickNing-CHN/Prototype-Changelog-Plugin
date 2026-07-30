@@ -1533,7 +1533,7 @@
   }
 
   // src/plugin/generator.ts
-  async function generateInitialChangelogContainer(ownerFrame, targetUrl, creatorName, logFrameName) {
+  async function generateInitialChangelogContainer(ownerFrame, targetUrl, creatorName, logFrameName, bodyText, insertUpdateLogs) {
     let container;
     let prototypeClone;
     let initialChangelog;
@@ -1549,7 +1549,10 @@
       const componentPromise = Promise.all([
         importChangelogContainerComponent(),
         importChangelogComponent()
-      ]);
+      ]).then(([containerComponent2, recordComponent2]) => ({
+        containerComponent: containerComponent2,
+        recordComponent: recordComponent2
+      }));
       prototypeClone = materializeComponentNodes(ownerFrame.clone());
       appendWithContext(
         archiveContainer,
@@ -1574,7 +1577,7 @@
       if (freezeResult.status === "rejected") {
         throw freezeResult.reason;
       }
-      const [containerComponent, changelogComponent] = componentResult.value;
+      const { containerComponent, recordComponent } = componentResult.value;
       container = containerComponent.createInstance();
       container.name = LAYER_NAMES.changelogContainer;
       appendWithContext(
@@ -1582,10 +1585,10 @@
         container,
         "\u65E0\u6CD5\u628A\u521D\u59CB Change Log \u653E\u5230\u539F\u578B\u753B\u5E03"
       );
-      initialChangelog = changelogComponent.createInstance();
+      initialChangelog = recordComponent.createInstance();
       initialChangelog.name = LAYER_NAMES.changelog;
       const changelogProperties = resolveRequiredProperties(
-        changelogComponent.componentPropertyDefinitions
+        recordComponent.componentPropertyDefinitions
       );
       initialChangelog.setProperties({
         [changelogProperties.showReference]: false
@@ -1608,7 +1611,7 @@
         "go-to"
       );
       setText(changelogFields.number, archiveDate);
-      setText(changelogFields.body, "\u521D\u59CB\u7248\u672C");
+      setText(changelogFields.body, bodyText);
       setText(changelogFields.creatorName, creatorName);
       prototypeClone.x = 0;
       prototypeClone.y = 0;
@@ -1625,6 +1628,13 @@
         initialChangelog,
         "\u65E0\u6CD5\u628A\u521D\u59CB\u7248\u672C\u8BB0\u5F55\u5199\u5165 Changelog Slot"
       );
+      assertCompleteInitialChangelogContainer({
+        container,
+        frameName: containerFields.frameName,
+        slot: containerFields.slot,
+        initialChangelog,
+        expectedFrameName: logFrameName
+      });
       initialChangelog = void 0;
       placeNextToSource(container, ownerFrame);
       const temp = writeTempRecord(container, {
@@ -1640,11 +1650,13 @@
         createdAt: (/* @__PURE__ */ new Date()).toISOString(),
         archiveDate,
         creatorName,
-        bodyText: "\u521D\u59CB\u7248\u672C",
+        bodyText,
         referenceTitle: "",
         referenceUrl: "",
+        insertUpdateLogs,
         kind: "initial-container"
       });
+      await Promise.resolve();
       figma.currentPage.selection = [container];
       figma.viewport.scrollAndZoomIntoView([container]);
       return { node: container, temp };
@@ -1653,6 +1665,19 @@
       initialChangelog?.remove();
       container?.remove();
       throw error;
+    }
+  }
+  function assertCompleteInitialChangelogContainer({
+    container,
+    frameName,
+    slot,
+    initialChangelog,
+    expectedFrameName
+  }) {
+    if (container.name !== LAYER_NAMES.changelogContainer || frameName.characters !== expectedFrameName || initialChangelog.name !== LAYER_NAMES.changelog || initialChangelog.parent?.id !== slot.id || !slot.children.some((child) => child.id === initialChangelog.id)) {
+      throw new Error(
+        "\u521D\u59CB\u7248\u672C\u7ED3\u6784\u751F\u6210\u4E0D\u5B8C\u6574\uFF1A\u5FC5\u987B\u5305\u542B\u5E26 Frame name \u7684 Changelog \u5BB9\u5668\u548C\u4E00\u6761\u521D\u59CB\u8BB0\u5F55"
+      );
     }
   }
   async function generateChangelog(content, ownerFrame, binding, form, creatorName, logFrameName) {
@@ -3639,13 +3664,22 @@
       "https://xcnkdr7a342z.feishu.cn/wiki/PK2Ywmm46iD3mwkcSd1cfqW8nCf?from=from_copylink"
     );
   }
-  async function createInitialChangelog(form) {
+  async function createInitialChangelog(initialForm) {
     requireAcceptedComponentVersion();
     if (session.generating) return;
     if (session.temp) {
       throw new Error("\u8BF7\u5148\u5904\u7406\u753B\u5E03\u4E2D\u5DF2\u6709\u7684\u5F85\u590D\u5236\u5185\u5BB9");
     }
+    const bodyText = initialForm.bodyText.trim();
+    if (!bodyText) {
+      throw new Error("\u8BF7\u8F93\u5165\u521D\u59CB\u7248\u672C\u7684\u66F4\u65B0\u5185\u5BB9");
+    }
     const ownerFrame = await requireOwnerFrame();
+    const form = {
+      ...session.form,
+      logNameMode: initialForm.logNameMode,
+      customLogName: initialForm.customLogName
+    };
     const logFrameName = requireLogFrameName(form, ownerFrame);
     session.form = form;
     saveLogNamePreference(ownerFrame, form);
@@ -3667,7 +3701,9 @@
         ownerFrame,
         navigationUrl,
         creatorName,
-        logFrameName
+        logFrameName,
+        bodyText,
+        initialForm.insertUpdateLogs
       );
       session.temp = result.temp;
       session.generating = false;
@@ -3895,15 +3931,58 @@
   }
   async function openInitialChangelogTarget(temp) {
     const ownerFrame = await requireOwnerFrame();
+    const ownerPage = findOwningPage(ownerFrame);
+    if (!ownerPage) {
+      session.openingTarget = false;
+      throw new Error("\u65E0\u6CD5\u786E\u5B9A\u5F53\u524D\u539F\u578B\u6240\u5C5E\u7684 Page");
+    }
     const parsed = parseFigmaTargetUrlDetailed(temp.targetUrl);
     if (!parsed.ok) {
       session.openingTarget = false;
       throw new Error("\u5DF2\u914D\u7F6E\u7684 Changelog \u9879\u76EE\u5730\u5740\u65E0\u6548\uFF0C\u8BF7\u91CD\u65B0\u914D\u7F6E");
     }
     session.error = void 0;
-    session.notice = "\u6B63\u5728\u6253\u5F00 Changelog \u9879\u76EE";
+    session.notice = temp.insertUpdateLogs ? "\u6B63\u5728\u751F\u6210\u9875\u9762\u4E0E\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5E76\u6253\u5F00 Changelog \u9879\u76EE" : "\u6B63\u5728\u6253\u5F00 Changelog \u9879\u76EE";
     await postSnapshot();
+    let pageUpdateLogCompleted = false;
+    let projectUpdateLogCompleted = false;
     try {
+      if (temp.insertUpdateLogs) {
+        session.pageUpdateLogBinding = await getPageUpdateLogBinding(ownerPage);
+        if (!session.pageUpdateLogBinding) {
+          throw new Error(
+            "\u5F53\u524D Page \u7684\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7\u5173\u8054\u5DF2\u4E22\u5931\uFF0C\u8BF7\u91CD\u65B0\u914D\u7F6E"
+          );
+        }
+        session.projectUpdateLogBinding = await getProjectUpdateLogBinding();
+        if (!session.projectUpdateLogBinding) {
+          throw new Error("\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5173\u8054\u5DF2\u4E22\u5931\uFF0C\u8BF7\u91CD\u65B0\u914D\u7F6E");
+        }
+        const detailInput = {
+          page: ownerPage,
+          binding: session.pageUpdateLogBinding,
+          operationId: `${temp.archiveKey}:${temp.createdAt}`,
+          frameId: temp.sourceNodeId,
+          frameName: temp.logFrameName ?? temp.sourceFrameName,
+          archiveDate: temp.archiveDate,
+          createdAt: temp.createdAt,
+          creatorName: temp.creatorName ?? requireCurrentFigmaUserName(),
+          bodyText: temp.bodyText ?? "\u521D\u59CB\u7248\u672C",
+          referenceTitle: "",
+          referenceUrl: "",
+          changelogTargetUrl: temp.targetUrl
+        };
+        await appendPageUpdateLogDetail(detailInput);
+        pageUpdateLogCompleted = true;
+        await appendPageUpdateLogDetail({
+          ...detailInput,
+          page: await requirePageById(
+            session.projectUpdateLogBinding.pageId
+          ),
+          binding: session.projectUpdateLogBinding
+        });
+        projectUpdateLogCompleted = true;
+      }
       markPendingTargetBinding(ownerFrame);
       figma.openExternal(removeFigmaNodeTarget(parsed.target.url));
       await removeCurrentTemp();
@@ -3911,10 +3990,15 @@
       session.openingTarget = false;
       session.binding = getExactBinding(ownerFrame);
       session.candidates = getSameNameCandidates(ownerFrame);
-      session.notice = "\u5DF2\u6253\u5F00 Changelog \u9879\u76EE\u3002\u7C98\u8D34\u540E\u8BF7\u590D\u5236\u65B0\u5BB9\u5668\u7684 selection link\uFF0C\u8FD4\u56DE\u539F\u578B\u6587\u4EF6\u5B8C\u6210\u7CBE\u786E\u5173\u8054";
+      session.notice = temp.insertUpdateLogs ? "\u529F\u80FD\u6A21\u5757\u4E0E\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5747\u5DF2\u7F6E\u9876\uFF0C\u5E76\u5DF2\u6253\u5F00 Changelog \u9879\u76EE\u3002\u7C98\u8D34\u540E\u8BF7\u590D\u5236\u65B0\u5BB9\u5668\u7684 selection link\uFF0C\u8FD4\u56DE\u539F\u578B\u6587\u4EF6\u5B8C\u6210\u7CBE\u786E\u5173\u8054" : "\u5DF2\u6253\u5F00 Changelog \u9879\u76EE\u3002\u7C98\u8D34\u540E\u8BF7\u590D\u5236\u65B0\u5BB9\u5668\u7684 selection link\uFF0C\u8FD4\u56DE\u539F\u578B\u6587\u4EF6\u5B8C\u6210\u7CBE\u786E\u5173\u8054";
       await postSnapshot();
     } catch (error) {
       session.openingTarget = false;
+      if (pageUpdateLogCompleted || projectUpdateLogCompleted) {
+        throw new Error(
+          `${pageUpdateLogCompleted ? "\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7\u5DF2\u751F\u6210" : "\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7\u672A\u5B8C\u6210"}\uFF0C${projectUpdateLogCompleted ? "\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5DF2\u751F\u6210" : "\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u672A\u5B8C\u6210"}\uFF1B\u4E34\u65F6\u5185\u5BB9\u4ECD\u4FDD\u7559\u3002${errorMessage2(error)}`
+        );
+      }
       throw error;
     }
   }

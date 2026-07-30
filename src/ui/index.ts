@@ -3,6 +3,7 @@ import type {
   ArchiveForm,
   BindingCandidate,
   FormErrors,
+  InitialChangelogForm,
   PluginToUiMessage,
   UiToPluginMessage,
 } from "../shared/types";
@@ -39,9 +40,12 @@ let editingWecomRobotId: string | undefined;
 let selectedWecomRobotIds = new Set<string>();
 let resourceLinkTitle = "";
 let resourceLinkUrl = "";
-let initialChangelogNameStep: "choice" | "custom" = "choice";
+let initialChangelogNameMode: "frame" | "custom" = "frame";
 let initialChangelogCustomName = "";
 let initialChangelogNameTouched = false;
+let initialChangelogBodyText = "初始版本";
+let initialChangelogBodyTextTouched = false;
+let initialChangelogInsertUpdateLogs = false;
 let activeView: "main" | "wecom" = "main";
 const pageUpdateLogUrls = new Map<string, string>();
 let activeSheet:
@@ -51,7 +55,7 @@ let activeSheet:
   | "page-update-log-auto"
   | "project-update-log"
   | "resource-link"
-  | "initial-changelog-name"
+  | "initial-changelog"
   | "wecom-robots"
   | "settings"
   | undefined;
@@ -1243,8 +1247,8 @@ function renderComponentUpdateSettings(): string {
 
 function renderBottomSheet(): string {
   if (!activeSheet) return "";
-  if (activeSheet === "initial-changelog-name") {
-    return renderInitialChangelogNameSheet();
+  if (activeSheet === "initial-changelog") {
+    return renderInitialChangelogSheet();
   }
   const isPageUpdateLog = activeSheet === "page-update-log";
   const isChangelogProject =
@@ -1361,70 +1365,113 @@ function renderBottomSheet(): string {
   `;
 }
 
-function renderInitialChangelogNameSheet(): string {
+function renderInitialChangelogSheet(): string {
   const customName = initialChangelogCustomName.trim();
-  const showError = initialChangelogNameTouched && !customName;
+  const showNameError =
+    initialChangelogNameTouched && !customName;
+  const showBodyTextError =
+    initialChangelogBodyTextTouched &&
+    !initialChangelogBodyText.trim();
   const frameName =
     snapshot?.selection.ownerFrameName ??
     snapshot?.selection.name ??
     "当前画板";
-  const customStep = initialChangelogNameStep === "custom";
   return `
     <div class="sheet-backdrop" data-action="close-sheet" aria-hidden="true"></div>
-    <section class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="initial-name-sheet-title">
+    <section class="bottom-sheet initial-changelog-sheet" role="dialog" aria-modal="true" aria-labelledby="initial-changelog-sheet-title">
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="sheet-head">
         <div class="sheet-head-main">
-          <h2 id="initial-name-sheet-title">${customStep ? "输入日志名称" : "确认初始版本名称"}</h2>
-          <p class="hint">${
-            customStep
-              ? "该名称只用于日志记录，不会修改画板名称和跳转地址"
-              : "请选择这条初始日志使用的名称"
-          }</p>
+          <h2 id="initial-changelog-sheet-title">创建初始版本</h2>
+          <p class="hint">设置日志名称、更新内容与插入方式</p>
         </div>
         <button class="icon-button" type="button" data-action="close-sheet" aria-label="关闭"><span class="visually-hidden">关闭</span></button>
       </div>
       <div class="sheet-body">
-        ${
-          customStep
-            ? `
-              <label class="field">
-                <span class="label">日志名称</span>
-                <input
-                  name="initialChangelogCustomName"
-                  type="text"
-                  value="${escapeAttribute(initialChangelogCustomName)}"
-                  placeholder="请输入这一条日志使用的名称"
-                  aria-invalid="${showError}"
-                  autofocus
-                />
-                <div class="field-error" data-initial-changelog-name-error ${showError ? "" : "hidden"}>${showError ? "请输入用于日志记录的名称" : ""}</div>
-              </label>
-            `
-            : `
-              <div class="initial-name-options">
-                <button class="initial-name-option" type="button" data-action="create-initial-with-frame-name">
-                  <span class="initial-name-option-title">使用画板名称</span>
-                  <span class="initial-name-option-description">${escapeHtml(frameName)}</span>
-                </button>
-                <button class="initial-name-option" type="button" data-action="choose-initial-custom-name">
-                  <span class="initial-name-option-title">手动输入名称</span>
-                  <span class="initial-name-option-description">使用更准确的页面或流程名称</span>
-                </button>
-              </div>
-            `
-        }
+        <fieldset class="log-name-field initial-log-name-field">
+          <legend class="label">日志名称</legend>
+          <div class="log-name-options">
+            <label class="log-name-option">
+              <input
+                type="radio"
+                name="initialChangelogNameMode"
+                value="frame"
+                ${initialChangelogNameMode === "frame" ? "checked" : ""}
+              />
+              <span>使用画板名称</span>
+            </label>
+            <label class="log-name-option">
+              <input
+                type="radio"
+                name="initialChangelogNameMode"
+                value="custom"
+                ${initialChangelogNameMode === "custom" ? "checked" : ""}
+              />
+              <span>手动输入名称</span>
+            </label>
+          </div>
+          <div class="initial-log-name-input">
+            ${
+              initialChangelogNameMode === "custom"
+                ? `
+                  <input
+                    name="initialChangelogCustomName"
+                    type="text"
+                    value="${escapeAttribute(initialChangelogCustomName)}"
+                    placeholder="请输入这一条日志使用的名称"
+                    aria-invalid="${showNameError}"
+                  />
+                  <div class="field-error" data-initial-changelog-name-error ${showNameError ? "" : "hidden"}>${showNameError ? "请输入用于日志记录的名称" : ""}</div>
+                `
+                : `
+                  <input
+                    type="text"
+                    value="${escapeAttribute(frameName)}"
+                    aria-label="当前画板名称"
+                    readonly
+                  />
+                `
+            }
+          </div>
+        </fieldset>
+        <label class="field initial-changelog-body-field">
+          <span class="label">更新内容</span>
+          <textarea
+            name="initialChangelogBodyText"
+            placeholder="请输入初始版本的更新内容"
+            aria-invalid="${showBodyTextError}"
+          >${escapeHtml(initialChangelogBodyText)}</textarea>
+          <div class="field-error" data-initial-changelog-body-error ${showBodyTextError ? "" : "hidden"}>${showBodyTextError ? "请输入初始版本的更新内容" : ""}</div>
+        </label>
+        <fieldset class="archive-mode-field initial-update-log-field">
+          <legend class="label">是否插入功能模块更新日志和文件更新日志</legend>
+          <div class="archive-mode-options">
+            <label class="archive-mode-option">
+              <input
+                type="radio"
+                name="initialChangelogInsertUpdateLogs"
+                value="false"
+                ${initialChangelogInsertUpdateLogs ? "" : "checked"}
+              />
+              <span>不插入</span>
+            </label>
+            <label class="archive-mode-option">
+              <input
+                type="radio"
+                name="initialChangelogInsertUpdateLogs"
+                value="true"
+                ${initialChangelogInsertUpdateLogs ? "checked" : ""}
+              />
+              <span>插入</span>
+            </label>
+          </div>
+          <p class="hint field-hint">确认复制后，同时写入两类更新日志。</p>
+        </fieldset>
       </div>
-      ${
-        customStep
-          ? `
-            <div class="sheet-actions">
-              <button class="button" type="button" data-action="back-to-initial-name-choice">返回</button>
-              <button class="button primary" type="button" data-action="confirm-initial-custom-name">确认创建</button>
-            </div>
-          `
-          : ""
-      }
+      <div class="sheet-actions">
+        <button class="button" type="button" data-action="close-sheet">取消</button>
+        <button class="button primary" type="button" data-action="confirm-create-initial-changelog">创建初始版本</button>
+      </div>
     </section>
   `;
 }
@@ -1461,6 +1508,9 @@ function renderCandidate(candidate: BindingCandidate): string {
 function renderReadyState(): string {
   const isInitialContainer =
     snapshot?.temp?.kind === "initial-container";
+  const initialInsertsUpdateLogs =
+    isInitialContainer &&
+    Boolean(snapshot?.temp?.insertUpdateLogs);
   return `
     <section class="ready-card">
       <h2>${isInitialContainer ? "初始 Change Log 已准备好" : "归档内容已准备好"}</h2>
@@ -1478,7 +1528,9 @@ function renderReadyState(): string {
           <li>确认选中的是最外层图层，再按 <span class="shortcut">⌘ C</span> 或 <span class="shortcut">Ctrl C</span></li>
           <li>回到插件，点击底部按钮${
             isInitialContainer
-              ? "删除临时内容并打开目标项目"
+              ? initialInsertsUpdateLogs
+                ? "生成两类更新日志并打开目标项目"
+                : "删除临时内容并打开目标项目"
               : "生成页面日志并打开目标"
           }</li>
         </ol>
@@ -1495,10 +1547,14 @@ function renderReadyState(): string {
         ${
           snapshot?.openingTarget
             ? isInitialContainer
-              ? "正在打开 Changelog 项目"
+              ? initialInsertsUpdateLogs
+                ? "正在生成更新日志并打开项目"
+                : "正在打开 Changelog 项目"
               : "正在生成页面日志并跳转"
             : isInitialContainer
-              ? "已复制，去粘贴"
+              ? initialInsertsUpdateLogs
+                ? "已复制，生成更新日志并去粘贴"
+                : "已复制，去粘贴"
               : "已复制，生成日志并打开 Change Log"
         }
       </button>
@@ -1656,6 +1712,23 @@ function handleInput(event: Event): void {
     updateInitialChangelogNameValidation();
     return;
   }
+  if (input.name === "initialChangelogNameMode") {
+    initialChangelogNameMode =
+      input.value === "custom" ? "custom" : "frame";
+    initialChangelogNameTouched = false;
+    render();
+    return;
+  }
+  if (input.name === "initialChangelogBodyText") {
+    initialChangelogBodyText = input.value;
+    updateInitialChangelogBodyTextValidation();
+    return;
+  }
+  if (input.name === "initialChangelogInsertUpdateLogs") {
+    initialChangelogInsertUpdateLogs =
+      input.value === "true";
+    return;
+  }
   if (input.name === "wecomRobotSelection") {
     if ((input as HTMLInputElement).checked) {
       selectedWecomRobotIds.add(input.value);
@@ -1678,6 +1751,11 @@ function handleInput(event: Event): void {
   if (input.name === "resourceLinkUrl") {
     resourceLinkUrl = input.value;
     updateResourceLinkValidation();
+    return;
+  }
+  if (input.name === "initialChangelogBodyText") {
+    initialChangelogBodyTextTouched = true;
+    updateInitialChangelogBodyTextValidation();
     return;
   }
   if (input.name === "archiveMode") {
@@ -1797,42 +1875,30 @@ function handleAction(element: HTMLElement): void {
         render();
         return;
       }
-      initialChangelogNameStep = "choice";
+      initialChangelogNameMode = form.logNameMode;
       initialChangelogCustomName = form.customLogName;
       initialChangelogNameTouched = false;
-      activeSheet = "initial-changelog-name";
+      initialChangelogBodyText = "初始版本";
+      initialChangelogBodyTextTouched = false;
+      initialChangelogInsertUpdateLogs = false;
+      activeSheet = "initial-changelog";
       render();
       return;
-    case "create-initial-with-frame-name":
-      createInitialChangelogWithName("frame");
-      return;
-    case "choose-initial-custom-name":
-      initialChangelogNameStep = "custom";
-      initialChangelogNameTouched = false;
-      render();
-      requestAnimationFrame(() => {
-        document
-          .querySelector<HTMLInputElement>(
-            '[name="initialChangelogCustomName"]',
-          )
-          ?.focus();
-      });
-      return;
-    case "back-to-initial-name-choice":
-      initialChangelogNameStep = "choice";
-      initialChangelogNameTouched = false;
-      render();
-      return;
-    case "confirm-initial-custom-name":
+    case "confirm-create-initial-changelog":
       initialChangelogNameTouched = true;
-      if (!initialChangelogCustomName.trim()) {
+      initialChangelogBodyTextTouched = true;
+      if (
+        initialChangelogNameMode === "custom" &&
+        !initialChangelogCustomName.trim()
+      ) {
         updateInitialChangelogNameValidation();
         return;
       }
-      createInitialChangelogWithName(
-        "custom",
-        initialChangelogCustomName,
-      );
+      if (!initialChangelogBodyText.trim()) {
+        updateInitialChangelogBodyTextValidation();
+        return;
+      }
+      createInitialChangelog();
       return;
     case "open-bound":
       post({ type: "OPEN_BOUND_TARGET" });
@@ -2043,8 +2109,8 @@ function handleAction(element: HTMLElement): void {
       savingSheet = false;
       sheetReturnTarget = undefined;
       editingWecomRobotId = undefined;
-      initialChangelogNameStep = "choice";
       initialChangelogNameTouched = false;
+      initialChangelogBodyTextTouched = false;
       render();
       return;
     case "save-sheet":
@@ -2213,21 +2279,48 @@ function updateInitialChangelogNameValidation(): void {
   input.setAttribute("aria-invalid", String(Boolean(message)));
 }
 
-function createInitialChangelogWithName(
-  mode: "frame" | "custom",
-  customName = "",
-): void {
+function updateInitialChangelogBodyTextValidation(): void {
+  const error = document.querySelector<HTMLElement>(
+    "[data-initial-changelog-body-error]",
+  );
+  const input = document.querySelector<HTMLTextAreaElement>(
+    '[name="initialChangelogBodyText"]',
+  );
+  if (!error || !input) return;
+  const message =
+    initialChangelogBodyTextTouched &&
+    !initialChangelogBodyText.trim()
+      ? "请输入初始版本的更新内容"
+      : "";
+  error.textContent = message;
+  error.hidden = !message;
+  input.setAttribute("aria-invalid", String(Boolean(message)));
+}
+
+function createInitialChangelog(): void {
+  const initialForm: InitialChangelogForm = {
+    logNameMode: initialChangelogNameMode,
+    customLogName:
+      initialChangelogNameMode === "custom"
+        ? initialChangelogCustomName.trim()
+        : "",
+    bodyText: initialChangelogBodyText.trim(),
+    insertUpdateLogs: initialChangelogInsertUpdateLogs,
+  };
   form = {
     ...form,
-    logNameMode: mode,
-    customLogName: mode === "custom" ? customName.trim() : "",
+    logNameMode: initialForm.logNameMode,
+    customLogName: initialForm.customLogName,
   };
   touched.delete("customLogName");
   saveFormImmediately();
   activeSheet = undefined;
-  initialChangelogNameStep = "choice";
   initialChangelogNameTouched = false;
-  post({ type: "CREATE_CHANGELOG_CONTAINER", form });
+  initialChangelogBodyTextTouched = false;
+  post({
+    type: "CREATE_CHANGELOG_CONTAINER",
+    form: initialForm,
+  });
   render();
 }
 

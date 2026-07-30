@@ -74,6 +74,13 @@ export interface ArchiveForm {
 export type ArchiveMode = "layer" | "image";
 export type LogNameMode = "frame" | "custom";
 
+export interface InitialChangelogForm {
+  logNameMode: LogNameMode;
+  customLogName: string;
+  bodyText: string;
+  insertUpdateLogs: boolean;
+}
+
 export interface LogNamePreference {
   mode: LogNameMode;
   customName: string;
@@ -154,6 +161,7 @@ export interface TempRecord {
   bodyText?: string;
   referenceTitle?: string;
   referenceUrl?: string;
+  insertUpdateLogs?: boolean;
   kind?: "archive" | "initial-container";
 }
 
@@ -220,7 +228,10 @@ export type UiToPluginMessage =
     }
   | { type: "OPEN_CHANGELOG_PROJECT" }
   | { type: "OPEN_HELP_MANUAL" }
-  | { type: "CREATE_CHANGELOG_CONTAINER"; form: ArchiveForm }
+  | {
+      type: "CREATE_CHANGELOG_CONTAINER";
+      form: InitialChangelogForm;
+    }
   | { type: "OPEN_CANDIDATE"; archiveKey: string }
   | { type: "USE_CANDIDATE"; archiveKey: string }
   | {

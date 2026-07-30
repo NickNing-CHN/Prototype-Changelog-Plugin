@@ -29,6 +29,8 @@ export async function generateInitialChangelogContainer(
   targetUrl: string,
   creatorName: string,
   logFrameName: string,
+  bodyText: string,
+  insertUpdateLogs: boolean,
 ): Promise<{ node: InstanceNode; temp: TempRecord }> {
   let container: InstanceNode | undefined;
   let prototypeClone: SceneNode | undefined;
@@ -46,7 +48,10 @@ export async function generateInitialChangelogContainer(
     const componentPromise = Promise.all([
       importChangelogContainerComponent(),
       importChangelogComponent(),
-    ]);
+    ]).then(([containerComponent, recordComponent]) => ({
+      containerComponent,
+      recordComponent,
+    }));
 
     prototypeClone = materializeComponentNodes(ownerFrame.clone());
     appendWithContext(
@@ -74,7 +79,7 @@ export async function generateInitialChangelogContainer(
       throw freezeResult.reason;
     }
 
-    const [containerComponent, changelogComponent] =
+    const { containerComponent, recordComponent } =
       componentResult.value;
     container = containerComponent.createInstance();
     container.name = LAYER_NAMES.changelogContainer;
@@ -84,10 +89,10 @@ export async function generateInitialChangelogContainer(
       "无法把初始 Change Log 放到原型画布",
     );
 
-    initialChangelog = changelogComponent.createInstance();
+    initialChangelog = recordComponent.createInstance();
     initialChangelog.name = LAYER_NAMES.changelog;
     const changelogProperties = resolveRequiredProperties(
-      changelogComponent.componentPropertyDefinitions,
+      recordComponent.componentPropertyDefinitions,
     );
     initialChangelog.setProperties({
       [changelogProperties.showReference]: false,
@@ -111,7 +116,7 @@ export async function generateInitialChangelogContainer(
       "go-to",
     );
     setText(changelogFields.number, archiveDate);
-    setText(changelogFields.body, "初始版本");
+    setText(changelogFields.body, bodyText);
     setText(changelogFields.creatorName, creatorName);
 
     prototypeClone.x = 0;
@@ -130,6 +135,14 @@ export async function generateInitialChangelogContainer(
       initialChangelog,
       "无法把初始版本记录写入 Changelog Slot",
     );
+
+    assertCompleteInitialChangelogContainer({
+      container,
+      frameName: containerFields.frameName,
+      slot: containerFields.slot,
+      initialChangelog,
+      expectedFrameName: logFrameName,
+    });
     initialChangelog = undefined;
 
     placeNextToSource(container, ownerFrame);
@@ -146,12 +159,16 @@ export async function generateInitialChangelogContainer(
       createdAt: new Date().toISOString(),
       archiveDate,
       creatorName,
-      bodyText: "初始版本",
+      bodyText,
       referenceTitle: "",
       referenceUrl: "",
+      insertUpdateLogs,
       kind: "initial-container",
     });
 
+    // Slot 内容写入时 Figma 可能短暂把内部记录作为活动节点。
+    // 等待一次微任务后重新选择根容器，确保用户复制的是完整初始目录。
+    await Promise.resolve();
     figma.currentPage.selection = [container];
     figma.viewport.scrollAndZoomIntoView([container]);
     return { node: container, temp };
@@ -160,6 +177,34 @@ export async function generateInitialChangelogContainer(
     initialChangelog?.remove();
     container?.remove();
     throw error;
+  }
+}
+
+interface InitialChangelogComposition {
+  container: InstanceNode;
+  frameName: TextNode;
+  slot: SlotNode;
+  initialChangelog: InstanceNode;
+  expectedFrameName: string;
+}
+
+function assertCompleteInitialChangelogContainer({
+  container,
+  frameName,
+  slot,
+  initialChangelog,
+  expectedFrameName,
+}: InitialChangelogComposition): void {
+  if (
+    container.name !== LAYER_NAMES.changelogContainer ||
+    frameName.characters !== expectedFrameName ||
+    initialChangelog.name !== LAYER_NAMES.changelog ||
+    initialChangelog.parent?.id !== slot.id ||
+    !slot.children.some((child) => child.id === initialChangelog.id)
+  ) {
+    throw new Error(
+      "初始版本结构生成不完整：必须包含带 Frame name 的 Changelog 容器和一条初始记录",
+    );
   }
 }
 

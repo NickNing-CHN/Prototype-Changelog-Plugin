@@ -954,47 +954,39 @@ textarea[aria-invalid="true"] {
   flex: 1;
 }
 
-.initial-name-options {
-  display: grid;
-  gap: 8px;
+.initial-log-name-field {
+  margin-bottom: 14px;
 }
 
-.initial-name-option {
-  display: grid;
-  gap: 3px;
-  width: 100%;
-  padding: 11px 12px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  background: var(--bg);
-  color: var(--text);
-  cursor: pointer;
-  text-align: left;
+.initial-changelog-sheet .sheet-head {
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--border);
 }
 
-.initial-name-option:hover {
-  border-color: var(--border-strong);
+.initial-log-name-input {
+  margin-top: 9px;
+}
+
+.initial-log-name-input input[readonly] {
   background: var(--bg-secondary);
-}
-
-.initial-name-option:focus-visible {
-  outline: 0;
-  box-shadow: 0 0 0 2px var(--focus);
-}
-
-.initial-name-option-title {
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.initial-name-option-description {
-  overflow: hidden;
   color: var(--text-secondary);
-  font-size: 11px;
-  line-height: 1.4;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.initial-changelog-body-field > .label {
+  display: block;
+  margin-bottom: 7px;
+}
+
+.initial-changelog-body-field textarea {
+  min-height: 108px;
+}
+
+.initial-update-log-field {
+  margin-top: 14px;
+}
+
+.initial-changelog-sheet .sheet-actions .button {
+  flex: 1;
 }
 
 .field-hint {
@@ -1832,9 +1824,12 @@ textarea[aria-invalid="true"] {
   var selectedWecomRobotIds = /* @__PURE__ */ new Set();
   var resourceLinkTitle = "";
   var resourceLinkUrl = "";
-  var initialChangelogNameStep = "choice";
+  var initialChangelogNameMode = "frame";
   var initialChangelogCustomName = "";
   var initialChangelogNameTouched = false;
+  var initialChangelogBodyText = "\u521D\u59CB\u7248\u672C";
+  var initialChangelogBodyTextTouched = false;
+  var initialChangelogInsertUpdateLogs = false;
   var activeView = "main";
   var pageUpdateLogUrls = /* @__PURE__ */ new Map();
   var activeSheet;
@@ -2766,8 +2761,8 @@ textarea[aria-invalid="true"] {
   }
   function renderBottomSheet() {
     if (!activeSheet) return "";
-    if (activeSheet === "initial-changelog-name") {
-      return renderInitialChangelogNameSheet();
+    if (activeSheet === "initial-changelog") {
+      return renderInitialChangelogSheet();
     }
     const isPageUpdateLog = activeSheet === "page-update-log";
     const isChangelogProject = activeSheet === "changelog-project";
@@ -2814,55 +2809,103 @@ textarea[aria-invalid="true"] {
     </section>
   `;
   }
-  function renderInitialChangelogNameSheet() {
+  function renderInitialChangelogSheet() {
     const customName = initialChangelogCustomName.trim();
-    const showError = initialChangelogNameTouched && !customName;
+    const showNameError = initialChangelogNameTouched && !customName;
+    const showBodyTextError = initialChangelogBodyTextTouched && !initialChangelogBodyText.trim();
     const frameName = snapshot?.selection.ownerFrameName ?? snapshot?.selection.name ?? "\u5F53\u524D\u753B\u677F";
-    const customStep = initialChangelogNameStep === "custom";
     return `
     <div class="sheet-backdrop" data-action="close-sheet" aria-hidden="true"></div>
-    <section class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="initial-name-sheet-title">
+    <section class="bottom-sheet initial-changelog-sheet" role="dialog" aria-modal="true" aria-labelledby="initial-changelog-sheet-title">
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="sheet-head">
         <div class="sheet-head-main">
-          <h2 id="initial-name-sheet-title">${customStep ? "\u8F93\u5165\u65E5\u5FD7\u540D\u79F0" : "\u786E\u8BA4\u521D\u59CB\u7248\u672C\u540D\u79F0"}</h2>
-          <p class="hint">${customStep ? "\u8BE5\u540D\u79F0\u53EA\u7528\u4E8E\u65E5\u5FD7\u8BB0\u5F55\uFF0C\u4E0D\u4F1A\u4FEE\u6539\u753B\u677F\u540D\u79F0\u548C\u8DF3\u8F6C\u5730\u5740" : "\u8BF7\u9009\u62E9\u8FD9\u6761\u521D\u59CB\u65E5\u5FD7\u4F7F\u7528\u7684\u540D\u79F0"}</p>
+          <h2 id="initial-changelog-sheet-title">\u521B\u5EFA\u521D\u59CB\u7248\u672C</h2>
+          <p class="hint">\u8BBE\u7F6E\u65E5\u5FD7\u540D\u79F0\u3001\u66F4\u65B0\u5185\u5BB9\u4E0E\u63D2\u5165\u65B9\u5F0F</p>
         </div>
         <button class="icon-button" type="button" data-action="close-sheet" aria-label="\u5173\u95ED"><span class="visually-hidden">\u5173\u95ED</span></button>
       </div>
       <div class="sheet-body">
-        ${customStep ? `
-              <label class="field">
-                <span class="label">\u65E5\u5FD7\u540D\u79F0</span>
-                <input
-                  name="initialChangelogCustomName"
-                  type="text"
-                  value="${escapeAttribute(initialChangelogCustomName)}"
-                  placeholder="\u8BF7\u8F93\u5165\u8FD9\u4E00\u6761\u65E5\u5FD7\u4F7F\u7528\u7684\u540D\u79F0"
-                  aria-invalid="${showError}"
-                  autofocus
-                />
-                <div class="field-error" data-initial-changelog-name-error ${showError ? "" : "hidden"}>${showError ? "\u8BF7\u8F93\u5165\u7528\u4E8E\u65E5\u5FD7\u8BB0\u5F55\u7684\u540D\u79F0" : ""}</div>
-              </label>
-            ` : `
-              <div class="initial-name-options">
-                <button class="initial-name-option" type="button" data-action="create-initial-with-frame-name">
-                  <span class="initial-name-option-title">\u4F7F\u7528\u753B\u677F\u540D\u79F0</span>
-                  <span class="initial-name-option-description">${escapeHtml(frameName)}</span>
-                </button>
-                <button class="initial-name-option" type="button" data-action="choose-initial-custom-name">
-                  <span class="initial-name-option-title">\u624B\u52A8\u8F93\u5165\u540D\u79F0</span>
-                  <span class="initial-name-option-description">\u4F7F\u7528\u66F4\u51C6\u786E\u7684\u9875\u9762\u6216\u6D41\u7A0B\u540D\u79F0</span>
-                </button>
-              </div>
-            `}
+        <fieldset class="log-name-field initial-log-name-field">
+          <legend class="label">\u65E5\u5FD7\u540D\u79F0</legend>
+          <div class="log-name-options">
+            <label class="log-name-option">
+              <input
+                type="radio"
+                name="initialChangelogNameMode"
+                value="frame"
+                ${initialChangelogNameMode === "frame" ? "checked" : ""}
+              />
+              <span>\u4F7F\u7528\u753B\u677F\u540D\u79F0</span>
+            </label>
+            <label class="log-name-option">
+              <input
+                type="radio"
+                name="initialChangelogNameMode"
+                value="custom"
+                ${initialChangelogNameMode === "custom" ? "checked" : ""}
+              />
+              <span>\u624B\u52A8\u8F93\u5165\u540D\u79F0</span>
+            </label>
+          </div>
+          <div class="initial-log-name-input">
+            ${initialChangelogNameMode === "custom" ? `
+                  <input
+                    name="initialChangelogCustomName"
+                    type="text"
+                    value="${escapeAttribute(initialChangelogCustomName)}"
+                    placeholder="\u8BF7\u8F93\u5165\u8FD9\u4E00\u6761\u65E5\u5FD7\u4F7F\u7528\u7684\u540D\u79F0"
+                    aria-invalid="${showNameError}"
+                  />
+                  <div class="field-error" data-initial-changelog-name-error ${showNameError ? "" : "hidden"}>${showNameError ? "\u8BF7\u8F93\u5165\u7528\u4E8E\u65E5\u5FD7\u8BB0\u5F55\u7684\u540D\u79F0" : ""}</div>
+                ` : `
+                  <input
+                    type="text"
+                    value="${escapeAttribute(frameName)}"
+                    aria-label="\u5F53\u524D\u753B\u677F\u540D\u79F0"
+                    readonly
+                  />
+                `}
+          </div>
+        </fieldset>
+        <label class="field initial-changelog-body-field">
+          <span class="label">\u66F4\u65B0\u5185\u5BB9</span>
+          <textarea
+            name="initialChangelogBodyText"
+            placeholder="\u8BF7\u8F93\u5165\u521D\u59CB\u7248\u672C\u7684\u66F4\u65B0\u5185\u5BB9"
+            aria-invalid="${showBodyTextError}"
+          >${escapeHtml(initialChangelogBodyText)}</textarea>
+          <div class="field-error" data-initial-changelog-body-error ${showBodyTextError ? "" : "hidden"}>${showBodyTextError ? "\u8BF7\u8F93\u5165\u521D\u59CB\u7248\u672C\u7684\u66F4\u65B0\u5185\u5BB9" : ""}</div>
+        </label>
+        <fieldset class="archive-mode-field initial-update-log-field">
+          <legend class="label">\u662F\u5426\u63D2\u5165\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7\u548C\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7</legend>
+          <div class="archive-mode-options">
+            <label class="archive-mode-option">
+              <input
+                type="radio"
+                name="initialChangelogInsertUpdateLogs"
+                value="false"
+                ${initialChangelogInsertUpdateLogs ? "" : "checked"}
+              />
+              <span>\u4E0D\u63D2\u5165</span>
+            </label>
+            <label class="archive-mode-option">
+              <input
+                type="radio"
+                name="initialChangelogInsertUpdateLogs"
+                value="true"
+                ${initialChangelogInsertUpdateLogs ? "checked" : ""}
+              />
+              <span>\u63D2\u5165</span>
+            </label>
+          </div>
+          <p class="hint field-hint">\u786E\u8BA4\u590D\u5236\u540E\uFF0C\u540C\u65F6\u5199\u5165\u4E24\u7C7B\u66F4\u65B0\u65E5\u5FD7\u3002</p>
+        </fieldset>
       </div>
-      ${customStep ? `
-            <div class="sheet-actions">
-              <button class="button" type="button" data-action="back-to-initial-name-choice">\u8FD4\u56DE</button>
-              <button class="button primary" type="button" data-action="confirm-initial-custom-name">\u786E\u8BA4\u521B\u5EFA</button>
-            </div>
-          ` : ""}
+      <div class="sheet-actions">
+        <button class="button" type="button" data-action="close-sheet">\u53D6\u6D88</button>
+        <button class="button primary" type="button" data-action="confirm-create-initial-changelog">\u521B\u5EFA\u521D\u59CB\u7248\u672C</button>
+      </div>
     </section>
   `;
   }
@@ -2896,6 +2939,7 @@ textarea[aria-invalid="true"] {
   }
   function renderReadyState() {
     const isInitialContainer = snapshot?.temp?.kind === "initial-container";
+    const initialInsertsUpdateLogs = isInitialContainer && Boolean(snapshot?.temp?.insertUpdateLogs);
     return `
     <section class="ready-card">
       <h2>${isInitialContainer ? "\u521D\u59CB Change Log \u5DF2\u51C6\u5907\u597D" : "\u5F52\u6863\u5185\u5BB9\u5DF2\u51C6\u5907\u597D"}</h2>
@@ -2905,7 +2949,7 @@ textarea[aria-invalid="true"] {
         <ol>
           <li>\u5148\u5728\u753B\u5E03\u4E0A\u70B9\u51FB\u5B8C\u6574\u7684${isInitialContainer ? " Changelog \u5BB9\u5668" : " changelog \u8BB0\u5F55"}\uFF0C\u8BA9\u952E\u76D8\u7126\u70B9\u79BB\u5F00\u63D2\u4EF6\u9762\u677F</li>
           <li>\u786E\u8BA4\u9009\u4E2D\u7684\u662F\u6700\u5916\u5C42\u56FE\u5C42\uFF0C\u518D\u6309 <span class="shortcut">\u2318 C</span> \u6216 <span class="shortcut">Ctrl C</span></li>
-          <li>\u56DE\u5230\u63D2\u4EF6\uFF0C\u70B9\u51FB\u5E95\u90E8\u6309\u94AE${isInitialContainer ? "\u5220\u9664\u4E34\u65F6\u5185\u5BB9\u5E76\u6253\u5F00\u76EE\u6807\u9879\u76EE" : "\u751F\u6210\u9875\u9762\u65E5\u5FD7\u5E76\u6253\u5F00\u76EE\u6807"}</li>
+          <li>\u56DE\u5230\u63D2\u4EF6\uFF0C\u70B9\u51FB\u5E95\u90E8\u6309\u94AE${isInitialContainer ? initialInsertsUpdateLogs ? "\u751F\u6210\u4E24\u7C7B\u66F4\u65B0\u65E5\u5FD7\u5E76\u6253\u5F00\u76EE\u6807\u9879\u76EE" : "\u5220\u9664\u4E34\u65F6\u5185\u5BB9\u5E76\u6253\u5F00\u76EE\u6807\u9879\u76EE" : "\u751F\u6210\u9875\u9762\u65E5\u5FD7\u5E76\u6253\u5F00\u76EE\u6807"}</li>
         </ol>
         <p class="ready-copy-warning">\u63D2\u4EF6\u4E0D\u4F1A\u81EA\u52A8\u590D\u5236\u6216\u6539\u5199\u526A\u8D34\u677F\uFF1B\u4EC5\u81EA\u52A8\u9009\u4E2D\u56FE\u5C42\u5E76\u4E0D\u4EE3\u8868\u753B\u5E03\u5DF2\u7ECF\u83B7\u5F97\u952E\u76D8\u7126\u70B9\u3002</p>
       </div>
@@ -2917,7 +2961,7 @@ textarea[aria-invalid="true"] {
         data-action="open-target"
         ${snapshot?.openingTarget ? "disabled" : ""}
       >
-        ${snapshot?.openingTarget ? isInitialContainer ? "\u6B63\u5728\u6253\u5F00 Changelog \u9879\u76EE" : "\u6B63\u5728\u751F\u6210\u9875\u9762\u65E5\u5FD7\u5E76\u8DF3\u8F6C" : isInitialContainer ? "\u5DF2\u590D\u5236\uFF0C\u53BB\u7C98\u8D34" : "\u5DF2\u590D\u5236\uFF0C\u751F\u6210\u65E5\u5FD7\u5E76\u6253\u5F00 Change Log"}
+        ${snapshot?.openingTarget ? isInitialContainer ? initialInsertsUpdateLogs ? "\u6B63\u5728\u751F\u6210\u66F4\u65B0\u65E5\u5FD7\u5E76\u6253\u5F00\u9879\u76EE" : "\u6B63\u5728\u6253\u5F00 Changelog \u9879\u76EE" : "\u6B63\u5728\u751F\u6210\u9875\u9762\u65E5\u5FD7\u5E76\u8DF3\u8F6C" : isInitialContainer ? initialInsertsUpdateLogs ? "\u5DF2\u590D\u5236\uFF0C\u751F\u6210\u66F4\u65B0\u65E5\u5FD7\u5E76\u53BB\u7C98\u8D34" : "\u5DF2\u590D\u5236\uFF0C\u53BB\u7C98\u8D34" : "\u5DF2\u590D\u5236\uFF0C\u751F\u6210\u65E5\u5FD7\u5E76\u6253\u5F00 Change Log"}
       </button>
       ${renderHelpManualLink()}
     </div>
@@ -3027,6 +3071,21 @@ textarea[aria-invalid="true"] {
       updateInitialChangelogNameValidation();
       return;
     }
+    if (input.name === "initialChangelogNameMode") {
+      initialChangelogNameMode = input.value === "custom" ? "custom" : "frame";
+      initialChangelogNameTouched = false;
+      render();
+      return;
+    }
+    if (input.name === "initialChangelogBodyText") {
+      initialChangelogBodyText = input.value;
+      updateInitialChangelogBodyTextValidation();
+      return;
+    }
+    if (input.name === "initialChangelogInsertUpdateLogs") {
+      initialChangelogInsertUpdateLogs = input.value === "true";
+      return;
+    }
     if (input.name === "wecomRobotSelection") {
       if (input.checked) {
         selectedWecomRobotIds.add(input.value);
@@ -3049,6 +3108,11 @@ textarea[aria-invalid="true"] {
     if (input.name === "resourceLinkUrl") {
       resourceLinkUrl = input.value;
       updateResourceLinkValidation();
+      return;
+    }
+    if (input.name === "initialChangelogBodyText") {
+      initialChangelogBodyTextTouched = true;
+      updateInitialChangelogBodyTextValidation();
       return;
     }
     if (input.name === "archiveMode") {
@@ -3164,40 +3228,27 @@ textarea[aria-invalid="true"] {
           render();
           return;
         }
-        initialChangelogNameStep = "choice";
+        initialChangelogNameMode = form.logNameMode;
         initialChangelogCustomName = form.customLogName;
         initialChangelogNameTouched = false;
-        activeSheet = "initial-changelog-name";
+        initialChangelogBodyText = "\u521D\u59CB\u7248\u672C";
+        initialChangelogBodyTextTouched = false;
+        initialChangelogInsertUpdateLogs = false;
+        activeSheet = "initial-changelog";
         render();
         return;
-      case "create-initial-with-frame-name":
-        createInitialChangelogWithName("frame");
-        return;
-      case "choose-initial-custom-name":
-        initialChangelogNameStep = "custom";
-        initialChangelogNameTouched = false;
-        render();
-        requestAnimationFrame(() => {
-          document.querySelector(
-            '[name="initialChangelogCustomName"]'
-          )?.focus();
-        });
-        return;
-      case "back-to-initial-name-choice":
-        initialChangelogNameStep = "choice";
-        initialChangelogNameTouched = false;
-        render();
-        return;
-      case "confirm-initial-custom-name":
+      case "confirm-create-initial-changelog":
         initialChangelogNameTouched = true;
-        if (!initialChangelogCustomName.trim()) {
+        initialChangelogBodyTextTouched = true;
+        if (initialChangelogNameMode === "custom" && !initialChangelogCustomName.trim()) {
           updateInitialChangelogNameValidation();
           return;
         }
-        createInitialChangelogWithName(
-          "custom",
-          initialChangelogCustomName
-        );
+        if (!initialChangelogBodyText.trim()) {
+          updateInitialChangelogBodyTextValidation();
+          return;
+        }
+        createInitialChangelog();
         return;
       case "open-bound":
         post({ type: "OPEN_BOUND_TARGET" });
@@ -3382,8 +3433,8 @@ textarea[aria-invalid="true"] {
         savingSheet = false;
         sheetReturnTarget = void 0;
         editingWecomRobotId = void 0;
-        initialChangelogNameStep = "choice";
         initialChangelogNameTouched = false;
+        initialChangelogBodyTextTouched = false;
         render();
         return;
       case "save-sheet":
@@ -3539,18 +3590,40 @@ textarea[aria-invalid="true"] {
     error.hidden = !message;
     input.setAttribute("aria-invalid", String(Boolean(message)));
   }
-  function createInitialChangelogWithName(mode, customName = "") {
+  function updateInitialChangelogBodyTextValidation() {
+    const error = document.querySelector(
+      "[data-initial-changelog-body-error]"
+    );
+    const input = document.querySelector(
+      '[name="initialChangelogBodyText"]'
+    );
+    if (!error || !input) return;
+    const message = initialChangelogBodyTextTouched && !initialChangelogBodyText.trim() ? "\u8BF7\u8F93\u5165\u521D\u59CB\u7248\u672C\u7684\u66F4\u65B0\u5185\u5BB9" : "";
+    error.textContent = message;
+    error.hidden = !message;
+    input.setAttribute("aria-invalid", String(Boolean(message)));
+  }
+  function createInitialChangelog() {
+    const initialForm = {
+      logNameMode: initialChangelogNameMode,
+      customLogName: initialChangelogNameMode === "custom" ? initialChangelogCustomName.trim() : "",
+      bodyText: initialChangelogBodyText.trim(),
+      insertUpdateLogs: initialChangelogInsertUpdateLogs
+    };
     form = {
       ...form,
-      logNameMode: mode,
-      customLogName: mode === "custom" ? customName.trim() : ""
+      logNameMode: initialForm.logNameMode,
+      customLogName: initialForm.customLogName
     };
     touched.delete("customLogName");
     saveFormImmediately();
     activeSheet = void 0;
-    initialChangelogNameStep = "choice";
     initialChangelogNameTouched = false;
-    post({ type: "CREATE_CHANGELOG_CONTAINER", form });
+    initialChangelogBodyTextTouched = false;
+    post({
+      type: "CREATE_CHANGELOG_CONTAINER",
+      form: initialForm
+    });
     render();
   }
   function scheduleSave(persistLogName = false) {

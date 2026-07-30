@@ -948,47 +948,39 @@ textarea[aria-invalid="true"] {
   flex: 1;
 }
 
-.initial-name-options {
-  display: grid;
-  gap: 8px;
+.initial-log-name-field {
+  margin-bottom: 14px;
 }
 
-.initial-name-option {
-  display: grid;
-  gap: 3px;
-  width: 100%;
-  padding: 11px 12px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  background: var(--bg);
-  color: var(--text);
-  cursor: pointer;
-  text-align: left;
+.initial-changelog-sheet .sheet-head {
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--border);
 }
 
-.initial-name-option:hover {
-  border-color: var(--border-strong);
+.initial-log-name-input {
+  margin-top: 9px;
+}
+
+.initial-log-name-input input[readonly] {
   background: var(--bg-secondary);
-}
-
-.initial-name-option:focus-visible {
-  outline: 0;
-  box-shadow: 0 0 0 2px var(--focus);
-}
-
-.initial-name-option-title {
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.initial-name-option-description {
-  overflow: hidden;
   color: var(--text-secondary);
-  font-size: 11px;
-  line-height: 1.4;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.initial-changelog-body-field > .label {
+  display: block;
+  margin-bottom: 7px;
+}
+
+.initial-changelog-body-field textarea {
+  min-height: 108px;
+}
+
+.initial-update-log-field {
+  margin-top: 14px;
+}
+
+.initial-changelog-sheet .sheet-actions .button {
+  flex: 1;
 }
 
 .field-hint {

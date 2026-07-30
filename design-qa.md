@@ -1,56 +1,69 @@
 **Comparison target**
 
-- Source visual truth: `/Users/nick/.codex/generated_images/019f8f48-1a19-7871-bc8e-8caa2442b938/call_q5EOcRF8HbZD9xFdHCVy1m93.png`
-- Implementation target: `preview/annotate.html` rendering `dist/ui.html`
-- Intended viewport: 388 × 660 CSS px
-- Source pixels: 930 × 1635 px
-- Implementation pixels: unavailable
-- Density normalization: blocked because no implementation capture could be produced
-- State: bound Page Update Log, bound Changelog, valid selection, editor form
+- Source visual truth: `/Users/nick/.codex/generated_images/019fb1b7-eaa6-71c3-ba32-ae3eaf963fa4/call_8G8EiLLE9VOycc7DhBrEVo78.png`
+- Implementation screenshot: `/Users/nick/Documents/figma-changlog-plugin/design-qa-implementation.png`
+- Combined comparison: `/Users/nick/Documents/figma-changlog-plugin/design-qa-comparison.png`
+- Preview target: `preview/index.html` rendering `dist/ui.html`
+- Plugin viewport: 358 × 698 CSS px inside the local review canvas
+- Source pixels: 992 × 1585 px
+- Implementation Bottom Sheet pixels: 358 × 471 px
+- Density normalization: source resized to 358 px wide (358 × 572); implementation retained at 1× CSS density and 358 px wide
+- State: valid selection, unbound Changelog, create-initial-version Bottom Sheet, frame-name mode, default “初始版本” content, “不插入” selected
 
 **Findings**
 
-- [P1] Browser-rendered comparison is unavailable
-  Location: local plugin preview.
-  Evidence: the selected source visual opens correctly, but the in-app browser rejects the local preview URL and no implementation screenshot can be captured.
-  Impact: typography, spacing, vertical fit, colors, and copy cannot be compared from visible evidence at the required 388 × 660 viewport.
-  Fix: capture the local preview in an allowed browser surface, then compare it with the source visual in one combined comparison input.
+- No actionable P0/P1/P2 findings remain.
+- [P3] The selected concept includes a `4 / 500` counter below the textarea, while the implementation does not.
+  Location: initial-version update-content field.
+  Evidence: visible in the left side of `design-qa-comparison.png`; absent from the implementation on the right.
+  Impact: minor visual difference only. The current product requirement defines no 500-character limit.
+  Decision: intentionally omitted to avoid introducing an unrequested validation rule.
 
 **Required fidelity surfaces**
 
-- Fonts and typography: implementation uses the selected Geist-first system stack, but rendered weight, wrapping, and optical scale are not visually verified.
-- Spacing and layout rhythm: code targets the selected 388 × 660 composition, but viewport fit and footer clearance are not visually verified.
-- Colors and visual tokens: implementation retains Figma semantic tokens with restrained monochrome surfaces and brand-only emphasis, but rendered theme output is not visually verified.
-- Image quality and asset fidelity: the selected design contains no raster or illustration assets that require reproduction.
-- Copy and content: labels and actions were aligned to the selected design while preserving current plugin states and behavior; rendered truncation is not visually verified.
+- Fonts and typography: implementation keeps the product’s Inter/system stack, 12 px base size, 13 px sheet title, existing weights, line heights, and Figma antialiasing. Hierarchy and wrapping remain clear at the real plugin width.
+- Spacing and layout rhythm: single-column information order matches the selected concept. The implementation uses the existing 18 px sheet gutter, 14 px section rhythm, 6 px controls, 7 px surfaces, and 12 px sheet radius. All fields and persistent actions fit without clipping.
+- Colors and visual tokens: implementation uses existing semantic Figma variables for background, text, secondary text, border, focus, and brand blue. No new palette, gradients, or decorative surfaces were introduced.
+- Image quality and asset fidelity: the design contains no raster imagery, logo, illustration, or custom icon assets. The existing close control and native form controls are retained.
+- Copy and content: title, description, field labels, defaults, radio labels, helper text, and actions match the selected direction and confirmed product rules.
 
 **Full-view comparison evidence**
 
-- Blocked. No browser-rendered implementation screenshot is available.
+- `design-qa-comparison.png` places the normalized selected concept on the left and the browser-rendered implementation on the right.
+- Information architecture, control order, selected defaults, primary action emphasis, and Bottom Sheet silhouette match.
+- The implementation is intentionally more compact vertically to follow the existing Figma plugin density rather than the enlarged ImageGen presentation scale.
 
 **Focused region comparison evidence**
 
-- Blocked. A full-view capture is required before selecting focused regions.
+- A separate focused crop was not required. The component-only comparison is 358 px wide and keeps every label, radio control, input, textarea, helper line, divider, and action readable at actual implementation pixels.
 
 **Primary interaction checks**
 
-- Static verification passed through TypeScript compilation and the existing 17 automated tests.
-- Browser interaction checks were not run because the local preview could not be opened in the required browser.
-- Browser console errors were not checked for the same reason.
-
-**Implementation Checklist**
-
-- Capture the editor state at 388 × 660.
-- Compare source and implementation together.
-- Verify the bottom sheet, disabled clear action, focus states, unbound states, and ready-to-copy state.
-- Fix any P0/P1/P2 differences and repeat the comparison.
-
-**Follow-up Polish**
-
-- None recorded until rendered evidence is available.
+- Opened the Bottom Sheet from the unbound Changelog state.
+- Verified all configuration appears in one Bottom Sheet with no intermediate name-confirmation step.
+- Switched between “使用画板名称” and “手动输入名称”.
+- Verified the custom-name required error.
+- Entered a custom log name and custom update content.
+- Switched from “不插入” to “插入”.
+- Submitted the form and verified the ready-to-copy state changes its instructions and primary action to generate both update logs.
+- Checked browser logs. No current-build plugin runtime errors were produced; the review host emits an unrelated annotation-layer `MutationObserver` warning without a plugin URL.
 
 **Comparison history**
 
-- Initial pass: blocked before visual comparison because the implementation capture is unavailable.
+- Pass 1 found two P2 fidelity differences: the header lacked the selected concept’s divider, and the update-content textarea was compressed to 94 px.
+- Fixes: added a token-based header divider and restored the product-standard 108 px textarea height.
+- Pass 2 evidence: the latest `design-qa-comparison.png` shows the corrected divider, field proportion, and vertical rhythm. No P0/P1/P2 differences remain.
 
-final result: blocked
+**Implementation Checklist**
+
+- Completed: merge all initial-version decisions into one Bottom Sheet.
+- Completed: preserve existing Figma tokens and control patterns.
+- Completed: keep “初始版本” and “不插入” as defaults.
+- Completed: validate custom name and update content.
+- Completed: verify the inserted-log ready state and rebuild distributable files.
+
+**Follow-up Polish**
+
+- Add a character counter only if the product later defines an actual maximum length.
+
+final result: passed
