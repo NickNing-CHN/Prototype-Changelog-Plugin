@@ -16,8 +16,14 @@ const backup: PluginConfigBackup = {
     changelogProjectUrl:
       "https://www.figma.com/design/file-key/Change-Log",
   },
-  wecomWebhook:
-    "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=test",
+  wecomRobots: [
+    {
+      id: "robot-1",
+      name: "商品群",
+      webhookUrl:
+        "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=test",
+    },
+  ],
   bindingIndex: [
     {
       schemaVersion: SCHEMA_VERSION,
@@ -76,11 +82,39 @@ describe("parseConfigBackup", () => {
   it("rejects unsupported versions", () => {
     expect(
       parseConfigBackup(
-        JSON.stringify({ ...backup, version: 2 }),
+        JSON.stringify({ ...backup, version: 3 }),
       ),
     ).toEqual({
       ok: false,
-      error: "暂不支持此配置文件版本：2",
+      error: "暂不支持此配置文件版本：3",
+    });
+  });
+
+  it("migrates a version 1 webhook to the first robot", () => {
+    const {
+      wecomRobots: _wecomRobots,
+      ...common
+    } = backup;
+    const legacy = {
+      ...common,
+      version: 1,
+      wecomWebhook:
+        "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=legacy",
+    };
+
+    expect(parseConfigBackup(JSON.stringify(legacy))).toMatchObject({
+      ok: true,
+      backup: {
+        version: CONFIG_BACKUP_VERSION,
+        wecomRobots: [
+          {
+            id: "legacy-default-robot",
+            name: "默认群机器人",
+            webhookUrl:
+              "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=legacy",
+          },
+        ],
+      },
     });
   });
 

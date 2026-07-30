@@ -3,15 +3,21 @@ import type {
   ArchiveForm,
   BindingCandidate,
   FormErrors,
+  InitialChangelogForm,
   PluginToUiMessage,
   UiToPluginMessage,
 } from "../shared/types";
+import { WECOM_ROBOT_LIMIT } from "../shared/constants";
 import {
   hasFormErrors,
   parseFigmaTargetUrlDetailed,
   validateForm,
   validateWecomWebhookUrl,
 } from "../shared/utils";
+import {
+  hasDuplicateWecomWebhook,
+  maskWecomWebhookUrl,
+} from "../shared/wecom-robots";
 
 const app = requireAppRoot();
 
@@ -20,15 +26,26 @@ let form: ArchiveForm = {
   bodyText: "",
   linkTitle: "",
   linkUrl: "",
+  logNameMode: "frame",
+  customLogName: "",
   archiveMode: "layer",
 };
 let targetUrl = "";
 let pageUpdateLogUrl = "";
 let projectUpdateLogUrl = "";
 let settingsChangelogUrl = "";
-let wecomWebhookUrl = "";
+let wecomRobotName = "";
+let wecomRobotWebhookUrl = "";
+let editingWecomRobotId: string | undefined;
+let selectedWecomRobotIds = new Set<string>();
 let resourceLinkTitle = "";
 let resourceLinkUrl = "";
+let initialChangelogNameMode: "frame" | "custom" = "frame";
+let initialChangelogCustomName = "";
+let initialChangelogNameTouched = false;
+let initialChangelogBodyText = "初始版本";
+let initialChangelogBodyTextTouched = false;
+let initialChangelogInsertUpdateLogs = false;
 let activeView: "main" | "wecom" = "main";
 const pageUpdateLogUrls = new Map<string, string>();
 let activeSheet:
@@ -38,7 +55,8 @@ let activeSheet:
   | "page-update-log-auto"
   | "project-update-log"
   | "resource-link"
-  | "wecom-webhook"
+  | "initial-changelog"
+  | "wecom-robots"
   | "settings"
   | undefined;
 let savingSheet = false;
@@ -48,6 +66,7 @@ let autoOpenedTargetBindingFor: string | undefined;
 let touched = new Set<keyof FormErrors>();
 let resourceLinkTouched = new Set<"linkTitle" | "linkUrl">();
 let saveTimer: number | undefined;
+let pendingLogNameSave = false;
 
 window.onmessage = (event: MessageEvent<{ pluginMessage?: PluginToUiMessage }>) => {
   const message = event.data.pluginMessage;
@@ -60,14 +79,20 @@ window.onmessage = (event: MessageEvent<{ pluginMessage?: PluginToUiMessage }>) 
       snapshot?.selection.nodeId !== message.snapshot.selection.nodeId;
     const pageChanged =
       snapshot?.currentPageId !== message.snapshot.currentPageId;
+    if (sourceChanged && saveTimer !== undefined) {
+      saveFormImmediately();
+    }
     snapshot = message.snapshot;
     form = message.snapshot.form;
-    if (
-      wasSending &&
-      !message.snapshot.wecomSending &&
-      message.snapshot.wecomWebhookConfigured
-    ) {
-      wecomWebhookUrl = "";
+    selectedWecomRobotIds = new Set(
+      [...selectedWecomRobotIds].filter((id) =>
+        message.snapshot.wecomRobots.some(
+          (robot) => robot.id === id,
+        ),
+      ),
+    );
+    if (wasSending && !message.snapshot.wecomSending) {
+      selectedWecomRobotIds = new Set();
     }
     wecomRequestPending = message.snapshot.wecomSending;
     const pendingTargetKey =
@@ -101,12 +126,18 @@ window.onmessage = (event: MessageEvent<{ pluginMessage?: PluginToUiMessage }>) 
         (activeSheet === "project-update-log" &&
           Boolean(message.snapshot.projectUpdateLogBinding)) ||
         (activeSheet === "changelog-project" &&
-          Boolean(message.snapshot.settings.changelogProjectUrl)) ||
-        (activeSheet === "wecom-webhook" &&
-          message.snapshot.wecomWebhookConfigured);
+          Boolean(message.snapshot.settings.changelogProjectUrl));
       if (saved && !message.snapshot.error) {
         activeSheet = sheetReturnTarget;
         sheetReturnTarget = undefined;
+      }
+      if (
+        activeSheet === "wecom-robots" &&
+        !message.snapshot.error
+      ) {
+        editingWecomRobotId = undefined;
+        wecomRobotName = "";
+        wecomRobotWebhookUrl = "";
       }
       savingSheet = false;
     }
@@ -142,12 +173,13 @@ window.onmessage = (event: MessageEvent<{ pluginMessage?: PluginToUiMessage }>) 
 
   if (message.type === "SEND_WECOM_RICH_MESSAGE") {
     void sendWecomRichMessage(
-      message.webhookUrl,
+      message.targets,
       message.content,
     );
   }
 };
 
+render();
 post({ type: "UI_READY" });
 
 function render(): void {
@@ -302,6 +334,7 @@ function renderForm(): string {
     form.linkTitle.trim() && form.linkUrl.trim(),
   );
   return `
+    ${renderLogNameField(errors.customLogName)}
     ${renderBodyTextField(errors.bodyText)}
     <div class="resource-link-entry">
       <button
@@ -316,6 +349,56 @@ function renderForm(): string {
       }
     </div>
     ${renderArchiveModeField()}
+  `;
+}
+
+function renderLogNameField(error?: string): string {
+  const showError = touched.has("customLogName") && error;
+  return `
+    <fieldset class="log-name-field">
+      <legend class="label">日志名称</legend>
+      <div class="log-name-options">
+        <label class="log-name-option">
+          <input
+            type="radio"
+            name="logNameMode"
+            value="frame"
+            ${form.logNameMode === "frame" ? "checked" : ""}
+          />
+          <span>使用画板名称</span>
+        </label>
+        <label class="log-name-option">
+          <input
+            type="radio"
+            name="logNameMode"
+            value="custom"
+            ${form.logNameMode === "custom" ? "checked" : ""}
+          />
+          <span>手动输入名称</span>
+        </label>
+      </div>
+      ${
+        form.logNameMode === "custom"
+          ? `
+            <div class="log-name-custom-field">
+              <input
+                id="custom-log-name"
+                name="customLogName"
+                type="text"
+                value="${escapeAttribute(form.customLogName)}"
+                placeholder="请输入这一条日志使用的名称"
+                aria-invalid="${Boolean(showError)}"
+              />
+              <div
+                class="field-error"
+                data-field-error="customLogName"
+                ${showError ? "" : "hidden"}
+              >${showError ? escapeHtml(error ?? "") : ""}</div>
+            </div>
+          `
+          : ""
+      }
+    </fieldset>
   `;
 }
 
@@ -364,19 +447,21 @@ function renderBodyTextField(error?: string): string {
       <div class="label-row">
         <label class="label" for="body-text">更新内容</label>
       </div>
-      <div class="textarea-shell">
+      <div class="textarea-shell ${showError ? "invalid" : ""}">
         <textarea
           id="body-text"
           name="bodyText"
           placeholder="请输入更新内容，清晰描述本次变更点。"
           aria-invalid="${Boolean(showError)}"
         >${escapeHtml(form.bodyText)}</textarea>
-        <button
-          class="text-button textarea-clear-action"
-          type="button"
-          data-action="clear-body-text"
-          ${form.bodyText ? "" : "disabled"}
-        >一键清除</button>
+        <div class="textarea-action-row">
+          <button
+            class="text-button textarea-clear-action"
+            type="button"
+            data-action="clear-body-text"
+            ${form.bodyText ? "" : "disabled"}
+          >一键清除</button>
+        </div>
       </div>
       <div
         class="field-error"
@@ -389,6 +474,13 @@ function renderBodyTextField(error?: string): string {
 
 function renderConfigurationWarnings(): string {
   if (!snapshot) return "";
+  if (snapshot.initializing) {
+    return `
+      <div class="alert notice startup-check" role="status">
+        <span class="loading-text">正在检查插件配置</span>
+      </div>
+    `;
+  }
   const missing = [
     !snapshot.projectUpdateLogBinding
       ? {
@@ -484,8 +576,8 @@ function renderChangelogStatus(): string {
               })}
             `
             : `
-              <button class="text-button" type="button" data-action="configure-changelog" ${validSelection ? "" : "disabled"}>配置</button>
-              <button class="button small" type="button" data-action="create-changelog" ${validSelection ? "" : "disabled"}>创建</button>
+              <button class="text-button" type="button" data-action="configure-changelog" ${validSelection ? "" : "disabled"}>配置已有目录</button>
+              <button class="button small" type="button" data-action="create-changelog" ${validSelection ? "" : "disabled"}>创建初始版本</button>
             `
         }
       </div>
@@ -658,14 +750,16 @@ function renderSettingsSheet(): string {
 
 function renderWecomPage(): string {
   if (!snapshot) return "";
-  const configured = snapshot?.wecomWebhookConfigured ?? false;
+  const robots = snapshot.wecomRobots;
   const selection = snapshot.wecomSelection;
   const selectionClass =
     selection.status === "valid"
       ? "valid"
       : selection.status === "invalid"
         ? "invalid"
-        : "empty";
+        : selection.status === "checking"
+          ? "checking"
+          : "empty";
   const selectionNames =
     selection.status === "valid"
       ? `
@@ -694,16 +788,43 @@ function renderWecomPage(): string {
       <section class="wecom-block" aria-labelledby="wecom-connection-title">
         <div class="wecom-block-head">
           <div>
-            <h2 id="wecom-connection-title">企业微信群机器人</h2>
-            <p>消息将发送到 Webhook 对应的群聊。</p>
+            <h2 id="wecom-connection-title">接收群聊</h2>
+            <p>每次发送前请选择一个或多个群机器人。</p>
           </div>
-          <span class="settings-status ${configured ? "bound" : ""}">${configured ? "已绑定" : "未绑定"}</span>
+          <button
+            class="button small"
+            type="button"
+            data-action="manage-wecom-robots"
+          >管理</button>
         </div>
-        <button
-          class="button small"
-          type="button"
-          data-action="configure-wecom-webhook"
-        >${configured ? "更改" : "绑定 Webhook"}</button>
+        ${
+          robots.length > 0
+            ? `
+              <div class="wecom-robot-options">
+                ${robots
+                  .map(
+                    (robot) => `
+                      <label class="wecom-robot-option">
+                        <input
+                          type="checkbox"
+                          name="wecomRobotSelection"
+                          value="${escapeAttribute(robot.id)}"
+                          ${selectedWecomRobotIds.has(robot.id) ? "checked" : ""}
+                        />
+                        <span>${escapeHtml(robot.name)}</span>
+                      </label>
+                    `,
+                  )
+                  .join("")}
+              </div>
+            `
+            : `
+              <div class="wecom-empty-robots">
+                <strong>尚未配置群机器人</strong>
+                <span>请先添加企业微信群机器人 Webhook。</span>
+              </div>
+            `
+        }
       </section>
 
       <section class="wecom-block" aria-labelledby="wecom-selection-title">
@@ -716,7 +837,9 @@ function renderWecomPage(): string {
         <div class="wecom-selection-state ${selectionClass}">
           <strong>${escapeHtml(selection.message)}</strong>
           ${
-            selection.status === "none"
+            selection.status === "checking"
+              ? "<span>正在读取所选图层，无需重新选择。</span>"
+              : selection.status === "none"
               ? "<span>请返回画布完成选择，插件会自动同步当前状态。</span>"
               : selection.status === "invalid"
                 ? "<span>可以选择更新记录本身，也可以选择记录内部的任意图层。</span>"
@@ -749,7 +872,7 @@ function renderWecomFooter(): string {
     wecomRequestPending || Boolean(snapshot.wecomSending);
   const disabled =
     busy ||
-    !snapshot.wecomWebhookConfigured ||
+    selectedWecomRobotIds.size === 0 ||
     !snapshot.projectUpdateLogBinding ||
     snapshot.wecomSelection.status !== "valid";
   return `
@@ -759,36 +882,127 @@ function renderWecomFooter(): string {
         type="button"
         data-action="confirm-wecom-send"
         ${disabled ? "disabled" : ""}
-      >${busy ? "正在发送" : "确认发送"}</button>
+      >${
+        busy
+          ? "正在发送"
+          : selectedWecomRobotIds.size > 0
+            ? `确认发送至 ${selectedWecomRobotIds.size} 个群`
+            : "确认发送"
+      }</button>
       ${renderHelpManualLink()}
     </div>
   `;
 }
 
-function renderWecomWebhookSheet(): string {
-  const value = wecomWebhookUrl.trim();
+function renderWecomRobotsSheet(): string {
+  if (!snapshot) return "";
+  const robots = snapshot.wecomRobots;
+  const editing = editingWecomRobotId !== undefined;
+  const value = wecomRobotWebhookUrl.trim();
   const validation = value
     ? validateWecomWebhookUrl(value)
     : undefined;
   const error =
     validation && !validation.ok ? validation.error : "";
+  if (!editing) {
+    return `
+      <div class="wecom-robot-manager">
+        ${
+          snapshot.error
+            ? `<div class="alert error" role="alert">${escapeHtml(snapshot.error)}</div>`
+            : ""
+        }
+        <div class="wecom-robot-manager-summary">
+          <span>已添加 ${robots.length} / ${WECOM_ROBOT_LIMIT}</span>
+          <button
+            class="button small primary"
+            type="button"
+            data-action="add-wecom-robot"
+            ${robots.length >= WECOM_ROBOT_LIMIT || savingSheet ? "disabled" : ""}
+          >添加机器人</button>
+        </div>
+        <div class="wecom-robot-list">
+          ${
+            robots.length > 0
+              ? robots
+                  .map(
+                    (robot) => `
+                      <div class="wecom-robot-row">
+                        <div class="wecom-robot-copy">
+                          <strong>${escapeHtml(robot.name)}</strong>
+                          <span>${escapeHtml(maskWecomWebhookUrl(robot.webhookUrl))}</span>
+                        </div>
+                        <div class="wecom-robot-actions">
+                          <button
+                            class="text-button"
+                            type="button"
+                            data-action="edit-wecom-robot"
+                            data-robot-id="${escapeAttribute(robot.id)}"
+                            ${savingSheet ? "disabled" : ""}
+                          >编辑</button>
+                          <button
+                            class="text-button danger"
+                            type="button"
+                            data-action="delete-wecom-robot"
+                            data-robot-id="${escapeAttribute(robot.id)}"
+                            ${savingSheet ? "disabled" : ""}
+                          >删除</button>
+                        </div>
+                      </div>
+                    `,
+                  )
+                  .join("")
+              : `<div class="sheet-empty">尚未添加群机器人</div>`
+          }
+        </div>
+      </div>
+    `;
+  }
   return `
+    <div class="wecom-robot-editor">
+      ${
+        snapshot.error
+          ? `<div class="alert error" role="alert">${escapeHtml(snapshot.error)}</div>`
+          : ""
+      }
+      <label class="field">
+        <span class="label-row">
+          <span class="label">机器人名称</span>
+          <span class="hint">选填</span>
+        </span>
+        <input
+          name="wecomRobotName"
+          type="text"
+          value="${escapeAttribute(wecomRobotName)}"
+          placeholder="未填写时使用默认群机器人"
+        />
+      </label>
     <label class="field">
       <span class="label-row">
         <span class="label">Webhook 地址</span>
       </span>
       <input
-        name="wecomWebhookUrl"
+        name="wecomRobotWebhookUrl"
         type="password"
-        value="${escapeAttribute(wecomWebhookUrl)}"
+        value="${escapeAttribute(wecomRobotWebhookUrl)}"
         placeholder="粘贴企业微信群机器人 Webhook"
         autocomplete="off"
         spellcheck="false"
         aria-invalid="${Boolean(error)}"
       />
-      <div class="field-error" data-wecom-webhook-error ${error ? "" : "hidden"}>${escapeHtml(error)}</div>
+      <div class="field-error" data-wecom-robot-webhook-error ${error ? "" : "hidden"}>${escapeHtml(error)}</div>
       <p class="hint field-hint">地址仅保存在当前用户的本机 Figma 环境中。</p>
     </label>
+      <div class="sheet-inline-actions">
+        <button class="button" type="button" data-action="cancel-wecom-robot-edit">取消</button>
+        <button
+          class="button primary"
+          type="button"
+          data-action="save-wecom-robot"
+          ${savingSheet ? "disabled" : ""}
+        >${savingSheet ? "正在保存" : "保存机器人"}</button>
+      </div>
+    </div>
   `;
 }
 
@@ -1033,6 +1247,9 @@ function renderComponentUpdateSettings(): string {
 
 function renderBottomSheet(): string {
   if (!activeSheet) return "";
+  if (activeSheet === "initial-changelog") {
+    return renderInitialChangelogSheet();
+  }
   const isPageUpdateLog = activeSheet === "page-update-log";
   const isChangelogProject =
     activeSheet === "changelog-project";
@@ -1040,16 +1257,14 @@ function renderBottomSheet(): string {
     activeSheet === "project-update-log";
   const isAutoPageUpdateLog = activeSheet === "page-update-log-auto";
   const isResourceLink = activeSheet === "resource-link";
-  const isWecomWebhook = activeSheet === "wecom-webhook";
+  const isWecomRobots = activeSheet === "wecom-robots";
   const isSettings = activeSheet === "settings";
   const title = isSettings
     ? "插件设置"
     : isResourceLink
       ? "添加资源链接"
-      : isWecomWebhook
-      ? snapshot?.wecomWebhookConfigured
-        ? "更改企业微信 Webhook"
-        : "绑定企业微信 Webhook"
+      : isWecomRobots
+      ? "管理企业微信群机器人"
       : isChangelogProject
         ? snapshot?.settings.changelogProjectUrl
           ? "更改原型更新日志汇总外部文件"
@@ -1073,8 +1288,8 @@ function renderBottomSheet(): string {
     ? "配置当前 Figma 项目使用的日志地址"
     : isResourceLink
       ? "为本次更新补充相关文档或外部资源"
-      : isWecomWebhook
-      ? "Webhook 将保存在当前用户的本机 Figma 环境"
+      : isWecomRobots
+      ? `最多添加 ${WECOM_ROBOT_LIMIT} 个，所有 Figma 文件共用`
       : isChangelogProject
         ? "粘贴用于汇总原型变更日志的 Figma 文件地址"
         : isProjectUpdateLog
@@ -1090,8 +1305,8 @@ function renderBottomSheet(): string {
     ? renderSettingsSheet()
     : isResourceLink
       ? renderResourceLinkSheet()
-      : isWecomWebhook
-      ? renderWecomWebhookSheet()
+      : isWecomRobots
+      ? renderWecomRobotsSheet()
       : isChangelogProject
         ? renderChangelogProjectSheet()
         : isProjectUpdateLog
@@ -1102,14 +1317,12 @@ function renderBottomSheet(): string {
           ? renderPageUpdateLogSheet()
           : renderChangelogSheet();
   const showSaveActions =
-    !isAutoPageUpdateLog && !isSettings;
+    !isAutoPageUpdateLog && !isSettings && !isWecomRobots;
   const saveButtonLabel = savingSheet
     ? "正在保存"
     : isResourceLink
       ? "保存资源链接"
-      : isWecomWebhook
-        ? "保存 Webhook"
-        : "保存关联";
+      : "保存关联";
   return `
     <div class="sheet-backdrop" data-action="close-sheet" aria-hidden="true"></div>
     <section class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
@@ -1152,6 +1365,117 @@ function renderBottomSheet(): string {
   `;
 }
 
+function renderInitialChangelogSheet(): string {
+  const customName = initialChangelogCustomName.trim();
+  const showNameError =
+    initialChangelogNameTouched && !customName;
+  const showBodyTextError =
+    initialChangelogBodyTextTouched &&
+    !initialChangelogBodyText.trim();
+  const frameName =
+    snapshot?.selection.ownerFrameName ??
+    snapshot?.selection.name ??
+    "当前画板";
+  return `
+    <div class="sheet-backdrop" data-action="close-sheet" aria-hidden="true"></div>
+    <section class="bottom-sheet initial-changelog-sheet" role="dialog" aria-modal="true" aria-labelledby="initial-changelog-sheet-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <div class="sheet-head-main">
+          <h2 id="initial-changelog-sheet-title">创建初始版本</h2>
+          <p class="hint">设置日志名称、更新内容与插入方式</p>
+        </div>
+        <button class="icon-button" type="button" data-action="close-sheet" aria-label="关闭"><span class="visually-hidden">关闭</span></button>
+      </div>
+      <div class="sheet-body">
+        <fieldset class="log-name-field initial-log-name-field">
+          <legend class="label">日志名称</legend>
+          <div class="log-name-options">
+            <label class="log-name-option">
+              <input
+                type="radio"
+                name="initialChangelogNameMode"
+                value="frame"
+                ${initialChangelogNameMode === "frame" ? "checked" : ""}
+              />
+              <span>使用画板名称</span>
+            </label>
+            <label class="log-name-option">
+              <input
+                type="radio"
+                name="initialChangelogNameMode"
+                value="custom"
+                ${initialChangelogNameMode === "custom" ? "checked" : ""}
+              />
+              <span>手动输入名称</span>
+            </label>
+          </div>
+          <div class="initial-log-name-input">
+            ${
+              initialChangelogNameMode === "custom"
+                ? `
+                  <input
+                    name="initialChangelogCustomName"
+                    type="text"
+                    value="${escapeAttribute(initialChangelogCustomName)}"
+                    placeholder="请输入这一条日志使用的名称"
+                    aria-invalid="${showNameError}"
+                  />
+                  <div class="field-error" data-initial-changelog-name-error ${showNameError ? "" : "hidden"}>${showNameError ? "请输入用于日志记录的名称" : ""}</div>
+                `
+                : `
+                  <input
+                    type="text"
+                    value="${escapeAttribute(frameName)}"
+                    aria-label="当前画板名称"
+                    readonly
+                  />
+                `
+            }
+          </div>
+        </fieldset>
+        <label class="field initial-changelog-body-field">
+          <span class="label">更新内容</span>
+          <textarea
+            name="initialChangelogBodyText"
+            placeholder="请输入初始版本的更新内容"
+            aria-invalid="${showBodyTextError}"
+          >${escapeHtml(initialChangelogBodyText)}</textarea>
+          <div class="field-error" data-initial-changelog-body-error ${showBodyTextError ? "" : "hidden"}>${showBodyTextError ? "请输入初始版本的更新内容" : ""}</div>
+        </label>
+        <fieldset class="archive-mode-field initial-update-log-field">
+          <legend class="label">是否插入功能模块更新日志和文件更新日志</legend>
+          <div class="archive-mode-options">
+            <label class="archive-mode-option">
+              <input
+                type="radio"
+                name="initialChangelogInsertUpdateLogs"
+                value="false"
+                ${initialChangelogInsertUpdateLogs ? "" : "checked"}
+              />
+              <span>不插入</span>
+            </label>
+            <label class="archive-mode-option">
+              <input
+                type="radio"
+                name="initialChangelogInsertUpdateLogs"
+                value="true"
+                ${initialChangelogInsertUpdateLogs ? "checked" : ""}
+              />
+              <span>插入</span>
+            </label>
+          </div>
+          <p class="hint field-hint">确认复制后，同时写入两类更新日志。</p>
+        </fieldset>
+      </div>
+      <div class="sheet-actions">
+        <button class="button" type="button" data-action="close-sheet">取消</button>
+        <button class="button primary" type="button" data-action="confirm-create-initial-changelog">创建初始版本</button>
+      </div>
+    </section>
+  `;
+}
+
 function renderCandidate(candidate: BindingCandidate): string {
   return `
     <div class="candidate">
@@ -1184,6 +1508,9 @@ function renderCandidate(candidate: BindingCandidate): string {
 function renderReadyState(): string {
   const isInitialContainer =
     snapshot?.temp?.kind === "initial-container";
+  const initialInsertsUpdateLogs =
+    isInitialContainer &&
+    Boolean(snapshot?.temp?.insertUpdateLogs);
   return `
     <section class="ready-card">
       <h2>${isInitialContainer ? "初始 Change Log 已准备好" : "归档内容已准备好"}</h2>
@@ -1201,7 +1528,9 @@ function renderReadyState(): string {
           <li>确认选中的是最外层图层，再按 <span class="shortcut">⌘ C</span> 或 <span class="shortcut">Ctrl C</span></li>
           <li>回到插件，点击底部按钮${
             isInitialContainer
-              ? "删除临时内容并打开目标项目"
+              ? initialInsertsUpdateLogs
+                ? "生成两类更新日志并打开目标项目"
+                : "删除临时内容并打开目标项目"
               : "生成页面日志并打开目标"
           }</li>
         </ol>
@@ -1218,10 +1547,14 @@ function renderReadyState(): string {
         ${
           snapshot?.openingTarget
             ? isInitialContainer
-              ? "正在打开 Changelog 项目"
+              ? initialInsertsUpdateLogs
+                ? "正在生成更新日志并打开项目"
+                : "正在打开 Changelog 项目"
               : "正在生成页面日志并跳转"
             : isInitialContainer
-              ? "已复制，去粘贴"
+              ? initialInsertsUpdateLogs
+                ? "已复制，生成更新日志并去粘贴"
+                : "已复制，去粘贴"
               : "已复制，生成日志并打开 Change Log"
         }
       </button>
@@ -1246,6 +1579,7 @@ function renderFooter(): string {
     snapshot.componentUpdate.status === "update-available";
   const disabled =
     snapshot.stage === "generating" ||
+    snapshot.initializing ||
     componentBusy ||
     componentUpdatePending ||
     !selectionValid ||
@@ -1256,6 +1590,8 @@ function renderFooter(): string {
   const label =
     snapshot.stage === "generating"
       ? `<span class="loading-text">正在生成</span>`
+      : snapshot.initializing
+        ? `<span class="loading-text">正在检查插件配置</span>`
       : componentBusy
         ? "组件版本处理中"
         : componentUpdatePending
@@ -1362,9 +1698,44 @@ function handleInput(event: Event): void {
     updateSettingsValidation();
     return;
   }
-  if (input.name === "wecomWebhookUrl") {
-    wecomWebhookUrl = input.value;
-    updateWecomWebhookValidation();
+  if (input.name === "wecomRobotName") {
+    wecomRobotName = input.value;
+    return;
+  }
+  if (input.name === "wecomRobotWebhookUrl") {
+    wecomRobotWebhookUrl = input.value;
+    updateWecomRobotWebhookValidation();
+    return;
+  }
+  if (input.name === "initialChangelogCustomName") {
+    initialChangelogCustomName = input.value;
+    updateInitialChangelogNameValidation();
+    return;
+  }
+  if (input.name === "initialChangelogNameMode") {
+    initialChangelogNameMode =
+      input.value === "custom" ? "custom" : "frame";
+    initialChangelogNameTouched = false;
+    render();
+    return;
+  }
+  if (input.name === "initialChangelogBodyText") {
+    initialChangelogBodyText = input.value;
+    updateInitialChangelogBodyTextValidation();
+    return;
+  }
+  if (input.name === "initialChangelogInsertUpdateLogs") {
+    initialChangelogInsertUpdateLogs =
+      input.value === "true";
+    return;
+  }
+  if (input.name === "wecomRobotSelection") {
+    if ((input as HTMLInputElement).checked) {
+      selectedWecomRobotIds.add(input.value);
+    } else {
+      selectedWecomRobotIds.delete(input.value);
+    }
+    updateWecomSendButton();
     return;
   }
   if (input.name === "projectUpdateLogUrl") {
@@ -1382,12 +1753,30 @@ function handleInput(event: Event): void {
     updateResourceLinkValidation();
     return;
   }
+  if (input.name === "initialChangelogBodyText") {
+    initialChangelogBodyTextTouched = true;
+    updateInitialChangelogBodyTextValidation();
+    return;
+  }
   if (input.name === "archiveMode") {
     form = {
       ...form,
       archiveMode: input.value === "image" ? "image" : "layer",
     };
     scheduleSave();
+    return;
+  }
+  if (input.name === "logNameMode") {
+    form = {
+      ...form,
+      logNameMode:
+        input.value === "custom" ? "custom" : "frame",
+    };
+    if (form.logNameMode === "frame") {
+      touched.delete("customLogName");
+    }
+    scheduleSave(true);
+    render();
     return;
   }
 
@@ -1397,7 +1786,7 @@ function handleInput(event: Event): void {
     if (input.name === "bodyText") {
       updateBodyTextClearButton();
     }
-    scheduleSave();
+    scheduleSave(input.name === "customLogName");
     updateVisibleFormErrors();
     updateGenerateButton();
   }
@@ -1425,7 +1814,12 @@ function handleAction(element: HTMLElement): void {
   const action = element.dataset.action;
   switch (action) {
     case "generate":
-      touched = new Set(["bodyText", "linkTitle", "linkUrl"]);
+      touched = new Set([
+        "bodyText",
+        "linkTitle",
+        "linkUrl",
+        "customLogName",
+      ]);
       post({
         type: "GENERATE",
         form,
@@ -1481,7 +1875,30 @@ function handleAction(element: HTMLElement): void {
         render();
         return;
       }
-      post({ type: "CREATE_CHANGELOG_CONTAINER" });
+      initialChangelogNameMode = form.logNameMode;
+      initialChangelogCustomName = form.customLogName;
+      initialChangelogNameTouched = false;
+      initialChangelogBodyText = "初始版本";
+      initialChangelogBodyTextTouched = false;
+      initialChangelogInsertUpdateLogs = false;
+      activeSheet = "initial-changelog";
+      render();
+      return;
+    case "confirm-create-initial-changelog":
+      initialChangelogNameTouched = true;
+      initialChangelogBodyTextTouched = true;
+      if (
+        initialChangelogNameMode === "custom" &&
+        !initialChangelogCustomName.trim()
+      ) {
+        updateInitialChangelogNameValidation();
+        return;
+      }
+      if (!initialChangelogBodyText.trim()) {
+        updateInitialChangelogBodyTextValidation();
+        return;
+      }
+      createInitialChangelog();
       return;
     case "open-bound":
       post({ type: "OPEN_BOUND_TARGET" });
@@ -1543,21 +1960,97 @@ function handleAction(element: HTMLElement): void {
       activeView = "wecom";
       activeSheet = undefined;
       sheetReturnTarget = undefined;
+      selectedWecomRobotIds = new Set();
+      post({ type: "SET_WECOM_VIEW_ACTIVE", active: true });
       render();
       return;
     case "close-wecom":
       activeView = "main";
       activeSheet = undefined;
       sheetReturnTarget = undefined;
+      selectedWecomRobotIds = new Set();
+      post({ type: "SET_WECOM_VIEW_ACTIVE", active: false });
       render();
       return;
-    case "configure-wecom-webhook":
-      sheetReturnTarget =
-        activeSheet === "settings" ? "settings" : undefined;
-      activeSheet = "wecom-webhook";
-      wecomWebhookUrl = "";
+    case "manage-wecom-robots":
+      activeSheet = "wecom-robots";
+      editingWecomRobotId = undefined;
+      wecomRobotName = "";
+      wecomRobotWebhookUrl = "";
       render();
       return;
+    case "add-wecom-robot":
+      editingWecomRobotId = "";
+      wecomRobotName = "";
+      wecomRobotWebhookUrl = "";
+      render();
+      return;
+    case "edit-wecom-robot": {
+      const robot = snapshot?.wecomRobots.find(
+        (item) => item.id === element.dataset.robotId,
+      );
+      if (!robot) return;
+      editingWecomRobotId = robot.id;
+      wecomRobotName = robot.name;
+      wecomRobotWebhookUrl = robot.webhookUrl;
+      render();
+      return;
+    }
+    case "cancel-wecom-robot-edit":
+      editingWecomRobotId = undefined;
+      wecomRobotName = "";
+      wecomRobotWebhookUrl = "";
+      render();
+      return;
+    case "save-wecom-robot": {
+      const validation = validateWecomWebhookUrl(
+        wecomRobotWebhookUrl,
+      );
+      if (!validation.ok) {
+        updateWecomRobotWebhookValidation();
+        return;
+      }
+      const duplicate = snapshot
+        ? hasDuplicateWecomWebhook(
+            snapshot.wecomRobots,
+            validation.url,
+            editingWecomRobotId,
+          )
+        : false;
+      if (duplicate) {
+        window.alert("该 Webhook 地址已经绑定到其他群机器人。");
+        return;
+      }
+      savingSheet = true;
+      post({
+        type: "UPSERT_WECOM_ROBOT",
+        robotId: editingWecomRobotId || undefined,
+        name: wecomRobotName,
+        webhookUrl: validation.url,
+      });
+      render();
+      return;
+    }
+    case "delete-wecom-robot": {
+      const robot = snapshot?.wecomRobots.find(
+        (item) => item.id === element.dataset.robotId,
+      );
+      if (
+        !robot ||
+        !window.confirm(
+          `确认删除“${robot.name}”吗？删除后需要重新录入 Webhook 才能恢复。`,
+        )
+      ) {
+        return;
+      }
+      savingSheet = true;
+      post({
+        type: "DELETE_WECOM_ROBOT",
+        robotId: robot.id,
+      });
+      render();
+      return;
+    }
     case "open-changelog-project":
       post({ type: "OPEN_CHANGELOG_PROJECT" });
       return;
@@ -1594,14 +2087,16 @@ function handleAction(element: HTMLElement): void {
       return;
     case "confirm-wecom-send": {
       if (
-        !snapshot?.wecomWebhookConfigured ||
+        selectedWecomRobotIds.size === 0 ||
+        !snapshot ||
         snapshot.wecomSelection.status !== "valid"
       ) {
         return;
       }
       wecomRequestPending = true;
       post({
-        type: "TEST_WECOM_RICH_MESSAGE",
+        type: "SEND_WECOM_RICH_MESSAGE",
+        robotIds: [...selectedWecomRobotIds],
       });
       render();
       return;
@@ -1613,6 +2108,9 @@ function handleAction(element: HTMLElement): void {
       activeSheet = undefined;
       savingSheet = false;
       sheetReturnTarget = undefined;
+      editingWecomRobotId = undefined;
+      initialChangelogNameTouched = false;
+      initialChangelogBodyTextTouched = false;
       render();
       return;
     case "save-sheet":
@@ -1669,19 +2167,6 @@ function handleAction(element: HTMLElement): void {
           settings: {
             changelogProjectUrl: settingsChangelogUrl,
           },
-        });
-        render();
-      } else if (activeSheet === "wecom-webhook") {
-        const value = wecomWebhookUrl.trim();
-        const validation = validateWecomWebhookUrl(value);
-        if (!validation.ok) {
-          updateWecomWebhookValidation();
-          return;
-        }
-        savingSheet = true;
-        post({
-          type: "SAVE_WECOM_WEBHOOK",
-          webhookUrl: validation.url,
         });
         render();
       } else if (activeSheet === "project-update-log") {
@@ -1777,20 +2262,99 @@ function updateBodyTextClearButton(): void {
   }
 }
 
-function scheduleSave(): void {
+function updateInitialChangelogNameValidation(): void {
+  const error = document.querySelector<HTMLElement>(
+    "[data-initial-changelog-name-error]",
+  );
+  const input = document.querySelector<HTMLInputElement>(
+    '[name="initialChangelogCustomName"]',
+  );
+  if (!error || !input) return;
+  const message =
+    initialChangelogNameTouched && !initialChangelogCustomName.trim()
+      ? "请输入用于日志记录的名称"
+      : "";
+  error.textContent = message;
+  error.hidden = !message;
+  input.setAttribute("aria-invalid", String(Boolean(message)));
+}
+
+function updateInitialChangelogBodyTextValidation(): void {
+  const error = document.querySelector<HTMLElement>(
+    "[data-initial-changelog-body-error]",
+  );
+  const input = document.querySelector<HTMLTextAreaElement>(
+    '[name="initialChangelogBodyText"]',
+  );
+  if (!error || !input) return;
+  const message =
+    initialChangelogBodyTextTouched &&
+    !initialChangelogBodyText.trim()
+      ? "请输入初始版本的更新内容"
+      : "";
+  error.textContent = message;
+  error.hidden = !message;
+  input.setAttribute("aria-invalid", String(Boolean(message)));
+}
+
+function createInitialChangelog(): void {
+  const initialForm: InitialChangelogForm = {
+    logNameMode: initialChangelogNameMode,
+    customLogName:
+      initialChangelogNameMode === "custom"
+        ? initialChangelogCustomName.trim()
+        : "",
+    bodyText: initialChangelogBodyText.trim(),
+    insertUpdateLogs: initialChangelogInsertUpdateLogs,
+  };
+  form = {
+    ...form,
+    logNameMode: initialForm.logNameMode,
+    customLogName: initialForm.customLogName,
+  };
+  touched.delete("customLogName");
+  saveFormImmediately();
+  activeSheet = undefined;
+  initialChangelogNameTouched = false;
+  initialChangelogBodyTextTouched = false;
+  post({
+    type: "CREATE_CHANGELOG_CONTAINER",
+    form: initialForm,
+  });
+  render();
+}
+
+function scheduleSave(persistLogName = false): void {
   if (saveTimer !== undefined) window.clearTimeout(saveTimer);
+  pendingLogNameSave ||= persistLogName;
+  const ownerFrameId = snapshot?.selection.ownerFrameId;
+  const formToSave = form;
   saveTimer = window.setTimeout(() => {
     saveTimer = undefined;
-    post({ type: "SAVE_FORM", form });
+    const shouldPersistLogName = pendingLogNameSave;
+    pendingLogNameSave = false;
+    post({
+      type: "SAVE_FORM",
+      form: formToSave,
+      ownerFrameId,
+      persistLogName: shouldPersistLogName,
+    });
   }, 300);
 }
 
 function saveFormImmediately(): void {
+  const shouldPersistLogName = pendingLogNameSave;
+  pendingLogNameSave = false;
   if (saveTimer !== undefined) {
     window.clearTimeout(saveTimer);
     saveTimer = undefined;
   }
-  post({ type: "SAVE_FORM", form });
+  post({
+    type: "SAVE_FORM",
+    form,
+    ownerFrameId: snapshot?.selection.ownerFrameId,
+    persistLogName: shouldPersistLogName,
+  });
 }
 
 function post(message: UiToPluginMessage): void {
@@ -1851,8 +2415,17 @@ async function handleConfigImportFile(event: Event): Promise<void> {
 
 function isFormKey(
   value: string,
-): value is "bodyText" | "linkTitle" | "linkUrl" {
-  return ["bodyText", "linkTitle", "linkUrl"].includes(value);
+): value is
+  | "bodyText"
+  | "linkTitle"
+  | "linkUrl"
+  | "customLogName" {
+  return [
+    "bodyText",
+    "linkTitle",
+    "linkUrl",
+    "customLogName",
+  ].includes(value);
 }
 
 function escapeHtml(value: string): string {
@@ -1878,10 +2451,30 @@ function updateGenerateButton(): void {
   const pageUpdateLogReady = Boolean(snapshot.pageUpdateLogBinding);
   button.disabled =
     snapshot.stage === "generating" ||
+    snapshot.initializing ||
     snapshot.selection.status !== "valid" ||
     hasFormErrors(validateForm(form)) ||
     !targetReady ||
     !pageUpdateLogReady;
+}
+
+function updateWecomSendButton(): void {
+  const button = document.querySelector<HTMLButtonElement>(
+    '[data-action="confirm-wecom-send"]',
+  );
+  if (!button || !snapshot) return;
+  const busy =
+    wecomRequestPending || Boolean(snapshot.wecomSending);
+  button.disabled =
+    busy ||
+    selectedWecomRobotIds.size === 0 ||
+    !snapshot.projectUpdateLogBinding ||
+    snapshot.wecomSelection.status !== "valid";
+  button.textContent = busy
+    ? "正在发送"
+    : selectedWecomRobotIds.size > 0
+      ? `确认发送至 ${selectedWecomRobotIds.size} 个群`
+      : "确认发送";
 }
 
 function updateVisibleFormErrors(): void {
@@ -1890,6 +2483,7 @@ function updateVisibleFormErrors(): void {
     "bodyText",
     "linkTitle",
     "linkUrl",
+    "customLogName",
   ];
 
   keys.forEach((key) => {
@@ -1951,16 +2545,16 @@ function updateSettingsValidation(): void {
   errorElement.hidden = !message;
 }
 
-function updateWecomWebhookValidation(): void {
+function updateWecomRobotWebhookValidation(): void {
   const errorElement = document.querySelector<HTMLElement>(
-    "[data-wecom-webhook-error]",
+    "[data-wecom-robot-webhook-error]",
   );
   const input = document.querySelector<HTMLInputElement>(
-    '[name="wecomWebhookUrl"]',
+    '[name="wecomRobotWebhookUrl"]',
   );
   if (!errorElement || !input) return;
 
-  const value = wecomWebhookUrl.trim();
+  const value = wecomRobotWebhookUrl.trim();
   const validation = validateWecomWebhookUrl(value);
   const message = validation.ok ? "" : validation.error;
   input.setAttribute("aria-invalid", String(Boolean(message)));
@@ -1969,28 +2563,23 @@ function updateWecomWebhookValidation(): void {
 }
 
 async function sendWecomRichMessage(
-  webhookUrl: string,
+  targets: Array<{ id: string; webhookUrl: string }>,
   content: string,
 ): Promise<void> {
-  await sendWecomPayload(webhookUrl, {
-    msgtype: "markdown_v2",
-    markdown_v2: { content },
-  });
-}
-
-async function sendWecomPayload(
-  webhookUrl: string,
-  payload: unknown,
-): Promise<void> {
   try {
-    await fetch(webhookUrl, {
-      method: "POST",
-      mode: "no-cors",
-      headers: {
-        "Content-Type": "text/plain;charset=UTF-8",
-      },
-      body: JSON.stringify(payload),
-    });
+    const results = await Promise.allSettled(
+      targets.map((target) =>
+        sendWecomPayload(target.webhookUrl, {
+          msgtype: "markdown_v2",
+          markdown_v2: { content },
+        }),
+      ),
+    );
+    const failure = results.find(
+      (result): result is PromiseRejectedResult =>
+        result.status === "rejected",
+    );
+    if (failure) throw failure.reason;
     post({ type: "WECOM_SEND_RESULT", ok: true });
   } catch (error) {
     post({
@@ -1999,9 +2588,23 @@ async function sendWecomPayload(
       error:
         error instanceof Error
           ? error.message
-          : "浏览器未能发出企微测试请求",
+          : "浏览器未能发出企微消息请求",
     });
   }
+}
+
+async function sendWecomPayload(
+  webhookUrl: string,
+  payload: unknown,
+): Promise<void> {
+  await fetch(webhookUrl, {
+    method: "POST",
+    mode: "no-cors",
+    headers: {
+      "Content-Type": "text/plain;charset=UTF-8",
+    },
+    body: JSON.stringify(payload),
+  });
 }
 
 function validatePageUpdateLogUrl(

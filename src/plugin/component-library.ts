@@ -44,6 +44,31 @@ const ASSETS: Record<
 };
 
 const ASSET_IDS = Object.keys(ASSETS) as ComponentAssetId[];
+const FINGERPRINT_VERSION = "semantic-v2";
+const VOLATILE_FINGERPRINT_FIELDS = new Set([
+  "absoluteBoundingBox",
+  "absoluteRenderBounds",
+  "absoluteTransform",
+  "boundVariables",
+  "componentId",
+  "componentSetId",
+  "componentSets",
+  "components",
+  "destinationId",
+  "editorType",
+  "explicitVariableModes",
+  "id",
+  "lastModified",
+  "linkAccess",
+  "nodeId",
+  "prototypeStartNodeID",
+  "resolvedVariableModes",
+  "role",
+  "styles",
+  "thumbnailUrl",
+  "transitionNodeID",
+  "version",
+]);
 let pendingComponents = new Map<ComponentAssetId, ComponentNode>();
 let pendingFingerprints = new Map<ComponentAssetId, string>();
 const componentLoadRequests = new Map<
@@ -86,7 +111,7 @@ export async function checkComponentUpdates(): Promise<ComponentUpdateCheckResul
   await Promise.all(
     ASSET_IDS.map(async (assetId) => {
       const stored = storedFingerprints[assetId];
-      if (stored) {
+      if (stored && isCurrentFingerprint(stored)) {
         baselines.set(assetId, stored);
         return;
       }
@@ -202,7 +227,9 @@ async function fingerprintComponent(
   const exported = await component.exportAsync({
     format: "JSON_REST_V1",
   });
-  const serialized = JSON.stringify(exported);
+  const serialized = JSON.stringify(
+    normalizeFingerprintValue(exported),
+  );
   let first = 2166136261;
   let second = 5381;
   for (let index = 0; index < serialized.length; index += 1) {
@@ -210,7 +237,33 @@ async function fingerprintComponent(
     first = Math.imul(first ^ code, 16777619);
     second = Math.imul(second, 33) ^ code;
   }
-  return `${serialized.length}:${(first >>> 0).toString(16)}:${(second >>> 0).toString(16)}`;
+  return `${FINGERPRINT_VERSION}:${serialized.length}:${(first >>> 0).toString(16)}:${(second >>> 0).toString(16)}`;
+}
+
+function isCurrentFingerprint(value: string): boolean {
+  return value.startsWith(`${FINGERPRINT_VERSION}:`);
+}
+
+function normalizeFingerprintValue(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(normalizeFingerprintValue);
+  }
+  if (!value || typeof value !== "object") return value;
+
+  const normalized: Record<string, unknown> = {};
+  const source = value as Record<string, unknown>;
+  for (const key of Object.keys(source).sort()) {
+    if (isVolatileFingerprintField(key)) continue;
+    normalized[key] = normalizeFingerprintValue(source[key]);
+  }
+  return normalized;
+}
+
+function isVolatileFingerprintField(key: string): boolean {
+  return (
+    VOLATILE_FINGERPRINT_FIELDS.has(key) ||
+    /(?:Id|ID|Ids|IDs)$/.test(key)
+  );
 }
 
 function readFingerprints(): Partial<Record<ComponentAssetId, string>> {

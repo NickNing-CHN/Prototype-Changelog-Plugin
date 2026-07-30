@@ -5,6 +5,7 @@ import type {
   BindingRecord,
   ComponentUpdateState,
   FigmaCurrentUserState,
+  InitialChangelogForm,
   PageUpdateLogAutoStatus,
   PageUpdateLogBindingRecord,
   PluginSettings,
@@ -29,12 +30,21 @@ import {
   emptyForm,
   formatLocalDateTime,
   hasFormErrors,
+  makeArchiveKey,
   parseFigmaTargetUrl,
   parseFigmaTargetUrlDetailed,
   removeFigmaNodeTarget,
   validateWecomWebhookUrl,
   validateForm,
 } from "./shared/utils";
+import {
+  WECOM_ROBOT_LIMIT,
+} from "./shared/constants";
+import {
+  hasDuplicateWecomWebhook,
+  nextDefaultWecomRobotName,
+  normalizeWecomRobots,
+} from "./shared/wecom-robots";
 import {
   formatWecomUpdateMessage,
   utf8ByteLength,
@@ -54,6 +64,7 @@ import {
   getPageUpdateLogBinding,
   getProjectUpdateLogBinding,
   importStoredUpdateLogBindings,
+  readStoredPageUpdateLogBinding,
   readStoredPageUpdateLogBindings,
   readStoredProjectUpdateLogBinding,
   revealPageUpdateLog,
@@ -76,14 +87,16 @@ import {
   getSameNameCandidates,
   loadSharedDraft,
   loadSettings,
-  loadWecomWebhook,
+  loadWecomRobots,
   markPendingTargetBinding,
   mergeBindingIndex,
+  readLogNamePreference,
   readTempRecord,
   saveBinding,
+  saveLogNamePreference,
   saveSharedDraft,
   saveSettings,
-  saveWecomWebhook,
+  saveWecomRobots,
 } from "./plugin/persistence";
 import {
   findArchiveOwnerFrame,
@@ -93,6 +106,7 @@ import {
 } from "./plugin/selection";
 
 interface Session {
+  initializing: boolean;
   sourceNodeId?: string;
   ownerFrameId?: string;
   form: ArchiveForm;
@@ -103,9 +117,10 @@ interface Session {
   projectUpdateLogAutoStatus: ProjectUpdateLogAutoStatus;
   componentUpdate: ComponentUpdateState;
   settings: PluginSettings;
-  wecomWebhookConfigured: boolean;
+  wecomRobots: AppSnapshot["wecomRobots"];
   wecomSending: boolean;
-  wecomSendKind?: "rich";
+  wecomSelection: AppSnapshot["wecomSelection"];
+  wecomViewActive: boolean;
   candidates: BindingRecord[];
   temp?: TempRecord;
   generating: boolean;
@@ -115,6 +130,7 @@ interface Session {
 }
 
 const session: Session = {
+  initializing: true,
   form: emptyForm(),
   pageUpdateLogAutoStatus: "idle",
   projectUpdateLogAutoStatus: "idle",
@@ -125,8 +141,15 @@ const session: Session = {
   settings: {
     changelogProjectUrl: "",
   },
-  wecomWebhookConfigured: false,
+  wecomRobots: [],
   wecomSending: false,
+  wecomSelection: {
+    status: "checking",
+    count: 0,
+    names: [],
+    message: "正在检查当前选择",
+  },
+  wecomViewActive: false,
   candidates: [],
   generating: false,
   openingTarget: false,
@@ -136,6 +159,7 @@ let editorSyncRunning = false;
 let selectionSyncPending = false;
 let pageSyncPending = false;
 let initializationComplete = false;
+let currentFigmaUserStateCache: FigmaCurrentUserState | undefined;
 
 figma.showUI(__html__, {
   width: 388,
@@ -162,6 +186,7 @@ async function startPlugin(): Promise<void> {
   try {
     await initialize();
   } catch (error) {
+    session.initializing = false;
     session.error = `插件初始化失败：${errorMessage(error)}`;
     try {
       await postSnapshot();
@@ -170,6 +195,14 @@ async function startPlugin(): Promise<void> {
     }
   } finally {
     initializationComplete = true;
+    if (!session.error) {
+      void validateStoredBindingsInBackground().catch((error) => {
+        console.warn(
+          "[Prototype Changelog] background binding validation failed",
+          errorMessage(error),
+        );
+      });
+    }
     if (pageSyncPending || selectionSyncPending) {
       void drainEditorSyncQueue();
     }
@@ -178,23 +211,41 @@ async function startPlugin(): Promise<void> {
 
 async function initialize(): Promise<void> {
   const fileIdentity = await getFileIdentity();
+  const page = figma.currentPage;
+  const selection = page.selection;
+  const { node, ownerFrame } = readSelection(selection);
+  const ownerPage = ownerFrame
+    ? findOwningPage(ownerFrame)
+    : page;
+
+  session.sourceNodeId = node?.id;
+  session.ownerFrameId = ownerFrame?.id;
+  session.binding = ownerFrame
+    ? getExactBinding(ownerFrame)
+    : undefined;
+  session.candidates = ownerFrame
+    ? getSameNameCandidates(ownerFrame)
+    : [];
+  session.projectUpdateLogBinding =
+    readStoredProjectUpdateLogBinding();
+  session.pageUpdateLogBinding = ownerPage
+    ? readStoredPageUpdateLogBinding(ownerPage)
+    : undefined;
+  session.wecomSelection = deferredWecomSelection(selection);
+
+  const recoverablePromise = findRecoverableTemp(fileIdentity);
   const [
     form,
     settings,
-    wecomWebhook,
-    projectUpdateLogBinding,
+    wecomRobots,
   ] = await Promise.all([
     loadSharedDraft(fileIdentity),
     loadSettings(),
-    loadWecomWebhook(),
-    getProjectUpdateLogBinding(),
+    loadWecomRobots(),
   ]);
-  session.form = form;
+  session.form = formForOwnerFrame(form, ownerFrame);
   session.settings = settings;
-  session.wecomWebhookConfigured = wecomWebhook
-    ? validateWecomWebhookUrl(wecomWebhook).ok
-    : false;
-  session.projectUpdateLogBinding = projectUpdateLogBinding;
+  session.wecomRobots = wecomRobots;
   const pendingComponentUpdates =
     getPendingComponentUpdateLabels();
   if (pendingComponentUpdates.length > 0) {
@@ -203,7 +254,10 @@ async function initialize(): Promise<void> {
       changedLabels: pendingComponentUpdates,
     };
   }
-  const recoverable = await findRecoverableTemp(fileIdentity);
+  session.initializing = false;
+  await postSnapshot();
+
+  const recoverable = await recoverablePromise;
   if (recoverable) {
     session.temp = recoverable;
     session.sourceNodeId = recoverable.contentNodeId;
@@ -213,6 +267,7 @@ async function initialize(): Promise<void> {
       recoverable.contentNodeId,
       recoverable.sourceNodeId,
     );
+    await refreshWecomSelectionIfActive();
     await postSnapshot();
     return;
   }
@@ -227,12 +282,66 @@ async function initialize(): Promise<void> {
       figma.currentPage.selection = [pendingFrame];
       await restoreSourceContext(pendingFrame.id, pendingFrame.id);
       session.notice = "请粘贴新建 Change Log 容器的 selection link";
+      await refreshWecomSelectionIfActive();
       await postSnapshot();
       return;
     }
     clearPendingTargetBinding();
   }
-  await syncFromCurrentSelection();
+
+  if (!isCurrentEditorContext(page.id, selection)) {
+    await syncFromCurrentSelection({ post: false });
+    await postSnapshot();
+  }
+}
+
+async function validateStoredBindingsInBackground(): Promise<void> {
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+  const page = figma.currentPage;
+  const selection = page.selection;
+  const { ownerFrame } = readSelection(selection);
+  const ownerPage = ownerFrame
+    ? findOwningPage(ownerFrame)
+    : page;
+  const projectBefore = readStoredProjectUpdateLogBinding();
+  const pageBefore = ownerPage
+    ? readStoredPageUpdateLogBinding(ownerPage)
+    : undefined;
+
+  const [projectValidated, pageValidated] = await Promise.all([
+    getProjectUpdateLogBinding(),
+    ownerPage
+      ? getPageUpdateLogBinding(ownerPage)
+      : Promise.resolve(undefined),
+  ]);
+
+  const projectNow = readStoredProjectUpdateLogBinding();
+  session.projectUpdateLogBinding =
+    sameBindingTarget(projectBefore, projectNow)
+      ? projectValidated
+      : projectNow;
+  if (isCurrentEditorContext(page.id, selection)) {
+    const pageNow = ownerPage
+      ? readStoredPageUpdateLogBinding(ownerPage)
+      : undefined;
+    session.pageUpdateLogBinding =
+      sameBindingTarget(pageBefore, pageNow)
+        ? pageValidated
+        : pageNow;
+  }
+  await postSnapshot();
+}
+
+function sameBindingTarget(
+  before: PageUpdateLogBindingRecord | undefined,
+  after: PageUpdateLogBindingRecord | undefined,
+): boolean {
+  return (
+    before?.nodeId === after?.nodeId &&
+    before?.updatedAt === after?.updatedAt
+  );
 }
 
 function scheduleEditorSync(kind: "selection" | "page"): void {
@@ -286,6 +395,11 @@ async function handleMessage(message: UiToPluginMessage): Promise<void> {
           await postSnapshot();
         }
         return;
+      case "SET_WECOM_VIEW_ACTIVE":
+        session.wecomViewActive = message.active;
+        await refreshWecomSelectionIfActive();
+        await postSnapshot();
+        return;
       case "EXPORT_CONFIG":
         await exportConfig();
         return;
@@ -293,8 +407,19 @@ async function handleMessage(message: UiToPluginMessage): Promise<void> {
         await importConfig(message.content);
         return;
       case "SAVE_FORM":
-        session.form = message.form;
-        await persistCurrentDraft();
+        if (
+          !message.ownerFrameId ||
+          message.ownerFrameId === session.ownerFrameId
+        ) {
+          session.form = message.form;
+        }
+        await persistFormDraft(message.form);
+        if (message.persistLogName) {
+          await persistLogNamePreference(
+            message.form,
+            message.ownerFrameId,
+          );
+        }
         return;
       case "BIND_TARGET":
         await bindTarget(message.targetUrl);
@@ -318,7 +443,7 @@ async function handleMessage(message: UiToPluginMessage): Promise<void> {
         await revealBoundProjectUpdateLog();
         return;
       case "OPEN_PROJECT_UPDATE_LOG":
-        openBoundProjectUpdateLog();
+        await openBoundProjectUpdateLog();
         return;
       case "CHECK_COMPONENT_UPDATES":
         await handleCheckComponentUpdates();
@@ -329,11 +454,18 @@ async function handleMessage(message: UiToPluginMessage): Promise<void> {
       case "SAVE_SETTINGS":
         await updateSettings(message.settings);
         return;
-      case "SAVE_WECOM_WEBHOOK":
-        await updateWecomWebhook(message.webhookUrl);
+      case "UPSERT_WECOM_ROBOT":
+        await upsertWecomRobot(
+          message.robotId,
+          message.name,
+          message.webhookUrl,
+        );
         return;
-      case "TEST_WECOM_RICH_MESSAGE":
-        await testWecomRichMessage(message.webhookUrl);
+      case "DELETE_WECOM_ROBOT":
+        await deleteWecomRobot(message.robotId);
+        return;
+      case "SEND_WECOM_RICH_MESSAGE":
+        await sendWecomRichMessage(message.robotIds);
         return;
       case "WECOM_SEND_RESULT":
         await handleWecomSendResult(message.ok, message.error);
@@ -345,7 +477,7 @@ async function handleMessage(message: UiToPluginMessage): Promise<void> {
         openHelpManual();
         return;
       case "CREATE_CHANGELOG_CONTAINER":
-        await createInitialChangelog();
+        await createInitialChangelog(message.form);
         return;
       case "OPEN_CANDIDATE":
         openCandidate(message.archiveKey);
@@ -387,11 +519,10 @@ async function handleMessage(message: UiToPluginMessage): Promise<void> {
     session.generating = false;
     session.openingTarget = false;
     if (
-      message.type === "TEST_WECOM_RICH_MESSAGE" ||
+      message.type === "SEND_WECOM_RICH_MESSAGE" ||
       message.type === "WECOM_SEND_RESULT"
     ) {
       session.wecomSending = false;
-      session.wecomSendKind = undefined;
     }
     if (session.componentUpdate.status === "checking") {
       session.componentUpdate = {
@@ -421,8 +552,11 @@ async function syncFromCurrentSelection(
     ? findOwningPage(ownerFrame)
     : page;
   const pageUpdateLogBinding = ownerPage
-    ? await getPageUpdateLogBinding(ownerPage)
+    ? readStoredPageUpdateLogBinding(ownerPage)
     : undefined;
+  const wecomSelection = session.wecomViewActive
+    ? await summarizePageUpdateLogSelection(selection)
+    : deferredWecomSelection(selection);
 
   if (!isCurrentEditorContext(page.id, selection)) {
     return false;
@@ -430,12 +564,18 @@ async function syncFromCurrentSelection(
 
   session.error = undefined;
   session.notice = undefined;
+  if (ownerFrame?.id !== session.ownerFrameId) {
+    session.form = formForOwnerFrame(session.form, ownerFrame);
+  }
   session.sourceNodeId = node?.id;
   session.ownerFrameId = ownerFrame?.id;
   session.binding = ownerFrame
     ? getExactBinding(ownerFrame)
     : undefined;
   session.pageUpdateLogBinding = pageUpdateLogBinding;
+  session.wecomSelection = session.wecomViewActive
+    ? wecomSelection
+    : deferredWecomSelection(selection);
   session.candidates = ownerFrame
     ? getSameNameCandidates(ownerFrame)
     : [];
@@ -471,6 +611,7 @@ async function handleSelectionChange(): Promise<void> {
     } else {
       session.notice = undefined;
     }
+    await refreshWecomSelectionIfActive();
     await postSnapshot();
     return;
   }
@@ -483,6 +624,7 @@ async function handleCurrentPageChange(): Promise<void> {
   if (session.temp) {
     session.notice =
       "待复制的归档内容仍保留在原 Page，请返回后继续处理。";
+    await refreshWecomSelectionIfActive();
     await postSnapshot();
     return;
   }
@@ -582,7 +724,9 @@ async function revealBoundProjectUpdateLog(): Promise<void> {
   await postSnapshot();
 }
 
-function openBoundProjectUpdateLog(): void {
+async function openBoundProjectUpdateLog(): Promise<void> {
+  session.projectUpdateLogBinding =
+    await getProjectUpdateLogBinding();
   if (!session.projectUpdateLogBinding) {
     throw new Error("文件更新日志地址尚未绑定");
   }
@@ -718,9 +862,9 @@ async function updateSettings(settings: PluginSettings): Promise<void> {
 }
 
 async function exportConfig(): Promise<void> {
-  const [settings, wecomWebhook] = await Promise.all([
+  const [settings, wecomRobots] = await Promise.all([
     loadSettings(),
-    loadWecomWebhook(),
+    loadWecomRobots(),
   ]);
   const backup: PluginConfigBackup = {
     kind: CONFIG_BACKUP_KIND,
@@ -728,7 +872,7 @@ async function exportConfig(): Promise<void> {
     exportedAt: new Date().toISOString(),
     pluginId: figma.pluginId ?? "",
     settings,
-    wecomWebhook,
+    wecomRobots,
     bindingIndex: getBindingIndex(),
     projectUpdateLogBinding:
       readStoredProjectUpdateLogBinding(),
@@ -756,11 +900,9 @@ async function importConfig(content: string): Promise<void> {
 
   const normalizedSettings =
     normalizeImportedSettings(backup.settings);
-  const webhook = backup.wecomWebhook.trim();
-  if (webhook) {
-    const validation = validateWecomWebhookUrl(webhook);
-    if (!validation.ok) throw new Error(validation.error);
-  }
+  const wecomRobots = requireImportedWecomRobots(
+    backup.wecomRobots,
+  );
   for (const record of backup.bindingIndex) {
     requireImportedFigmaUrl(record.targetUrl);
   }
@@ -774,7 +916,7 @@ async function importConfig(content: string): Promise<void> {
   }
 
   await saveSettings(normalizedSettings);
-  await saveWecomWebhook(webhook);
+  await saveWecomRobots(wecomRobots);
   mergeBindingIndex(backup.bindingIndex);
   const bindingResult = importStoredUpdateLogBindings(
     backup.projectUpdateLogBinding,
@@ -782,16 +924,14 @@ async function importConfig(content: string): Promise<void> {
   );
 
   session.settings = await loadSettings();
-  const storedWebhook = await loadWecomWebhook();
-  session.wecomWebhookConfigured = storedWebhook
-    ? validateWecomWebhookUrl(storedWebhook).ok
-    : false;
+  session.wecomRobots = await loadWecomRobots();
   session.projectUpdateLogBinding =
     await getProjectUpdateLogBinding();
   await syncFromCurrentSelection({ post: false });
   session.error = undefined;
   session.notice = [
     "配置导入完成",
+    `恢复 ${wecomRobots.length} 个群机器人`,
     `恢复 ${backup.bindingIndex.length} 条历史绑定`,
     `导入 ${bindingResult.imported} 条日志绑定`,
     bindingResult.skipped > 0
@@ -824,6 +964,27 @@ function requireImportedFigmaUrl(value: string): void {
   }
 }
 
+function requireImportedWecomRobots(
+  robots: AppSnapshot["wecomRobots"],
+): AppSnapshot["wecomRobots"] {
+  if (robots.length > WECOM_ROBOT_LIMIT) {
+    throw new Error(
+      `配置文件中的群机器人超过 ${WECOM_ROBOT_LIMIT} 个，请减少后重新导入`,
+    );
+  }
+  const ids = new Set(robots.map((robot) => robot.id.trim()));
+  if (ids.size !== robots.length || ids.has("")) {
+    throw new Error("配置文件包含重复或无效的群机器人标识");
+  }
+  const normalized = normalizeWecomRobots(robots);
+  if (normalized.length !== robots.length) {
+    throw new Error(
+      "配置文件包含无效或重复的企业微信 Webhook 地址",
+    );
+  }
+  return normalized;
+}
+
 function configBackupFilename(date: Date): string {
   const digits = (value: number) => String(value).padStart(2, "0");
   return [
@@ -839,12 +1000,26 @@ function configBackupFilename(date: Date): string {
   ].join("");
 }
 
-async function testWecomRichMessage(
-  webhookInput?: string,
+async function sendWecomRichMessage(
+  robotIds: string[],
 ): Promise<void> {
   if (session.wecomSending) return;
 
-  const webhookUrl = await resolveWecomWebhook(webhookInput);
+  const uniqueIds = [...new Set(robotIds)];
+  const robots = uniqueIds
+    .map((id) =>
+      session.wecomRobots.find((robot) => robot.id === id),
+    )
+    .filter(
+      (robot): robot is AppSnapshot["wecomRobots"][number] =>
+        Boolean(robot),
+    );
+  if (robots.length === 0) {
+    throw new Error("请至少选择一个企业微信群机器人");
+  }
+  if (robots.length !== uniqueIds.length) {
+    throw new Error("所选群机器人已发生变化，请重新选择");
+  }
   const details = await readSelectedPageUpdateLogDetails(
     figma.currentPage.selection,
   );
@@ -859,7 +1034,7 @@ async function testWecomRichMessage(
     pageUrl: session.projectUpdateLogBinding.targetUrl,
     details,
     sentAt: formatLocalDateTime(),
-    senderName: readCurrentFigmaUserState().name,
+    senderName: getCurrentFigmaUserState().name,
   });
   const messageBytes = utf8ByteLength(content);
   if (messageBytes > WECOM_MARKDOWN_V2_MAX_BYTES) {
@@ -869,25 +1044,78 @@ async function testWecomRichMessage(
   }
 
   session.wecomSending = true;
-  session.wecomSendKind = "rich";
   session.error = undefined;
-  session.notice = `正在发送 ${details.length} 条更新记录的格式文本消息`;
+  session.notice = `正在向 ${robots.length} 个群发送 ${details.length} 条更新记录`;
   await postSnapshot();
 
   postMessage({
     type: "SEND_WECOM_RICH_MESSAGE",
-    webhookUrl,
+    targets: robots.map((robot) => ({
+      id: robot.id,
+      webhookUrl: robot.webhookUrl,
+    })),
     content,
   });
 }
 
-async function updateWecomWebhook(webhookInput: string): Promise<void> {
+async function upsertWecomRobot(
+  robotId: string | undefined,
+  nameInput: string,
+  webhookInput: string,
+): Promise<void> {
   const validation = validateWecomWebhookUrl(webhookInput.trim());
   if (!validation.ok) throw new Error(validation.error);
-  await saveWecomWebhook(validation.url);
-  session.wecomWebhookConfigured = true;
+  const existing = robotId
+    ? session.wecomRobots.find((robot) => robot.id === robotId)
+    : undefined;
+  if (robotId && !existing) {
+    throw new Error("需要修改的群机器人已不存在");
+  }
+  if (!existing && session.wecomRobots.length >= WECOM_ROBOT_LIMIT) {
+    throw new Error(`最多只能添加 ${WECOM_ROBOT_LIMIT} 个群机器人`);
+  }
+  if (
+    hasDuplicateWecomWebhook(
+      session.wecomRobots,
+      validation.url,
+      robotId,
+    )
+  ) {
+    throw new Error("该 Webhook 地址已经绑定到其他群机器人");
+  }
+
+  const name =
+    nameInput.trim() ||
+    nextDefaultWecomRobotName(session.wecomRobots, robotId);
+  const robot = {
+    id: existing?.id ?? `robot-${makeArchiveKey()}`,
+    name,
+    webhookUrl: validation.url,
+  };
+  session.wecomRobots = existing
+    ? session.wecomRobots.map((item) =>
+        item.id === existing.id ? robot : item,
+      )
+    : [...session.wecomRobots, robot];
+  await saveWecomRobots(session.wecomRobots);
   session.error = undefined;
-  session.notice = "企业微信群机器人 Webhook 已绑定";
+  session.notice = existing
+    ? "群机器人已更新"
+    : "群机器人已添加";
+  await postSnapshot();
+}
+
+async function deleteWecomRobot(robotId: string): Promise<void> {
+  const next = session.wecomRobots.filter(
+    (robot) => robot.id !== robotId,
+  );
+  if (next.length === session.wecomRobots.length) {
+    throw new Error("需要删除的群机器人已不存在");
+  }
+  session.wecomRobots = next;
+  await saveWecomRobots(next);
+  session.error = undefined;
+  session.notice = "群机器人已删除";
   await postSnapshot();
 }
 
@@ -916,8 +1144,13 @@ function readCurrentFigmaUserState(): FigmaCurrentUserState {
   }
 }
 
+function getCurrentFigmaUserState(): FigmaCurrentUserState {
+  currentFigmaUserStateCache ??= readCurrentFigmaUserState();
+  return currentFigmaUserStateCache;
+}
+
 function requireCurrentFigmaUserName(): string {
-  const state = readCurrentFigmaUserState();
+  const state = getCurrentFigmaUserState();
   if (state.status === "available" && state.name) {
     return state.name;
   }
@@ -936,44 +1169,17 @@ function requireCurrentFigmaUserName(): string {
   );
 }
 
-async function resolveWecomWebhook(
-  webhookInput?: string,
-): Promise<string> {
-  let webhookUrl = webhookInput?.trim() ?? "";
-  if (webhookUrl) {
-    const validation = validateWecomWebhookUrl(webhookUrl);
-    if (!validation.ok) throw new Error(validation.error);
-    webhookUrl = validation.url;
-    await saveWecomWebhook(webhookUrl);
-    session.wecomWebhookConfigured = true;
-  } else {
-    webhookUrl = await loadWecomWebhook();
-  }
-
-  if (!webhookUrl) {
-    throw new Error("请先粘贴企业微信群机器人的 Webhook 地址");
-  }
-  const validation = validateWecomWebhookUrl(webhookUrl);
-  if (!validation.ok) throw new Error(validation.error);
-  return validation.url;
-}
-
 async function handleWecomSendResult(
   ok: boolean,
   error?: string,
 ): Promise<void> {
   if (!session.wecomSending) return;
-  const sendKind = session.wecomSendKind;
   session.wecomSending = false;
-  session.wecomSendKind = undefined;
   if (!ok) {
-    throw new Error(error || "企微测试请求发送失败，请检查网络后重试");
+    throw new Error(error || "企微消息请求发送失败，请检查网络后重试");
   }
   session.error = undefined;
-  session.notice =
-    sendKind === "rich"
-        ? "企微消息已发出，请前往目标群聊确认"
-      : "企微测试请求已发出，请前往目标群聊确认是否收到";
+  session.notice = "企微消息已发出，请前往目标群聊确认";
   await postSnapshot();
 }
 
@@ -991,13 +1197,28 @@ function openHelpManual(): void {
   );
 }
 
-async function createInitialChangelog(): Promise<void> {
+async function createInitialChangelog(
+  initialForm: InitialChangelogForm,
+): Promise<void> {
   requireAcceptedComponentVersion();
   if (session.generating) return;
   if (session.temp) {
     throw new Error("请先处理画布中已有的待复制内容");
   }
+  const bodyText = initialForm.bodyText.trim();
+  if (!bodyText) {
+    throw new Error("请输入初始版本的更新内容");
+  }
   const ownerFrame = await requireOwnerFrame();
+  const form: ArchiveForm = {
+    ...session.form,
+    logNameMode: initialForm.logNameMode,
+    customLogName: initialForm.customLogName,
+  };
+  const logFrameName = requireLogFrameName(form, ownerFrame);
+  session.form = form;
+  saveLogNamePreference(ownerFrame, form);
+  await persistCurrentDraft();
   const creatorName = requireCurrentFigmaUserName();
   const configuredUrl = session.settings.changelogProjectUrl.trim();
   if (!configuredUrl) {
@@ -1016,6 +1237,9 @@ async function createInitialChangelog(): Promise<void> {
       ownerFrame,
       navigationUrl,
       creatorName,
+      logFrameName,
+      bodyText,
+      initialForm.insertUpdateLogs,
     );
     session.temp = result.temp;
     session.generating = false;
@@ -1071,6 +1295,7 @@ async function handleGenerate(
   }
 
   const { content, ownerFrame } = requireCurrentSelection();
+  const logFrameName = requireLogFrameName(form, ownerFrame);
   const ownerPage = findOwningPage(ownerFrame);
   if (!ownerPage) {
     throw new Error("无法确定当前原型所属的 Page");
@@ -1129,6 +1354,7 @@ async function handleGenerate(
   }
 
   session.generating = true;
+  saveLogNamePreference(ownerFrame, form);
   session.error = undefined;
   session.notice =
     form.archiveMode === "image"
@@ -1146,6 +1372,7 @@ async function handleGenerate(
       session.binding,
       form,
       creatorName,
+      logFrameName,
     );
     const generationSeconds = (
       (Date.now() - generationStartedAt) /
@@ -1208,16 +1435,14 @@ async function openTargetAndCleanUp(): Promise<void> {
     throw new Error("无法确定当前原型所属的 Page");
   }
   session.pageUpdateLogBinding =
-    session.pageUpdateLogBinding ??
-    (await getPageUpdateLogBinding(ownerPage));
+    await getPageUpdateLogBinding(ownerPage);
   if (!session.pageUpdateLogBinding) {
     throw new Error(
       "当前 Page 的 Page Update Log 关联已丢失，请重新生成并绑定",
     );
   }
   session.projectUpdateLogBinding =
-    session.projectUpdateLogBinding ??
-    (await getProjectUpdateLogBinding());
+    await getProjectUpdateLogBinding();
   if (!session.projectUpdateLogBinding) {
     throw new Error(
       "项目 Update Log 关联已丢失，请先在插件设置中重新绑定",
@@ -1237,7 +1462,7 @@ async function openTargetAndCleanUp(): Promise<void> {
       binding: session.pageUpdateLogBinding,
       operationId: `${temp.archiveKey}:${temp.createdAt}`,
       frameId: temp.sourceNodeId,
-      frameName: temp.sourceFrameName,
+      frameName: temp.logFrameName ?? temp.sourceFrameName,
       archiveDate: temp.archiveDate,
       createdAt: temp.createdAt,
       creatorName:
@@ -1280,6 +1505,11 @@ async function openInitialChangelogTarget(
   temp: TempRecord,
 ): Promise<void> {
   const ownerFrame = await requireOwnerFrame();
+  const ownerPage = findOwningPage(ownerFrame);
+  if (!ownerPage) {
+    session.openingTarget = false;
+    throw new Error("无法确定当前原型所属的 Page");
+  }
   const parsed = parseFigmaTargetUrlDetailed(temp.targetUrl);
   if (!parsed.ok) {
     session.openingTarget = false;
@@ -1287,9 +1517,52 @@ async function openInitialChangelogTarget(
   }
 
   session.error = undefined;
-  session.notice = "正在打开 Changelog 项目";
+  session.notice = temp.insertUpdateLogs
+    ? "正在生成页面与文件更新日志并打开 Changelog 项目"
+    : "正在打开 Changelog 项目";
   await postSnapshot();
+  let pageUpdateLogCompleted = false;
+  let projectUpdateLogCompleted = false;
   try {
+    if (temp.insertUpdateLogs) {
+      session.pageUpdateLogBinding =
+        await getPageUpdateLogBinding(ownerPage);
+      if (!session.pageUpdateLogBinding) {
+        throw new Error(
+          "当前 Page 的功能模块更新日志关联已丢失，请重新配置",
+        );
+      }
+      session.projectUpdateLogBinding =
+        await getProjectUpdateLogBinding();
+      if (!session.projectUpdateLogBinding) {
+        throw new Error("文件更新日志关联已丢失，请重新配置");
+      }
+      const detailInput = {
+        page: ownerPage,
+        binding: session.pageUpdateLogBinding,
+        operationId: `${temp.archiveKey}:${temp.createdAt}`,
+        frameId: temp.sourceNodeId,
+        frameName: temp.logFrameName ?? temp.sourceFrameName,
+        archiveDate: temp.archiveDate,
+        createdAt: temp.createdAt,
+        creatorName:
+          temp.creatorName ?? requireCurrentFigmaUserName(),
+        bodyText: temp.bodyText ?? "初始版本",
+        referenceTitle: "",
+        referenceUrl: "",
+        changelogTargetUrl: temp.targetUrl,
+      };
+      await appendPageUpdateLogDetail(detailInput);
+      pageUpdateLogCompleted = true;
+      await appendPageUpdateLogDetail({
+        ...detailInput,
+        page: await requirePageById(
+          session.projectUpdateLogBinding.pageId,
+        ),
+        binding: session.projectUpdateLogBinding,
+      });
+      projectUpdateLogCompleted = true;
+    }
     markPendingTargetBinding(ownerFrame);
     figma.openExternal(removeFigmaNodeTarget(parsed.target.url));
     await removeCurrentTemp();
@@ -1297,11 +1570,17 @@ async function openInitialChangelogTarget(
     session.openingTarget = false;
     session.binding = getExactBinding(ownerFrame);
     session.candidates = getSameNameCandidates(ownerFrame);
-    session.notice =
-      "已打开 Changelog 项目。粘贴后请复制新容器的 selection link，返回原型文件完成精确关联";
+    session.notice = temp.insertUpdateLogs
+      ? "功能模块与文件更新日志均已置顶，并已打开 Changelog 项目。粘贴后请复制新容器的 selection link，返回原型文件完成精确关联"
+      : "已打开 Changelog 项目。粘贴后请复制新容器的 selection link，返回原型文件完成精确关联";
     await postSnapshot();
   } catch (error) {
     session.openingTarget = false;
+    if (pageUpdateLogCompleted || projectUpdateLogCompleted) {
+      throw new Error(
+        `${pageUpdateLogCompleted ? "功能模块更新日志已生成" : "功能模块更新日志未完成"}，${projectUpdateLogCompleted ? "文件更新日志已生成" : "文件更新日志未完成"}；临时内容仍保留。${errorMessage(error)}`,
+      );
+    }
     throw error;
   }
 }
@@ -1350,6 +1629,7 @@ async function restoreSourceContext(
 
   session.binding = getExactBinding(owner);
   session.candidates = getSameNameCandidates(owner);
+  session.form = formForOwnerFrame(session.form, owner);
   const ownerPage = findOwningPage(owner);
   session.pageUpdateLogBinding = ownerPage
     ? await getPageUpdateLogBinding(ownerPage)
@@ -1357,8 +1637,53 @@ async function restoreSourceContext(
 }
 
 async function persistCurrentDraft(): Promise<void> {
+  await persistFormDraft(session.form);
+}
+
+async function persistFormDraft(form: ArchiveForm): Promise<void> {
   const fileIdentity = await getFileIdentity();
-  await saveSharedDraft(fileIdentity, session.form);
+  await saveSharedDraft(fileIdentity, form);
+}
+
+async function persistLogNamePreference(
+  form: ArchiveForm,
+  ownerFrameId?: string,
+): Promise<void> {
+  if (!ownerFrameId) return;
+  const owner = await figma.getNodeByIdAsync(ownerFrameId);
+  if (isArchivableFrame(owner)) {
+    saveLogNamePreference(owner, form);
+  }
+}
+
+function formForOwnerFrame(
+  form: ArchiveForm,
+  ownerFrame?: ArchiveOwnerNode,
+): ArchiveForm {
+  const preference = ownerFrame
+    ? readLogNamePreference(ownerFrame)
+    : { mode: "frame" as const, customName: "" };
+  return {
+    ...form,
+    logNameMode: preference.mode,
+    customLogName: preference.customName,
+  };
+}
+
+function requireLogFrameName(
+  form: ArchiveForm,
+  ownerFrame: ArchiveOwnerNode,
+): string {
+  if (form.logNameMode !== "custom") return ownerFrame.name;
+  const customName = form.customLogName.trim();
+  if (!customName) {
+    postMessage({
+      type: "FOCUS_FIELD",
+      field: "customLogName",
+    });
+    throw new Error("请输入用于日志记录的名称");
+  }
+  return customName;
 }
 
 function requireCurrentSelection(): {
@@ -1445,11 +1770,9 @@ async function removeCurrentTemp(): Promise<void> {
 async function postSnapshot(): Promise<void> {
   const page = figma.currentPage;
   const currentSelection = page.selection;
-  const [selection, wecomSelection] = await Promise.all([
-    selectionForSnapshot(currentSelection),
-    summarizePageUpdateLogSelection(currentSelection),
-  ]);
+  const selection = await selectionForSnapshot(currentSelection);
   const snapshot: AppSnapshot = {
+    initializing: session.initializing,
     currentPageId: page.id,
     currentPageName: page.name,
     selection,
@@ -1462,10 +1785,10 @@ async function postSnapshot(): Promise<void> {
       session.projectUpdateLogAutoStatus,
     componentUpdate: session.componentUpdate,
     settings: session.settings,
-    wecomWebhookConfigured: session.wecomWebhookConfigured,
+    wecomRobots: session.wecomRobots,
     wecomSending: session.wecomSending,
-    wecomSelection,
-    figmaCurrentUser: readCurrentFigmaUserState(),
+    wecomSelection: session.wecomSelection,
+    figmaCurrentUser: getCurrentFigmaUserState(),
     candidates: session.candidates.map((candidate) => ({
       ...candidate,
       isExact: false,
@@ -1485,6 +1808,41 @@ async function postSnapshot(): Promise<void> {
     error: session.error,
   };
   postMessage({ type: "SNAPSHOT", snapshot });
+}
+
+function deferredWecomSelection(
+  selection: readonly SceneNode[],
+): AppSnapshot["wecomSelection"] {
+  if (selection.length === 0) {
+    return {
+      status: "none",
+      count: 0,
+      names: [],
+      message: "请选择一条或多条需要发布的更新记录",
+    };
+  }
+  return {
+    status: "checking",
+    count: 0,
+    names: [],
+    message: "正在检查当前选择",
+  };
+}
+
+async function refreshWecomSelectionIfActive(): Promise<void> {
+  const selection = figma.currentPage.selection;
+  if (!session.wecomViewActive) {
+    session.wecomSelection = deferredWecomSelection(selection);
+    return;
+  }
+  const pageId = figma.currentPage.id;
+  const summary = await summarizePageUpdateLogSelection(selection);
+  if (
+    session.wecomViewActive &&
+    isCurrentEditorContext(pageId, selection)
+  ) {
+    session.wecomSelection = summary;
+  }
 }
 
 async function requirePageById(pageId: string): Promise<PageNode> {

@@ -460,18 +460,52 @@ textarea {
 }
 
 .textarea-shell {
-  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.textarea-shell:hover {
+  border-color: var(--border-strong);
+}
+
+.textarea-shell:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+
+.textarea-shell.invalid {
+  border-color: var(--danger);
 }
 
 .textarea-shell textarea {
   display: block;
-  padding-bottom: 38px;
+  border: 0;
+  border-radius: 0;
+  padding-bottom: 9px;
+  box-shadow: none;
+}
+
+.textarea-shell textarea:hover,
+.textarea-shell textarea:focus,
+.textarea-shell textarea[aria-invalid="true"] {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.textarea-action-row {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 8px 6px;
 }
 
 .textarea-clear-action {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
   padding: 3px 5px;
   border-radius: 4px;
   background: var(--bg);
@@ -489,22 +523,33 @@ textarea {
   gap: 9px;
 }
 
+.log-name-field,
 .archive-mode-field {
   padding: 0;
   border: 0;
+}
+
+.log-name-field {
+  margin: 0 0 16px;
+}
+
+.archive-mode-field {
   margin: 16px 0 0;
 }
 
+.log-name-field legend,
 .archive-mode-field legend {
   margin-bottom: 8px;
 }
 
+.log-name-options,
 .archive-mode-options {
   display: flex;
   align-items: center;
   gap: 20px;
 }
 
+.log-name-option,
 .archive-mode-option {
   position: relative;
   display: flex;
@@ -544,6 +589,7 @@ textarea {
   visibility: visible;
 }
 
+.log-name-option input,
 .archive-mode-option input {
   width: 14px;
   height: 14px;
@@ -556,21 +602,29 @@ textarea {
   accent-color: var(--text);
 }
 
+.log-name-option input:hover,
+.log-name-option input:focus,
 .archive-mode-option input:hover,
 .archive-mode-option input:focus {
   border-color: transparent;
   box-shadow: none;
 }
 
+.log-name-option input:focus-visible,
 .archive-mode-option input:focus-visible {
   outline: 0;
   box-shadow: 0 0 0 2px var(--focus);
 }
 
+.log-name-option span,
 .archive-mode-option span {
   color: var(--text);
   font-size: 12px;
   line-height: 1.4;
+}
+
+.log-name-custom-field {
+  margin-top: 10px;
 }
 
 .resource-link-trigger {
@@ -900,6 +954,41 @@ textarea[aria-invalid="true"] {
   flex: 1;
 }
 
+.initial-log-name-field {
+  margin-bottom: 14px;
+}
+
+.initial-changelog-sheet .sheet-head {
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--border);
+}
+
+.initial-log-name-input {
+  margin-top: 9px;
+}
+
+.initial-log-name-input input[readonly] {
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+.initial-changelog-body-field > .label {
+  display: block;
+  margin-bottom: 7px;
+}
+
+.initial-changelog-body-field textarea {
+  min-height: 108px;
+}
+
+.initial-update-log-field {
+  margin-top: 14px;
+}
+
+.initial-changelog-sheet .sheet-actions .button {
+  flex: 1;
+}
+
 .field-hint {
   display: block;
   margin-top: 6px;
@@ -934,6 +1023,10 @@ textarea[aria-invalid="true"] {
 
 .component-update-alert .text-button {
   flex: 0 0 auto;
+}
+
+.startup-check {
+  margin: 14px 0 4px;
 }
 
 .configuration-reminder {
@@ -1069,6 +1162,139 @@ textarea[aria-invalid="true"] {
   margin-top: 12px;
 }
 
+.wecom-robot-options {
+  display: grid;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.wecom-robot-option {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.wecom-robot-option:hover {
+  background: var(--bg-tertiary);
+}
+
+.wecom-robot-option input {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--brand);
+}
+
+.wecom-robot-option span {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wecom-empty-robots {
+  display: grid;
+  gap: 3px;
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--bg-tertiary);
+}
+
+.wecom-empty-robots strong,
+.wecom-empty-robots span {
+  font-size: 11px;
+}
+
+.wecom-empty-robots span {
+  color: var(--text-secondary);
+}
+
+.wecom-robot-manager,
+.wecom-robot-editor {
+  display: grid;
+  gap: 12px;
+}
+
+.wecom-robot-manager-summary,
+.sheet-inline-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.wecom-robot-manager-summary > span {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.wecom-robot-list {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+
+.wecom-robot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  background: var(--bg-secondary);
+}
+
+.wecom-robot-row + .wecom-robot-row {
+  border-top: 1px solid var(--border);
+}
+
+.wecom-robot-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.wecom-robot-copy strong,
+.wecom-robot-copy span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wecom-robot-copy strong {
+  font-size: 12px;
+}
+
+.wecom-robot-copy span {
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.wecom-robot-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 7px;
+}
+
+.sheet-empty {
+  padding: 18px 12px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  text-align: center;
+}
+
+.sheet-inline-actions {
+  justify-content: flex-end;
+}
+
 .wecom-selection-state {
   display: grid;
   gap: 4px;
@@ -1084,6 +1310,10 @@ textarea[aria-invalid="true"] {
 
 .wecom-selection-state.invalid {
   background: var(--danger-bg);
+}
+
+.wecom-selection-state.checking {
+  background: color-mix(in srgb, var(--brand) 9%, var(--bg-tertiary));
 }
 
 .wecom-selection-state strong {
@@ -1407,7 +1637,292 @@ textarea[aria-invalid="true"] {
   </head>
   <body>
     <main id="app" aria-live="polite"></main>
-    <script>"use strict";(()=>{var re=new Set(["figma.com","www.figma.com"]),se=new Set(["design","file","proto"]);function U(e){let t={},o=e.bodyText.trim(),a=e.linkTitle.trim(),i=e.linkUrl.trim();return o||(t.bodyText="\u8BF7\u8F93\u5165\u672C\u6B21\u66F4\u65B0\u5185\u5BB9"),a&&!i?t.linkUrl="\u586B\u5199\u94FE\u63A5\u6807\u9898\u540E\uFF0C\u4E5F\u9700\u8981\u586B\u5199\u5730\u5740":!a&&i&&(t.linkTitle="\u586B\u5199\u94FE\u63A5\u5730\u5740\u540E\uFF0C\u4E5F\u9700\u8981\u586B\u5199\u6807\u9898"),i&&!ce(i)&&(t.linkUrl="\u8BF7\u8F93\u5165\u4EE5 http:// \u6216 https:// \u5F00\u5934\u7684\u6709\u6548\u5730\u5740"),t}function D(e){return Object.keys(e).length>0}function E(e){let t=de(e);if(!t)return{ok:!1,error:"\u8BF7\u7C98\u8D34 Figma Change Log \u76EE\u6807\u94FE\u63A5"};let o=t.match(/^([a-z][a-z\d+.-]*):\/\/([^/?#]+)(\/[^?#]*)?(?:\?([^#]*))?(?:#.*)?$/i);if(!o)return{ok:!1,error:"\u65E0\u6CD5\u8BC6\u522B\u94FE\u63A5\u683C\u5F0F\uFF0C\u8BF7\u91CD\u65B0\u590D\u5236 Figma \u94FE\u63A5"};let a=o[1]?.toLowerCase(),i=o[2]?.toLowerCase(),l=o[3]??"/",u=o[4]??"";if(!a||!["http","https"].includes(a)||!i||!re.has(i))return{ok:!1,error:"\u76EE\u6807\u5FC5\u987B\u662F figma.com \u7684\u6587\u4EF6\u94FE\u63A5"};let k=l.split("/").filter(Boolean),L=k[0]?.toLowerCase();if(!L||!se.has(L))return{ok:!1,error:"\u8BF7\u9009\u62E9 Figma Design \u6587\u4EF6\u94FE\u63A5\uFF0C\u4E0D\u652F\u6301 FigJam\u3001Slides \u6216\u793E\u533A\u9875\u9762"};if(!k[1])return{ok:!1,error:"\u94FE\u63A5\u4E2D\u7F3A\u5C11 Figma file key\uFF0C\u8BF7\u91CD\u65B0\u590D\u5236\u6587\u4EF6\u94FE\u63A5"};let B=k[1],V=R(k.length>=3?k.at(-1)??"Figma Design":"Figma Design"),O=(H(u,"node-id")??H(u,"node_id"))?.trim(),j=O?le(O):void 0,ae=j?ge(j):"file",ie=L==="proto"?l.replace(/^\/proto(?=\/)/i,"/design"):l;return{ok:!0,target:{url:`https://${i}${ie}${u?`?${u}`:""}`,fileKey:B,nodeId:j,fileName:V,kind:ae}}}function _(e){let t=e.trim();if(!t)return{ok:!1,error:"\u8BF7\u7C98\u8D34\u4F01\u4E1A\u5FAE\u4FE1\u7FA4\u673A\u5668\u4EBA\u7684 Webhook \u5730\u5740"};let o=t.match(/^https:\/\/qyapi\.weixin\.qq\.com\/cgi-bin\/webhook\/send\?([^#\s]+)$/i);return o?.[1]?H(o[1],"key")?.trim()?{ok:!0,url:t}:{ok:!1,error:"Webhook \u5730\u5740\u4E2D\u7F3A\u5C11 key \u53C2\u6570"}:{ok:!1,error:"\u8BF7\u8F93\u5165 qyapi.weixin.qq.com \u7684\u7FA4\u673A\u5668\u4EBA Webhook \u5730\u5740"}}function le(e){return e.replaceAll("-",":")}function ce(e){let t=e.trim();return/^https?:\/\/[^/?#\s]+(?:[/?#]\S*)?$/i.test(t)}function de(e){let t=e.trim();return t?(/^(?:www\.)?figma\.com\//i.test(t)&&(t=`https://${t}`),t):""}function R(e){try{return decodeURIComponent(e)}catch{return e}}function H(e,t){for(let o of e.split("&")){if(!o)continue;let a=o.indexOf("="),i=a===-1?o:o.slice(0,a),l=a===-1?"":o.slice(a+1);if(R(i)===t)return R(l.replaceAll("+"," "))}}function ge(e){return e.startsWith("0:")?"page":"node"}var K=ze(),n,c={bodyText:"",linkTitle:"",linkUrl:"",archiveMode:"layer"},b="",m="",$="",v="",S="",x="",A="",P="main",M=new Map,r,f=!1,p,I=!1,Y,T=new Set,C=new Set,w;window.onmessage=e=>{let t=e.data.pluginMessage;if(t){if(t.type==="SNAPSHOT"){let o=I||!!n?.wecomSending,a=n?.selection.nodeId!==t.snapshot.selection.nodeId,i=n?.currentPageId!==t.snapshot.currentPageId;n=t.snapshot,c=t.snapshot.form,o&&!t.snapshot.wecomSending&&t.snapshot.wecomWebhookConfigured&&(S=""),I=t.snapshot.wecomSending;let l=t.snapshot.targetBindingRequired&&t.snapshot.selection.ownerFrameId?t.snapshot.selection.ownerFrameId:void 0;l&&Y!==l&&!r&&(r="changelog",b="",Y=l),a&&r!=="changelog"&&(b=""),i&&(m=M.get(t.snapshot.currentPageId)??"",r==="page-update-log"&&(r=void 0)),f&&((r==="changelog"&&t.snapshot.binding||r==="page-update-log"&&t.snapshot.pageUpdateLogBinding||r==="project-update-log"&&t.snapshot.projectUpdateLogBinding||r==="changelog-project"&&t.snapshot.settings.changelogProjectUrl||r==="wecom-webhook"&&t.snapshot.wecomWebhookConfigured)&&!t.snapshot.error&&(r=p,p=void 0),f=!1),r==="page-update-log-auto"&&t.snapshot.pageUpdateLogBinding&&!t.snapshot.error&&(r=p,p=void 0),g();return}if(t.type==="FOCUS_FIELD"){T.add(t.field),g(),requestAnimationFrame(()=>{document.querySelector(`[name="${t.field}"]`)?.focus()});return}if(t.type==="CONFIG_EXPORT"){Ke(t.filename,t.content);return}t.type==="SEND_WECOM_RICH_MESSAGE"&&Ze(t.webhookUrl,t.content)}};s({type:"UI_READY"});function g(){if(!n){K.innerHTML=`
+    <script>"use strict";
+(() => {
+  // src/shared/constants.ts
+  var WECOM_ROBOT_LIMIT = 5;
+
+  // src/shared/utils.ts
+  var FIGMA_HOSTS = /* @__PURE__ */ new Set(["figma.com", "www.figma.com"]);
+  var SUPPORTED_FIGMA_FILE_TYPES = /* @__PURE__ */ new Set(["design", "file", "proto"]);
+  function validateForm(form2) {
+    const errors = {};
+    const body = form2.bodyText.trim();
+    const title = form2.linkTitle.trim();
+    const url = form2.linkUrl.trim();
+    const customLogName = form2.customLogName.trim();
+    if (!body) {
+      errors.bodyText = "\u8BF7\u8F93\u5165\u672C\u6B21\u66F4\u65B0\u5185\u5BB9";
+    }
+    if (form2.logNameMode === "custom" && !customLogName) {
+      errors.customLogName = "\u8BF7\u8F93\u5165\u7528\u4E8E\u65E5\u5FD7\u8BB0\u5F55\u7684\u540D\u79F0";
+    }
+    if (title && !url) {
+      errors.linkUrl = "\u586B\u5199\u94FE\u63A5\u6807\u9898\u540E\uFF0C\u4E5F\u9700\u8981\u586B\u5199\u5730\u5740";
+    } else if (!title && url) {
+      errors.linkTitle = "\u586B\u5199\u94FE\u63A5\u5730\u5740\u540E\uFF0C\u4E5F\u9700\u8981\u586B\u5199\u6807\u9898";
+    }
+    if (url && !isHttpUrl(url)) {
+      errors.linkUrl = "\u8BF7\u8F93\u5165\u4EE5 http:// \u6216 https:// \u5F00\u5934\u7684\u6709\u6548\u5730\u5740";
+    }
+    return errors;
+  }
+  function hasFormErrors(errors) {
+    return Object.keys(errors).length > 0;
+  }
+  function parseFigmaTargetUrlDetailed(input) {
+    const normalizedInput = normalizeFigmaTargetInput(input);
+    if (!normalizedInput) {
+      return { ok: false, error: "\u8BF7\u7C98\u8D34 Figma Change Log \u76EE\u6807\u94FE\u63A5" };
+    }
+    const urlParts = normalizedInput.match(
+      /^([a-z][a-z\d+.-]*):\/\/([^/?#]+)(\/[^?#]*)?(?:\?([^#]*))?(?:#.*)?$/i
+    );
+    if (!urlParts) {
+      return {
+        ok: false,
+        error: "\u65E0\u6CD5\u8BC6\u522B\u94FE\u63A5\u683C\u5F0F\uFF0C\u8BF7\u91CD\u65B0\u590D\u5236 Figma \u94FE\u63A5"
+      };
+    }
+    const protocol = urlParts[1]?.toLowerCase();
+    const hostname = urlParts[2]?.toLowerCase();
+    const pathname = urlParts[3] ?? "/";
+    const query = urlParts[4] ?? "";
+    if (!protocol || !["http", "https"].includes(protocol) || !hostname || !FIGMA_HOSTS.has(hostname)) {
+      return {
+        ok: false,
+        error: "\u76EE\u6807\u5FC5\u987B\u662F figma.com \u7684\u6587\u4EF6\u94FE\u63A5"
+      };
+    }
+    const parts = pathname.split("/").filter(Boolean);
+    const fileType = parts[0]?.toLowerCase();
+    if (!fileType || !SUPPORTED_FIGMA_FILE_TYPES.has(fileType)) {
+      return {
+        ok: false,
+        error: "\u8BF7\u9009\u62E9 Figma Design \u6587\u4EF6\u94FE\u63A5\uFF0C\u4E0D\u652F\u6301 FigJam\u3001Slides \u6216\u793E\u533A\u9875\u9762"
+      };
+    }
+    if (!parts[1]) {
+      return {
+        ok: false,
+        error: "\u94FE\u63A5\u4E2D\u7F3A\u5C11 Figma file key\uFF0C\u8BF7\u91CD\u65B0\u590D\u5236\u6587\u4EF6\u94FE\u63A5"
+      };
+    }
+    const fileKey = parts[1];
+    const fileName = safeDecodeURIComponent(
+      parts.length >= 3 ? parts.at(-1) ?? "Figma Design" : "Figma Design"
+    );
+    const rawNodeId = (readQueryParameter(query, "node-id") ?? readQueryParameter(query, "node_id"))?.trim();
+    const nodeId = rawNodeId ? normalizeNodeId(rawNodeId) : void 0;
+    const kind = nodeId ? inferTargetKind(nodeId) : "file";
+    const normalizedPathname = fileType === "proto" ? pathname.replace(/^\/proto(?=\/)/i, "/design") : pathname;
+    const normalizedUrl = `https://${hostname}${normalizedPathname}${query ? `?${query}` : ""}`;
+    return {
+      ok: true,
+      target: {
+        url: normalizedUrl,
+        fileKey,
+        nodeId,
+        fileName,
+        kind
+      }
+    };
+  }
+  function validateWecomWebhookUrl(input) {
+    const value = input.trim();
+    if (!value) {
+      return { ok: false, error: "\u8BF7\u7C98\u8D34\u4F01\u4E1A\u5FAE\u4FE1\u7FA4\u673A\u5668\u4EBA\u7684 Webhook \u5730\u5740" };
+    }
+    const match = value.match(
+      /^https:\/\/qyapi\.weixin\.qq\.com\/cgi-bin\/webhook\/send\?([^#\s]+)$/i
+    );
+    if (!match?.[1]) {
+      return {
+        ok: false,
+        error: "\u8BF7\u8F93\u5165 qyapi.weixin.qq.com \u7684\u7FA4\u673A\u5668\u4EBA Webhook \u5730\u5740"
+      };
+    }
+    const key = readQueryParameter(match[1], "key")?.trim();
+    if (!key) {
+      return { ok: false, error: "Webhook \u5730\u5740\u4E2D\u7F3A\u5C11 key \u53C2\u6570" };
+    }
+    return { ok: true, url: value };
+  }
+  function normalizeNodeId(value) {
+    return value.replaceAll("-", ":");
+  }
+  function isHttpUrl(input) {
+    const value = input.trim();
+    return /^https?:\/\/[^/?#\s]+(?:[/?#]\S*)?$/i.test(value);
+  }
+  function normalizeFigmaTargetInput(input) {
+    let value = input.trim();
+    if (!value) return "";
+    if (/^(?:www\.)?figma\.com\//i.test(value)) {
+      value = `https://${value}`;
+    }
+    return value;
+  }
+  function safeDecodeURIComponent(value) {
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return value;
+    }
+  }
+  function readQueryParameter(query, requestedName) {
+    for (const entry of query.split("&")) {
+      if (!entry) continue;
+      const separator = entry.indexOf("=");
+      const rawName = separator === -1 ? entry : entry.slice(0, separator);
+      const rawValue = separator === -1 ? "" : entry.slice(separator + 1);
+      if (safeDecodeURIComponent(rawName) === requestedName) {
+        return safeDecodeURIComponent(rawValue.replaceAll("+", " "));
+      }
+    }
+    return void 0;
+  }
+  function inferTargetKind(nodeId) {
+    return nodeId.startsWith("0:") ? "page" : "node";
+  }
+
+  // src/shared/wecom-robots.ts
+  function hasDuplicateWecomWebhook(robots, webhookUrl, excludedId) {
+    const identity = wecomWebhookIdentity(webhookUrl);
+    return Boolean(
+      identity && robots.some(
+        (robot) => robot.id !== excludedId && wecomWebhookIdentity(robot.webhookUrl) === identity
+      )
+    );
+  }
+  function maskWecomWebhookUrl(webhookUrl) {
+    const key = wecomWebhookIdentity(webhookUrl);
+    return key ? `Webhook \xB7\xB7\xB7${key.slice(-6)}` : "Webhook \u5DF2\u914D\u7F6E";
+  }
+  function wecomWebhookIdentity(webhookUrl) {
+    return webhookUrl.match(/[?&]key=([^&#]+)/i)?.[1] ?? "";
+  }
+
+  // src/ui/index.ts
+  var app = requireAppRoot();
+  var snapshot;
+  var form = {
+    bodyText: "",
+    linkTitle: "",
+    linkUrl: "",
+    logNameMode: "frame",
+    customLogName: "",
+    archiveMode: "layer"
+  };
+  var targetUrl = "";
+  var pageUpdateLogUrl = "";
+  var projectUpdateLogUrl = "";
+  var settingsChangelogUrl = "";
+  var wecomRobotName = "";
+  var wecomRobotWebhookUrl = "";
+  var editingWecomRobotId;
+  var selectedWecomRobotIds = /* @__PURE__ */ new Set();
+  var resourceLinkTitle = "";
+  var resourceLinkUrl = "";
+  var initialChangelogNameMode = "frame";
+  var initialChangelogCustomName = "";
+  var initialChangelogNameTouched = false;
+  var initialChangelogBodyText = "\u521D\u59CB\u7248\u672C";
+  var initialChangelogBodyTextTouched = false;
+  var initialChangelogInsertUpdateLogs = false;
+  var activeView = "main";
+  var pageUpdateLogUrls = /* @__PURE__ */ new Map();
+  var activeSheet;
+  var savingSheet = false;
+  var sheetReturnTarget;
+  var wecomRequestPending = false;
+  var autoOpenedTargetBindingFor;
+  var touched = /* @__PURE__ */ new Set();
+  var resourceLinkTouched = /* @__PURE__ */ new Set();
+  var saveTimer;
+  var pendingLogNameSave = false;
+  window.onmessage = (event) => {
+    const message = event.data.pluginMessage;
+    if (!message) return;
+    if (message.type === "SNAPSHOT") {
+      const wasSending = wecomRequestPending || Boolean(snapshot?.wecomSending);
+      const sourceChanged = snapshot?.selection.nodeId !== message.snapshot.selection.nodeId;
+      const pageChanged = snapshot?.currentPageId !== message.snapshot.currentPageId;
+      if (sourceChanged && saveTimer !== void 0) {
+        saveFormImmediately();
+      }
+      snapshot = message.snapshot;
+      form = message.snapshot.form;
+      selectedWecomRobotIds = new Set(
+        [...selectedWecomRobotIds].filter(
+          (id) => message.snapshot.wecomRobots.some(
+            (robot) => robot.id === id
+          )
+        )
+      );
+      if (wasSending && !message.snapshot.wecomSending) {
+        selectedWecomRobotIds = /* @__PURE__ */ new Set();
+      }
+      wecomRequestPending = message.snapshot.wecomSending;
+      const pendingTargetKey = message.snapshot.targetBindingRequired && message.snapshot.selection.ownerFrameId ? message.snapshot.selection.ownerFrameId : void 0;
+      if (pendingTargetKey && autoOpenedTargetBindingFor !== pendingTargetKey && !activeSheet) {
+        activeSheet = "changelog";
+        targetUrl = "";
+        autoOpenedTargetBindingFor = pendingTargetKey;
+      }
+      if (sourceChanged) {
+        if (activeSheet !== "changelog") targetUrl = "";
+      }
+      if (pageChanged) {
+        pageUpdateLogUrl = pageUpdateLogUrls.get(message.snapshot.currentPageId) ?? "";
+        if (activeSheet === "page-update-log") activeSheet = void 0;
+      }
+      if (savingSheet) {
+        const saved = activeSheet === "changelog" && Boolean(message.snapshot.binding) || activeSheet === "page-update-log" && Boolean(message.snapshot.pageUpdateLogBinding) || activeSheet === "project-update-log" && Boolean(message.snapshot.projectUpdateLogBinding) || activeSheet === "changelog-project" && Boolean(message.snapshot.settings.changelogProjectUrl);
+        if (saved && !message.snapshot.error) {
+          activeSheet = sheetReturnTarget;
+          sheetReturnTarget = void 0;
+        }
+        if (activeSheet === "wecom-robots" && !message.snapshot.error) {
+          editingWecomRobotId = void 0;
+          wecomRobotName = "";
+          wecomRobotWebhookUrl = "";
+        }
+        savingSheet = false;
+      }
+      if (activeSheet === "page-update-log-auto" && message.snapshot.pageUpdateLogBinding && !message.snapshot.error) {
+        activeSheet = sheetReturnTarget;
+        sheetReturnTarget = void 0;
+      }
+      render();
+      return;
+    }
+    if (message.type === "FOCUS_FIELD") {
+      touched.add(message.field);
+      render();
+      requestAnimationFrame(() => {
+        document.querySelector(
+          `[name="${message.field}"]`
+        )?.focus();
+      });
+      return;
+    }
+    if (message.type === "CONFIG_EXPORT") {
+      downloadConfigFile(message.filename, message.content);
+      return;
+    }
+    if (message.type === "SEND_WECOM_RICH_MESSAGE") {
+      void sendWecomRichMessage(
+        message.targets,
+        message.content
+      );
+    }
+  };
+  render();
+  post({ type: "UI_READY" });
+  function render() {
+    if (!snapshot) {
+      app.innerHTML = `
       <div class="shell">
         <header class="topbar">
           <h1>Prototype Changelog</h1>
@@ -1421,73 +1936,170 @@ textarea[aria-invalid="true"] {
           </div>
         </div>
       </div>
-    `;return}K.innerHTML=`
+    `;
+      return;
+    }
+    app.innerHTML = `
     <div class="shell">
-      ${ue()}
+      ${renderTopbar()}
       <div class="content">
-        ${P==="wecom"?je():Oe()}
-        ${P==="wecom"?Le():`
-              ${ve()}
-              ${n.stage==="ready-to-copy"?Fe():pe()}
+        ${activeView === "wecom" ? renderWecomMessages() : renderMessages()}
+        ${activeView === "wecom" ? renderWecomPage() : `
+              ${renderConfigurationWarnings()}
+              ${snapshot.stage === "ready-to-copy" ? renderReadyState() : renderEditor()}
             `}
       </div>
-      ${P==="wecom"?Ee():n.stage==="ready-to-copy"?"":Be()}
-      ${_e()}
+      ${activeView === "wecom" ? renderWecomFooter() : snapshot.stage === "ready-to-copy" ? "" : renderFooter()}
+      ${renderBottomSheet()}
     </div>
-  `,Re()}function ue(){return P==="wecom"?`
+  `;
+    bindEvents();
+  }
+  function renderTopbar() {
+    if (activeView === "wecom") {
+      return `
       <header class="topbar topbar-subpage">
         <button class="text-button topbar-back" type="button" data-action="close-wecom">\u8FD4\u56DE</button>
         <h1>\u53D1\u9001\u4F01\u5FAE\u6D88\u606F</h1>
         <span class="topbar-spacer" aria-hidden="true"></span>
       </header>
-    `:`
+    `;
+    }
+    return `
     <header class="topbar">
       <h1>Prototype Changelog</h1>
       <div class="topbar-actions">
-        ${y({action:"open-wecom",icon:"wechat",label:"\u53D1\u9001\u4F01\u5FAE\u6D88\u606F",tooltip:"\u53D1\u9001\u4F01\u5FAE\u6D88\u606F",className:"topbar-action wechat-action"})}
-        ${y({action:"open-settings",icon:"settings",label:"\u63D2\u4EF6\u8BBE\u7F6E",tooltip:"\u63D2\u4EF6\u8BBE\u7F6E",className:"topbar-action"})}
+        ${renderActionIconButton({
+      action: "open-wecom",
+      icon: "wechat",
+      label: "\u53D1\u9001\u4F01\u5FAE\u6D88\u606F",
+      tooltip: "\u53D1\u9001\u4F01\u5FAE\u6D88\u606F",
+      className: "topbar-action wechat-action"
+    })}
+        ${renderActionIconButton({
+      action: "open-settings",
+      icon: "settings",
+      label: "\u63D2\u4EF6\u8BBE\u7F6E",
+      tooltip: "\u63D2\u4EF6\u8BBE\u7F6E",
+      className: "topbar-action"
+    })}
       </div>
     </header>
-  `}function y(e){let t={"external-link":"M10 6V8H5V19H16V14H18V20C18 20.5523 17.5523 21 17 21H4C3.44772 21 3 20.5523 3 20V7C3 6.44772 3.44772 6 4 6H10ZM21 3V11H19L18.9999 6.413L11.2071 14.2071L9.79289 12.7929L17.5849 5H13V3H21Z",edit:"M6.41421 15.89L16.5563 5.74785L15.1421 4.33363L5 14.4758V15.89H6.41421ZM7.24264 17.89H3V13.6473L14.435 2.21231C14.8256 1.82179 15.4587 1.82179 15.8492 2.21231L18.6777 5.04074C19.0682 5.43126 19.0682 6.06443 18.6777 6.45495L7.24264 17.89ZM3 19.89H21V21.89H3V19.89Z",wechat:"M10.0014 14.6757C10.0011 14.6551 10.001 14.6345 10.001 14.6138C10.001 12.1055 12.0175 9.99564 14.7539 9.38092C14.3904 7.07873 11.9602 5.19995 8.90098 5.19995C5.58037 5.19995 3.00098 7.41344 3.00098 9.9793C3.00098 10.9487 3.36131 11.88 4.04082 12.6781C4.0728 12.7157 4.12443 12.7717 4.19342 12.8427C4.78537 13.4517 5.13709 14.2457 5.19546 15.0805C5.90857 14.6683 6.74285 14.5123 7.55832 14.6392C7.72416 14.665 7.85986 14.6847 7.96345 14.6982C8.27111 14.7383 8.58419 14.7586 8.90098 14.7586C9.27825 14.7586 9.64595 14.7301 10.0014 14.6757ZM10.4581 16.627C9.95467 16.7133 9.43399 16.7586 8.90098 16.7586C8.49441 16.7586 8.09502 16.7323 7.70499 16.6815C7.58312 16.6656 7.4317 16.6436 7.25073 16.6154C6.87693 16.5572 6.49436 16.6321 6.1713 16.8268L4.26653 17.9745C4.12052 18.0646 3.94891 18.1057 3.77733 18.0916C3.33814 18.0554 3.01178 17.6744 3.04837 17.2405L3.19859 15.4596C3.23664 15.0086 3.07664 14.5632 2.75931 14.2367C2.66182 14.1364 2.5814 14.0491 2.51802 13.9747C1.56406 12.8542 1.00098 11.4732 1.00098 9.9793C1.00098 6.23517 4.53793 3.19995 8.90098 3.19995C12.9601 3.19995 16.3041 5.82699 16.7504 9.20788C20.1225 9.36136 22.801 11.723 22.801 14.6138C22.801 15.8068 22.3448 16.9097 21.572 17.8044C21.5206 17.8639 21.4555 17.9336 21.3765 18.0137C21.1194 18.2744 20.9898 18.6301 21.0206 18.9903L21.1423 20.4125C21.172 20.759 20.9076 21.0632 20.5518 21.0921C20.4128 21.1034 20.2738 21.0706 20.1555 20.9986L18.6124 20.0821C18.3506 19.9266 18.0407 19.8668 17.7379 19.9133C17.5913 19.9358 17.4686 19.9533 17.3699 19.966C17.0539 20.0066 16.7303 20.0277 16.401 20.0277C13.7074 20.0277 11.4025 18.6201 10.4581 16.627ZM17.4346 17.9364C18.0019 17.8494 18.5793 17.911 19.1105 18.1111C19.2492 17.5503 19.5373 17.0304 19.9524 16.6094C20.0027 16.5585 20.0388 16.5198 20.0584 16.4971C20.5467 15.9318 20.801 15.2839 20.801 14.6138C20.801 12.8095 18.8983 11.2 16.401 11.2C13.9037 11.2 12.001 12.8095 12.001 14.6138C12.001 16.4181 13.9037 18.0277 16.401 18.0277C16.6424 18.0277 16.8809 18.0124 17.115 17.9823C17.1957 17.972 17.3029 17.9566 17.4346 17.9364Z",settings:"M12 1L21.5 6.5V17.5L12 23L2.5 17.5V6.5L12 1ZM12 3.311L4.5 7.65311V16.3469L12 20.689L19.5 16.3469V7.65311L12 3.311ZM12 16C9.79086 16 8 14.2091 8 12C8 9.79086 9.79086 8 12 8C14.2091 8 16 9.79086 16 12C16 14.2091 14.2091 16 12 16ZM12 14C13.1046 14 14 13.1046 14 12C14 10.8954 13.1046 10 12 10C10.8954 10 10 10.8954 10 12C10 13.1046 10.8954 14 12 14Z"},o=e.tooltip??(e.icon==="external-link"?"\u524D\u5F80\u67E5\u770B":e.icon==="edit"?"\u66F4\u6539":e.label);return`
+  `;
+  }
+  function renderActionIconButton(options) {
+    const paths = {
+      "external-link": "M10 6V8H5V19H16V14H18V20C18 20.5523 17.5523 21 17 21H4C3.44772 21 3 20.5523 3 20V7C3 6.44772 3.44772 6 4 6H10ZM21 3V11H19L18.9999 6.413L11.2071 14.2071L9.79289 12.7929L17.5849 5H13V3H21Z",
+      edit: "M6.41421 15.89L16.5563 5.74785L15.1421 4.33363L5 14.4758V15.89H6.41421ZM7.24264 17.89H3V13.6473L14.435 2.21231C14.8256 1.82179 15.4587 1.82179 15.8492 2.21231L18.6777 5.04074C19.0682 5.43126 19.0682 6.06443 18.6777 6.45495L7.24264 17.89ZM3 19.89H21V21.89H3V19.89Z",
+      wechat: "M10.0014 14.6757C10.0011 14.6551 10.001 14.6345 10.001 14.6138C10.001 12.1055 12.0175 9.99564 14.7539 9.38092C14.3904 7.07873 11.9602 5.19995 8.90098 5.19995C5.58037 5.19995 3.00098 7.41344 3.00098 9.9793C3.00098 10.9487 3.36131 11.88 4.04082 12.6781C4.0728 12.7157 4.12443 12.7717 4.19342 12.8427C4.78537 13.4517 5.13709 14.2457 5.19546 15.0805C5.90857 14.6683 6.74285 14.5123 7.55832 14.6392C7.72416 14.665 7.85986 14.6847 7.96345 14.6982C8.27111 14.7383 8.58419 14.7586 8.90098 14.7586C9.27825 14.7586 9.64595 14.7301 10.0014 14.6757ZM10.4581 16.627C9.95467 16.7133 9.43399 16.7586 8.90098 16.7586C8.49441 16.7586 8.09502 16.7323 7.70499 16.6815C7.58312 16.6656 7.4317 16.6436 7.25073 16.6154C6.87693 16.5572 6.49436 16.6321 6.1713 16.8268L4.26653 17.9745C4.12052 18.0646 3.94891 18.1057 3.77733 18.0916C3.33814 18.0554 3.01178 17.6744 3.04837 17.2405L3.19859 15.4596C3.23664 15.0086 3.07664 14.5632 2.75931 14.2367C2.66182 14.1364 2.5814 14.0491 2.51802 13.9747C1.56406 12.8542 1.00098 11.4732 1.00098 9.9793C1.00098 6.23517 4.53793 3.19995 8.90098 3.19995C12.9601 3.19995 16.3041 5.82699 16.7504 9.20788C20.1225 9.36136 22.801 11.723 22.801 14.6138C22.801 15.8068 22.3448 16.9097 21.572 17.8044C21.5206 17.8639 21.4555 17.9336 21.3765 18.0137C21.1194 18.2744 20.9898 18.6301 21.0206 18.9903L21.1423 20.4125C21.172 20.759 20.9076 21.0632 20.5518 21.0921C20.4128 21.1034 20.2738 21.0706 20.1555 20.9986L18.6124 20.0821C18.3506 19.9266 18.0407 19.8668 17.7379 19.9133C17.5913 19.9358 17.4686 19.9533 17.3699 19.966C17.0539 20.0066 16.7303 20.0277 16.401 20.0277C13.7074 20.0277 11.4025 18.6201 10.4581 16.627ZM17.4346 17.9364C18.0019 17.8494 18.5793 17.911 19.1105 18.1111C19.2492 17.5503 19.5373 17.0304 19.9524 16.6094C20.0027 16.5585 20.0388 16.5198 20.0584 16.4971C20.5467 15.9318 20.801 15.2839 20.801 14.6138C20.801 12.8095 18.8983 11.2 16.401 11.2C13.9037 11.2 12.001 12.8095 12.001 14.6138C12.001 16.4181 13.9037 18.0277 16.401 18.0277C16.6424 18.0277 16.8809 18.0124 17.115 17.9823C17.1957 17.972 17.3029 17.9566 17.4346 17.9364Z",
+      settings: "M12 1L21.5 6.5V17.5L12 23L2.5 17.5V6.5L12 1ZM12 3.311L4.5 7.65311V16.3469L12 20.689L19.5 16.3469V7.65311L12 3.311ZM12 16C9.79086 16 8 14.2091 8 12C8 9.79086 9.79086 8 12 8C14.2091 8 16 9.79086 16 12C16 14.2091 14.2091 16 12 16ZM12 14C13.1046 14 14 13.1046 14 12C14 10.8954 13.1046 10 12 10C10.8954 10 10 10.8954 10 12C10 13.1046 10.8954 14 12 14Z"
+    };
+    const tooltip = options.tooltip ?? (options.icon === "external-link" ? "\u524D\u5F80\u67E5\u770B" : options.icon === "edit" ? "\u66F4\u6539" : options.label);
+    return `
     <button
-      class="action-icon-button ${e.className??""}"
+      class="action-icon-button ${options.className ?? ""}"
       type="button"
-      data-action="${h(e.action)}"
-      aria-label="${h(e.label)}"
-      data-tooltip="${h(o)}"
-      ${e.disabled?"disabled":""}
+      data-action="${escapeAttribute(options.action)}"
+      aria-label="${escapeAttribute(options.label)}"
+      data-tooltip="${escapeAttribute(tooltip)}"
+      ${options.disabled ? "disabled" : ""}
     >
       <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-        <path d="${t[e.icon]}"></path>
+        <path d="${paths[options.icon]}"></path>
       </svg>
     </button>
-  `}function pe(){return`
+  `;
+  }
+  function renderEditor() {
+    return `
     <section class="section">
-      ${me()}
+      ${renderSelection()}
     </section>
     <section class="section">
-      ${be()}
+      ${renderForm()}
     </section>
-  `}function me(){if(!n)return"";let e=n.selection,t=e.status==="valid";return`
+  `;
+  }
+  function renderSelection() {
+    if (!snapshot) return "";
+    const selection = snapshot.selection;
+    const valid = selection.status === "valid";
+    return `
     <div class="selection-summary">
-      <div class="selection-current ${t?"valid":""}">
-        <div class="selection-name">${d(e.name??"\u672A\u9009\u62E9\u539F\u578B")}</div>
-        <span class="selection-status">${t?"\u5DF2\u9009\u62E9":"\u672A\u9009\u62E9"}</span>
+      <div class="selection-current ${valid ? "valid" : ""}">
+        <div class="selection-name">${escapeHtml(selection.name ?? "\u672A\u9009\u62E9\u539F\u578B")}</div>
+        <span class="selection-status">${valid ? "\u5DF2\u9009\u62E9" : "\u672A\u9009\u62E9"}</span>
       </div>
-      ${ye()}
+      ${renderChangelogStatus()}
     </div>
-  `}function be(){let e=U(c),t=!!(c.linkTitle.trim()&&c.linkUrl.trim());return`
-    ${fe(e.bodyText)}
+  `;
+  }
+  function renderForm() {
+    const errors = validateForm(form);
+    const resourceConfigured = Boolean(
+      form.linkTitle.trim() && form.linkUrl.trim()
+    );
+    return `
+    ${renderLogNameField(errors.customLogName)}
+    ${renderBodyTextField(errors.bodyText)}
     <div class="resource-link-entry">
       <button
         class="button resource-link-trigger"
         type="button"
         data-action="open-resource-link"
       >\u6DFB\u52A0\u8D44\u6E90\u94FE\u63A5</button>
-      ${t?`<span class="resource-link-status">\u5DF2\u6DFB\u52A0\uFF1A${d(c.linkTitle.trim())}</span>`:'<span class="resource-link-status">\u53EF\u9009</span>'}
+      ${resourceConfigured ? `<span class="resource-link-status">\u5DF2\u6DFB\u52A0\uFF1A${escapeHtml(form.linkTitle.trim())}</span>` : `<span class="resource-link-status">\u53EF\u9009</span>`}
     </div>
-    ${he()}
-  `}function he(){return`
+    ${renderArchiveModeField()}
+  `;
+  }
+  function renderLogNameField(error) {
+    const showError = touched.has("customLogName") && error;
+    return `
+    <fieldset class="log-name-field">
+      <legend class="label">\u65E5\u5FD7\u540D\u79F0</legend>
+      <div class="log-name-options">
+        <label class="log-name-option">
+          <input
+            type="radio"
+            name="logNameMode"
+            value="frame"
+            ${form.logNameMode === "frame" ? "checked" : ""}
+          />
+          <span>\u4F7F\u7528\u753B\u677F\u540D\u79F0</span>
+        </label>
+        <label class="log-name-option">
+          <input
+            type="radio"
+            name="logNameMode"
+            value="custom"
+            ${form.logNameMode === "custom" ? "checked" : ""}
+          />
+          <span>\u624B\u52A8\u8F93\u5165\u540D\u79F0</span>
+        </label>
+      </div>
+      ${form.logNameMode === "custom" ? `
+            <div class="log-name-custom-field">
+              <input
+                id="custom-log-name"
+                name="customLogName"
+                type="text"
+                value="${escapeAttribute(form.customLogName)}"
+                placeholder="\u8BF7\u8F93\u5165\u8FD9\u4E00\u6761\u65E5\u5FD7\u4F7F\u7528\u7684\u540D\u79F0"
+                aria-invalid="${Boolean(showError)}"
+              />
+              <div
+                class="field-error"
+                data-field-error="customLogName"
+                ${showError ? "" : "hidden"}
+              >${showError ? escapeHtml(error ?? "") : ""}</div>
+            </div>
+          ` : ""}
+    </fieldset>
+  `;
+  }
+  function renderArchiveModeField() {
+    return `
     <fieldset class="archive-mode-field">
       <legend class="label">\u5F52\u6863\u5F62\u5F0F</legend>
       <div class="archive-mode-options">
@@ -1500,7 +2112,7 @@ textarea[aria-invalid="true"] {
             name="archiveMode"
             value="layer"
             aria-describedby="archive-mode-layer-help"
-            ${c.archiveMode==="layer"?"checked":""}
+            ${form.archiveMode === "layer" ? "checked" : ""}
           />
           <span>\u56FE\u5C42</span>
           <span id="archive-mode-layer-help" class="visually-hidden">\u4FDD\u7559\u53EF\u7F16\u8F91\u7684\u56FE\u5C42\u7ED3\u6784</span>
@@ -1514,97 +2126,166 @@ textarea[aria-invalid="true"] {
             name="archiveMode"
             value="image"
             aria-describedby="archive-mode-image-help"
-            ${c.archiveMode==="image"?"checked":""}
+            ${form.archiveMode === "image" ? "checked" : ""}
           />
           <span>\u56FE\u7247</span>
           <span id="archive-mode-image-help" class="visually-hidden">\u5C06\u9009\u4E2D\u56FE\u5C42\u751F\u6210 PNG</span>
         </label>
       </div>
     </fieldset>
-  `}function fe(e){let t=T.has("bodyText")&&e;return`
+  `;
+  }
+  function renderBodyTextField(error) {
+    const showError = touched.has("bodyText") && error;
+    return `
     <div class="field">
       <div class="label-row">
         <label class="label" for="body-text">\u66F4\u65B0\u5185\u5BB9</label>
       </div>
-      <div class="textarea-shell">
+      <div class="textarea-shell ${showError ? "invalid" : ""}">
         <textarea
           id="body-text"
           name="bodyText"
           placeholder="\u8BF7\u8F93\u5165\u66F4\u65B0\u5185\u5BB9\uFF0C\u6E05\u6670\u63CF\u8FF0\u672C\u6B21\u53D8\u66F4\u70B9\u3002"
-          aria-invalid="${!!t}"
-        >${d(c.bodyText)}</textarea>
-        <button
-          class="text-button textarea-clear-action"
-          type="button"
-          data-action="clear-body-text"
-          ${c.bodyText?"":"disabled"}
-        >\u4E00\u952E\u6E05\u9664</button>
+          aria-invalid="${Boolean(showError)}"
+        >${escapeHtml(form.bodyText)}</textarea>
+        <div class="textarea-action-row">
+          <button
+            class="text-button textarea-clear-action"
+            type="button"
+            data-action="clear-body-text"
+            ${form.bodyText ? "" : "disabled"}
+          >\u4E00\u952E\u6E05\u9664</button>
+        </div>
       </div>
       <div
         class="field-error"
         data-field-error="bodyText"
-        ${t?"":"hidden"}
-      >${t?d(e??""):""}</div>
+        ${showError ? "" : "hidden"}
+      >${showError ? escapeHtml(error ?? "") : ""}</div>
     </div>
-  `}function ve(){if(!n)return"";let e=[n.projectUpdateLogBinding?void 0:{title:"\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740",message:"\u5C1A\u672A\u914D\u7F6E\u5F53\u524D\u9879\u76EE\u7684\u6C47\u603B\u65E5\u5FD7\u76EE\u5F55"},n.settings.changelogProjectUrl?void 0:{title:"\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6",message:"\u5C1A\u672A\u914D\u7F6E\u5916\u90E8\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u6587\u4EF6"},n.pageUpdateLogBinding?void 0:{title:"\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7",message:`\u5F53\u524D Page\u201C${n.currentPageName}\u201D\u5C1A\u672A\u914D\u7F6E\uFF0C\u5F52\u6863\u6D41\u7A0B\u5C1A\u672A\u5B8C\u6574`},n.componentUpdate.status==="update-available"?{title:"\u529F\u80FD\u6A21\u5757\u7EC4\u4EF6\u66F4\u65B0",message:`\u53D1\u73B0\u65B0\u7248\u7EC4\u4EF6\uFF1A${n.componentUpdate.changedLabels.join("\u3001")}\uFF0C\u8BF7\u5148\u5728\u8BBE\u7F6E\u4E2D\u5B8C\u6210\u66F4\u65B0`}:void 0].filter(t=>!!t);return e.length===0?"":`
+  `;
+  }
+  function renderConfigurationWarnings() {
+    if (!snapshot) return "";
+    if (snapshot.initializing) {
+      return `
+      <div class="alert notice startup-check" role="status">
+        <span class="loading-text">\u6B63\u5728\u68C0\u67E5\u63D2\u4EF6\u914D\u7F6E</span>
+      </div>
+    `;
+    }
+    const missing = [
+      !snapshot.projectUpdateLogBinding ? {
+        title: "\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740",
+        message: "\u5C1A\u672A\u914D\u7F6E\u5F53\u524D\u9879\u76EE\u7684\u6C47\u603B\u65E5\u5FD7\u76EE\u5F55"
+      } : void 0,
+      !snapshot.settings.changelogProjectUrl ? {
+        title: "\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6",
+        message: "\u5C1A\u672A\u914D\u7F6E\u5916\u90E8\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u6587\u4EF6"
+      } : void 0,
+      !snapshot.pageUpdateLogBinding ? {
+        title: "\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7",
+        message: `\u5F53\u524D Page\u201C${snapshot.currentPageName}\u201D\u5C1A\u672A\u914D\u7F6E\uFF0C\u5F52\u6863\u6D41\u7A0B\u5C1A\u672A\u5B8C\u6574`
+      } : void 0,
+      snapshot.componentUpdate.status === "update-available" ? {
+        title: "\u529F\u80FD\u6A21\u5757\u7EC4\u4EF6\u66F4\u65B0",
+        message: `\u53D1\u73B0\u65B0\u7248\u7EC4\u4EF6\uFF1A${snapshot.componentUpdate.changedLabels.join("\u3001")}\uFF0C\u8BF7\u5148\u5728\u8BBE\u7F6E\u4E2D\u5B8C\u6210\u66F4\u65B0`
+      } : void 0
+    ].filter(
+      (item) => Boolean(item)
+    );
+    if (missing.length === 0) return "";
+    return `
     <section class="configuration-reminder" aria-labelledby="configuration-reminder-title">
       <div class="configuration-reminder-head">
         <div>
           <h2 id="configuration-reminder-title">\u5B8C\u6210\u63D2\u4EF6\u914D\u7F6E</h2>
           <p>\u751F\u6210\u5F52\u6863\u524D\uFF0C\u8BF7\u5148\u5B8C\u6210\u4EE5\u4E0B\u914D\u7F6E\u4E0E\u7EC4\u4EF6\u66F4\u65B0\u3002</p>
         </div>
-        <span class="configuration-reminder-count">${e.length} \u9879\u5F85\u914D\u7F6E</span>
+        <span class="configuration-reminder-count">${missing.length} \u9879\u5F85\u914D\u7F6E</span>
       </div>
       <div class="configuration-reminder-list">
-        ${e.map(t=>`
+        ${missing.map(
+      (item) => `
               <div class="configuration-reminder-item">
                 <div class="configuration-reminder-copy">
-                  <strong>${d(t.title)}</strong>
-                  <span>${d(t.message)}</span>
+                  <strong>${escapeHtml(item.title)}</strong>
+                  <span>${escapeHtml(item.message)}</span>
                 </div>
                 <button class="text-button configuration-reminder-action" type="button" data-action="open-settings">\u914D\u7F6E</button>
               </div>
-            `).join("")}
+            `
+    ).join("")}
       </div>
     </section>
-  `}function ye(){if(!n)return"";let e=n.selection.status==="valid",t=n.binding;return`
-    <div class="connection-row selection-connection ${t?"bound":""}">
+  `;
+  }
+  function renderChangelogStatus() {
+    if (!snapshot) return "";
+    const validSelection = snapshot.selection.status === "valid";
+    const binding = snapshot.binding;
+    const title = binding ? "\u5DF2\u7ED1\u5B9A\u539F\u578B\u53D8\u66F4\u65E5\u5FD7" : validSelection ? "\u5F53\u524D\u539F\u578B\u672A\u914D\u7F6E\u53D8\u66F4\u65E5\u5FD7" : "\u9009\u62E9\u539F\u578B\u540E\u914D\u7F6E\u53D8\u66F4\u65E5\u5FD7";
+    return `
+    <div class="connection-row selection-connection ${binding ? "bound" : ""}">
       <div class="connection-copy">
-        <span>${t?"\u5DF2\u7ED1\u5B9A\u539F\u578B\u53D8\u66F4\u65E5\u5FD7":e?"\u5F53\u524D\u539F\u578B\u672A\u914D\u7F6E\u53D8\u66F4\u65E5\u5FD7":"\u9009\u62E9\u539F\u578B\u540E\u914D\u7F6E\u53D8\u66F4\u65E5\u5FD7"}</span>
+        <span>${title}</span>
       </div>
       <div class="connection-actions">
-        ${t?`
-              ${y({action:"open-bound",icon:"external-link",label:"\u67E5\u770B\u539F\u578B\u53D8\u66F4\u65E5\u5FD7",disabled:!e})}
-              ${y({action:"configure-changelog",icon:"edit",label:"\u66F4\u6539\u539F\u578B\u53D8\u66F4\u65E5\u5FD7",disabled:!e})}
-            `:`
-              <button class="text-button" type="button" data-action="configure-changelog" ${e?"":"disabled"}>\u914D\u7F6E</button>
-              <button class="button small" type="button" data-action="create-changelog" ${e?"":"disabled"}>\u521B\u5EFA</button>
+        ${binding ? `
+              ${renderActionIconButton({
+      action: "open-bound",
+      icon: "external-link",
+      label: "\u67E5\u770B\u539F\u578B\u53D8\u66F4\u65E5\u5FD7",
+      disabled: !validSelection
+    })}
+              ${renderActionIconButton({
+      action: "configure-changelog",
+      icon: "edit",
+      label: "\u66F4\u6539\u539F\u578B\u53D8\u66F4\u65E5\u5FD7",
+      disabled: !validSelection
+    })}
+            ` : `
+              <button class="text-button" type="button" data-action="configure-changelog" ${validSelection ? "" : "disabled"}>\u914D\u7F6E\u5DF2\u6709\u76EE\u5F55</button>
+              <button class="button small" type="button" data-action="create-changelog" ${validSelection ? "" : "disabled"}>\u521B\u5EFA\u521D\u59CB\u7248\u672C</button>
             `}
       </div>
     </div>
-  `}function ke(){let e=N(m),t=m.length>0&&!e.ok;return`
+  `;
+  }
+  function renderPageUpdateLogSheet() {
+    const validation = validatePageUpdateLogUrl(pageUpdateLogUrl);
+    const showError = pageUpdateLogUrl.length > 0 && !validation.ok;
+    return `
     <label class="field">
       <span class="label-row"><span class="label">\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7\u5730\u5740</span></span>
       <input
         name="pageUpdateLogUrl"
         type="url"
-        value="${h(m)}"
+        value="${escapeAttribute(pageUpdateLogUrl)}"
         placeholder="\u7C98\u8D34\u5F53\u524D Page \u5185\u7EC4\u4EF6\u5B9E\u4F8B\u7684 Figma URL"
-        aria-invalid="${t}"
+        aria-invalid="${showError}"
       />
       <div
         class="field-error"
         data-page-update-log-error
-        ${t?"":"hidden"}
-      >${t?d(e.ok?"":e.error):""}</div>
+        ${showError ? "" : "hidden"}
+      >${showError ? escapeHtml(validation.ok ? "" : validation.error) : ""}</div>
     </label>
-  `}function Ue(){if(!n)return"";let e=n.targetBindingRequired?[]:n.candidates,t=E(b),o=b.length>0&&!t.ok;return`
-    ${e.length?`
+  `;
+  }
+  function renderChangelogSheet() {
+    if (!snapshot) return "";
+    const candidates = snapshot.targetBindingRequired ? [] : snapshot.candidates;
+    const targetValidation = parseFigmaTargetUrlDetailed(targetUrl);
+    const showTargetError = targetUrl.length > 0 && !targetValidation.ok;
+    return `
+    ${candidates.length ? `
           <div class="candidates">
-            ${e.map(Ie).join("")}
+            ${candidates.map(renderCandidate).join("")}
           </div>
           <div class="divider-label">\u6216\u4F7F\u7528\u65B0\u94FE\u63A5</div>
-        `:""}
+        ` : ""}
     <div class="field">
       <span class="label-row">
         <label class="label" for="changelog-target-url">\u76EE\u6807\u94FE\u63A5</label>
@@ -1612,61 +2293,81 @@ textarea[aria-invalid="true"] {
           class="text-button field-label-action"
           type="button"
           data-action="clear-changelog-binding"
-          ${n.binding||b?"":"disabled"}
+          ${snapshot.binding || targetUrl ? "" : "disabled"}
         >\u6E05\u9664</button>
       </span>
       <input
         id="changelog-target-url"
         name="targetUrl"
         type="url"
-        value="${h(b)}"
+        value="${escapeAttribute(targetUrl)}"
         placeholder="\u7C98\u8D34 Figma URL"
-        aria-invalid="${o}"
+        aria-invalid="${showTargetError}"
       />
-      ${`<div class="field-error" data-target-error ${o?"":"hidden"}>${o?d(t.ok?"":t.error):""}</div>`}
+      ${`<div class="field-error" data-target-error ${showTargetError ? "" : "hidden"}>${showTargetError ? escapeHtml(targetValidation.ok ? "" : targetValidation.error) : ""}</div>`}
     </div>
-  `}function Te(){let e=U({...c,linkTitle:x,linkUrl:A}),t=C.has("linkTitle")&&e.linkTitle,o=C.has("linkUrl")&&e.linkUrl;return`
+  `;
+  }
+  function renderResourceLinkSheet() {
+    const errors = validateForm({
+      ...form,
+      linkTitle: resourceLinkTitle,
+      linkUrl: resourceLinkUrl
+    });
+    const showTitleError = resourceLinkTouched.has("linkTitle") && errors.linkTitle;
+    const showUrlError = resourceLinkTouched.has("linkUrl") && errors.linkUrl;
+    return `
     <label class="field">
       <span class="label-row"><span class="label">\u6807\u9898\u6587\u5B57</span></span>
       <input
         name="resourceLinkTitle"
         type="text"
-        value="${h(x)}"
+        value="${escapeAttribute(resourceLinkTitle)}"
         placeholder="\u4F8B\u5982 PRD \u6587\u6863"
-        aria-invalid="${!!t}"
+        aria-invalid="${Boolean(showTitleError)}"
       />
       <div
         class="field-error"
         data-resource-link-title-error
-        ${t?"":"hidden"}
-      >${t?d(e.linkTitle??""):""}</div>
+        ${showTitleError ? "" : "hidden"}
+      >${showTitleError ? escapeHtml(errors.linkTitle ?? "") : ""}</div>
     </label>
     <label class="field">
       <span class="label-row"><span class="label">\u8D44\u6E90 link</span></span>
       <input
         name="resourceLinkUrl"
         type="url"
-        value="${h(A)}"
+        value="${escapeAttribute(resourceLinkUrl)}"
         placeholder="https://"
-        aria-invalid="${!!o}"
+        aria-invalid="${Boolean(showUrlError)}"
       />
       <div
         class="field-error"
         data-resource-link-url-error
-        ${o?"":"hidden"}
-      >${o?d(e.linkUrl??""):""}</div>
+        ${showUrlError ? "" : "hidden"}
+      >${showUrlError ? escapeHtml(errors.linkUrl ?? "") : ""}</div>
     </label>
-  `}function $e(){let e=n?.pageUpdateLogAutoStatus??"idle";return e==="idle"||e==="scanning"?`
+  `;
+  }
+  function renderPageUpdateLogAutoSheet() {
+    const status = snapshot?.pageUpdateLogAutoStatus ?? "idle";
+    if (status === "idle" || status === "scanning") {
+      return `
       <div class="sheet-result" role="status">
         <strong>\u6B63\u5728\u626B\u63CF\u5F53\u524D Page</strong>
         <p class="hint">\u53EA\u68C0\u67E5\u5F53\u524D\u9875\u9762\u7684\u9876\u5C42\u56FE\u5C42\uFF0C\u4E0D\u4F1A\u626B\u63CF\u4EFB\u4F55\u5B50\u56FE\u5C42\u3002</p>
       </div>
-    `:e==="creating"?`
+    `;
+    }
+    if (status === "creating") {
+      return `
       <div class="sheet-result" role="status">
         <strong>\u6B63\u5728\u521B\u5EFA\u66F4\u65B0\u65E5\u5FD7\u76EE\u5F55</strong>
         <p class="hint">\u7EC4\u4EF6\u5C06\u63D2\u5165\u5F53\u524D Page\uFF0C\u5E76\u81EA\u52A8\u5199\u5165\u9875\u9762\u540D\u79F0\u3002</p>
       </div>
-    `:`
+    `;
+    }
+    return `
     <div class="sheet-result">
       <strong>\u5F53\u524D Page \u672A\u627E\u5230\u66F4\u65B0\u65E5\u5FD7\u76EE\u5F55</strong>
       <p class="hint">\u4F60\u53EF\u4EE5\u81EA\u52A8\u63D2\u5165\u6307\u5B9A\u7EC4\u4EF6\uFF0C\u6216\u8FD4\u56DE\u624B\u52A8\u7C98\u8D34 selection link\u3002</p>
@@ -1675,7 +2376,10 @@ textarea[aria-invalid="true"] {
         <button class="button" type="button" data-action="manual-page-update-log">\u624B\u52A8\u521B\u5EFA</button>
       </div>
     </div>
-  `}function Ce(){return`
+  `;
+  }
+  function renderSettingsSheet() {
+    return `
     <input
       class="visually-hidden"
       name="configImportFile"
@@ -1686,30 +2390,63 @@ textarea[aria-invalid="true"] {
       \u5BFC\u51FA\u6587\u4EF6\u5305\u542B\u4F01\u5FAE Webhook \u7B49\u654F\u611F\u914D\u7F6E\uFF0C\u8BF7\u59A5\u5584\u4FDD\u7BA1\u3002
     </p>
     <div class="settings-list" aria-label="\u63D2\u4EF6\u8BBE\u7F6E">
-      ${Ae(!0)}
-      ${xe()}
-      ${Se()}
-      ${Me()}
+      ${renderProjectUpdateLogSettings(true)}
+      ${renderPageUpdateLogSettings()}
+      ${renderChangelogProjectSettings()}
+      ${renderComponentUpdateSettings()}
     </div>
-  `}function Le(){if(!n)return"";let e=n?.wecomWebhookConfigured??!1,t=n.wecomSelection,o=t.status==="valid"?"valid":t.status==="invalid"?"invalid":"empty",a=t.status==="valid"?`
+  `;
+  }
+  function renderWecomPage() {
+    if (!snapshot) return "";
+    const robots = snapshot.wecomRobots;
+    const selection = snapshot.wecomSelection;
+    const selectionClass = selection.status === "valid" ? "valid" : selection.status === "invalid" ? "invalid" : selection.status === "checking" ? "checking" : "empty";
+    const selectionNames = selection.status === "valid" ? `
         <div class="wecom-selection-list">
-          ${t.names.map(u=>`<span>${d(u)}</span>`).join("")}
+          ${selection.names.map(
+      (name) => `<span>${escapeHtml(name)}</span>`
+    ).join("")}
         </div>
-      `:"",i=n.figmaCurrentUser,l=i?.status==="available"?d(i.name??""):i?.status==="permission-missing"?"\u8D26\u53F7\u6743\u9650\u672A\u751F\u6548":i?.status==="anonymous"?"\u5F53\u524D\u672A\u767B\u5F55 Figma":"\u6682\u65F6\u65E0\u6CD5\u8BFB\u53D6\u8D26\u53F7";return`
+      ` : "";
+    const userState = snapshot.figmaCurrentUser;
+    const senderDescription = userState?.status === "available" ? escapeHtml(userState.name ?? "") : userState?.status === "permission-missing" ? "\u8D26\u53F7\u6743\u9650\u672A\u751F\u6548" : userState?.status === "anonymous" ? "\u5F53\u524D\u672A\u767B\u5F55 Figma" : "\u6682\u65F6\u65E0\u6CD5\u8BFB\u53D6\u8D26\u53F7";
+    return `
     <div class="wecom-page">
       <section class="wecom-block" aria-labelledby="wecom-connection-title">
         <div class="wecom-block-head">
           <div>
-            <h2 id="wecom-connection-title">\u4F01\u4E1A\u5FAE\u4FE1\u7FA4\u673A\u5668\u4EBA</h2>
-            <p>\u6D88\u606F\u5C06\u53D1\u9001\u5230 Webhook \u5BF9\u5E94\u7684\u7FA4\u804A\u3002</p>
+            <h2 id="wecom-connection-title">\u63A5\u6536\u7FA4\u804A</h2>
+            <p>\u6BCF\u6B21\u53D1\u9001\u524D\u8BF7\u9009\u62E9\u4E00\u4E2A\u6216\u591A\u4E2A\u7FA4\u673A\u5668\u4EBA\u3002</p>
           </div>
-          <span class="settings-status ${e?"bound":""}">${e?"\u5DF2\u7ED1\u5B9A":"\u672A\u7ED1\u5B9A"}</span>
+          <button
+            class="button small"
+            type="button"
+            data-action="manage-wecom-robots"
+          >\u7BA1\u7406</button>
         </div>
-        <button
-          class="button small"
-          type="button"
-          data-action="configure-wecom-webhook"
-        >${e?"\u66F4\u6539":"\u7ED1\u5B9A Webhook"}</button>
+        ${robots.length > 0 ? `
+              <div class="wecom-robot-options">
+                ${robots.map(
+      (robot) => `
+                      <label class="wecom-robot-option">
+                        <input
+                          type="checkbox"
+                          name="wecomRobotSelection"
+                          value="${escapeAttribute(robot.id)}"
+                          ${selectedWecomRobotIds.has(robot.id) ? "checked" : ""}
+                        />
+                        <span>${escapeHtml(robot.name)}</span>
+                      </label>
+                    `
+    ).join("")}
+              </div>
+            ` : `
+              <div class="wecom-empty-robots">
+                <strong>\u5C1A\u672A\u914D\u7F6E\u7FA4\u673A\u5668\u4EBA</strong>
+                <span>\u8BF7\u5148\u6DFB\u52A0\u4F01\u4E1A\u5FAE\u4FE1\u7FA4\u673A\u5668\u4EBA Webhook\u3002</span>
+              </div>
+            `}
       </section>
 
       <section class="wecom-block" aria-labelledby="wecom-selection-title">
@@ -1719,69 +2456,171 @@ textarea[aria-invalid="true"] {
             <p>\u652F\u6301\u9009\u62E9\u4E00\u6761\u6216\u591A\u6761 Page Update Log Detail\u3002</p>
           </div>
         </div>
-        <div class="wecom-selection-state ${o}">
-          <strong>${d(t.message)}</strong>
-          ${t.status==="none"?"<span>\u8BF7\u8FD4\u56DE\u753B\u5E03\u5B8C\u6210\u9009\u62E9\uFF0C\u63D2\u4EF6\u4F1A\u81EA\u52A8\u540C\u6B65\u5F53\u524D\u72B6\u6001\u3002</span>":t.status==="invalid"?"<span>\u53EF\u4EE5\u9009\u62E9\u66F4\u65B0\u8BB0\u5F55\u672C\u8EAB\uFF0C\u4E5F\u53EF\u4EE5\u9009\u62E9\u8BB0\u5F55\u5185\u90E8\u7684\u4EFB\u610F\u56FE\u5C42\u3002</span>":"<span>\u5C06\u6309\u753B\u5E03\u4E2D\u7684\u987A\u5E8F\u751F\u6210\u901A\u77E5\u5185\u5BB9\u3002</span>"}
-          ${a}
+        <div class="wecom-selection-state ${selectionClass}">
+          <strong>${escapeHtml(selection.message)}</strong>
+          ${selection.status === "checking" ? "<span>\u6B63\u5728\u8BFB\u53D6\u6240\u9009\u56FE\u5C42\uFF0C\u65E0\u9700\u91CD\u65B0\u9009\u62E9\u3002</span>" : selection.status === "none" ? "<span>\u8BF7\u8FD4\u56DE\u753B\u5E03\u5B8C\u6210\u9009\u62E9\uFF0C\u63D2\u4EF6\u4F1A\u81EA\u52A8\u540C\u6B65\u5F53\u524D\u72B6\u6001\u3002</span>" : selection.status === "invalid" ? "<span>\u53EF\u4EE5\u9009\u62E9\u66F4\u65B0\u8BB0\u5F55\u672C\u8EAB\uFF0C\u4E5F\u53EF\u4EE5\u9009\u62E9\u8BB0\u5F55\u5185\u90E8\u7684\u4EFB\u610F\u56FE\u5C42\u3002</span>" : `<span>\u5C06\u6309\u753B\u5E03\u4E2D\u7684\u987A\u5E8F\u751F\u6210\u901A\u77E5\u5185\u5BB9\u3002</span>`}
+          ${selectionNames}
         </div>
       </section>
 
-      <section class="wecom-meta ${n.projectUpdateLogBinding?"":"attention"}" aria-label="\u5B8C\u6574\u53D8\u66F4\u8BB0\u5F55\u8DF3\u8F6C\u5730\u5740">
+      <section class="wecom-meta ${snapshot.projectUpdateLogBinding ? "" : "attention"}" aria-label="\u5B8C\u6574\u53D8\u66F4\u8BB0\u5F55\u8DF3\u8F6C\u5730\u5740">
         <span>\u5B8C\u6574\u53D8\u66F4\u8BB0\u5F55\u8DF3\u8F6C\u5730\u5740</span>
-        ${n.projectUpdateLogBinding?'<button class="button small" type="button" data-action="open-project-update-log">\u67E5\u770B</button>':"<strong>\u8BF7\u5148\u7ED1\u5B9A\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740</strong>"}
+        ${snapshot.projectUpdateLogBinding ? `<button class="button small" type="button" data-action="open-project-update-log">\u67E5\u770B</button>` : "<strong>\u8BF7\u5148\u7ED1\u5B9A\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740</strong>"}
       </section>
 
       <section class="wecom-meta" aria-label="\u53D1\u9001\u4FE1\u606F">
         <span>\u53D1\u9001\u4EBA</span>
-        <strong>${l}</strong>
+        <strong>${senderDescription}</strong>
       </section>
     </div>
-  `}function Ee(){if(!n)return"";let e=I||!!n.wecomSending;return`
+  `;
+  }
+  function renderWecomFooter() {
+    if (!snapshot) return "";
+    const busy = wecomRequestPending || Boolean(snapshot.wecomSending);
+    const disabled = busy || selectedWecomRobotIds.size === 0 || !snapshot.projectUpdateLogBinding || snapshot.wecomSelection.status !== "valid";
+    return `
     <div class="footer">
       <button
         class="button primary"
         type="button"
         data-action="confirm-wecom-send"
-        ${e||!n.wecomWebhookConfigured||!n.projectUpdateLogBinding||n.wecomSelection.status!=="valid"?"disabled":""}
-      >${e?"\u6B63\u5728\u53D1\u9001":"\u786E\u8BA4\u53D1\u9001"}</button>
-      ${G()}
+        ${disabled ? "disabled" : ""}
+      >${busy ? "\u6B63\u5728\u53D1\u9001" : selectedWecomRobotIds.size > 0 ? `\u786E\u8BA4\u53D1\u9001\u81F3 ${selectedWecomRobotIds.size} \u4E2A\u7FA4` : "\u786E\u8BA4\u53D1\u9001"}</button>
+      ${renderHelpManualLink()}
     </div>
-  `}function we(){let e=S.trim(),t=e?_(e):void 0,o=t&&!t.ok?t.error:"";return`
+  `;
+  }
+  function renderWecomRobotsSheet() {
+    if (!snapshot) return "";
+    const robots = snapshot.wecomRobots;
+    const editing = editingWecomRobotId !== void 0;
+    const value = wecomRobotWebhookUrl.trim();
+    const validation = value ? validateWecomWebhookUrl(value) : void 0;
+    const error = validation && !validation.ok ? validation.error : "";
+    if (!editing) {
+      return `
+      <div class="wecom-robot-manager">
+        ${snapshot.error ? `<div class="alert error" role="alert">${escapeHtml(snapshot.error)}</div>` : ""}
+        <div class="wecom-robot-manager-summary">
+          <span>\u5DF2\u6DFB\u52A0 ${robots.length} / ${WECOM_ROBOT_LIMIT}</span>
+          <button
+            class="button small primary"
+            type="button"
+            data-action="add-wecom-robot"
+            ${robots.length >= WECOM_ROBOT_LIMIT || savingSheet ? "disabled" : ""}
+          >\u6DFB\u52A0\u673A\u5668\u4EBA</button>
+        </div>
+        <div class="wecom-robot-list">
+          ${robots.length > 0 ? robots.map(
+        (robot) => `
+                      <div class="wecom-robot-row">
+                        <div class="wecom-robot-copy">
+                          <strong>${escapeHtml(robot.name)}</strong>
+                          <span>${escapeHtml(maskWecomWebhookUrl(robot.webhookUrl))}</span>
+                        </div>
+                        <div class="wecom-robot-actions">
+                          <button
+                            class="text-button"
+                            type="button"
+                            data-action="edit-wecom-robot"
+                            data-robot-id="${escapeAttribute(robot.id)}"
+                            ${savingSheet ? "disabled" : ""}
+                          >\u7F16\u8F91</button>
+                          <button
+                            class="text-button danger"
+                            type="button"
+                            data-action="delete-wecom-robot"
+                            data-robot-id="${escapeAttribute(robot.id)}"
+                            ${savingSheet ? "disabled" : ""}
+                          >\u5220\u9664</button>
+                        </div>
+                      </div>
+                    `
+      ).join("") : `<div class="sheet-empty">\u5C1A\u672A\u6DFB\u52A0\u7FA4\u673A\u5668\u4EBA</div>`}
+        </div>
+      </div>
+    `;
+    }
+    return `
+    <div class="wecom-robot-editor">
+      ${snapshot.error ? `<div class="alert error" role="alert">${escapeHtml(snapshot.error)}</div>` : ""}
+      <label class="field">
+        <span class="label-row">
+          <span class="label">\u673A\u5668\u4EBA\u540D\u79F0</span>
+          <span class="hint">\u9009\u586B</span>
+        </span>
+        <input
+          name="wecomRobotName"
+          type="text"
+          value="${escapeAttribute(wecomRobotName)}"
+          placeholder="\u672A\u586B\u5199\u65F6\u4F7F\u7528\u9ED8\u8BA4\u7FA4\u673A\u5668\u4EBA"
+        />
+      </label>
     <label class="field">
       <span class="label-row">
         <span class="label">Webhook \u5730\u5740</span>
       </span>
       <input
-        name="wecomWebhookUrl"
+        name="wecomRobotWebhookUrl"
         type="password"
-        value="${h(S)}"
+        value="${escapeAttribute(wecomRobotWebhookUrl)}"
         placeholder="\u7C98\u8D34\u4F01\u4E1A\u5FAE\u4FE1\u7FA4\u673A\u5668\u4EBA Webhook"
         autocomplete="off"
         spellcheck="false"
-        aria-invalid="${!!o}"
+        aria-invalid="${Boolean(error)}"
       />
-      <div class="field-error" data-wecom-webhook-error ${o?"":"hidden"}>${d(o)}</div>
+      <div class="field-error" data-wecom-robot-webhook-error ${error ? "" : "hidden"}>${escapeHtml(error)}</div>
       <p class="hint field-hint">\u5730\u5740\u4EC5\u4FDD\u5B58\u5728\u5F53\u524D\u7528\u6237\u7684\u672C\u673A Figma \u73AF\u5883\u4E2D\u3002</p>
     </label>
-  `}function Se(){let e=n?.settings.changelogProjectUrl.trim()??"",t=e?E(e):void 0,o=t?.ok?t.target.fileName:e;return`
+      <div class="sheet-inline-actions">
+        <button class="button" type="button" data-action="cancel-wecom-robot-edit">\u53D6\u6D88</button>
+        <button
+          class="button primary"
+          type="button"
+          data-action="save-wecom-robot"
+          ${savingSheet ? "disabled" : ""}
+        >${savingSheet ? "\u6B63\u5728\u4FDD\u5B58" : "\u4FDD\u5B58\u673A\u5668\u4EBA"}</button>
+      </div>
+    </div>
+  `;
+  }
+  function renderChangelogProjectSettings() {
+    const configuredUrl = snapshot?.settings.changelogProjectUrl.trim() ?? "";
+    const parsed = configuredUrl ? parseFigmaTargetUrlDetailed(configuredUrl) : void 0;
+    const targetName = parsed?.ok ? parsed.target.fileName : configuredUrl;
+    return `
     <div class="settings-block">
       <div class="settings-block-main">
         <div class="settings-block-title">
           <strong>\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6</strong>
-          <span class="settings-status ${e?"bound":""}">${e?"\u5DF2\u7ED1\u5B9A":"\u672A\u914D\u7F6E"}</span>
+          <span class="settings-status ${configuredUrl ? "bound" : ""}">${configuredUrl ? "\u5DF2\u7ED1\u5B9A" : "\u672A\u914D\u7F6E"}</span>
         </div>
         <p class="settings-description">\u53E6\u4E00\u4E2A Figma \u6587\u4EF6\u7684\u5730\u5740\uFF0C\u7528\u6765\u6C47\u603B\u6BCF\u4E00\u4E2A\u539F\u578B\u7684\u53D8\u66F4\u65E5\u5FD7</p>
-        ${o?`<p class="settings-target">${d(o)}</p>`:""}
+        ${targetName ? `<p class="settings-target">${escapeHtml(targetName)}</p>` : ""}
       </div>
       <div class="settings-block-actions">
-        ${e?`
-              ${y({action:"open-changelog-project",icon:"external-link",label:"\u67E5\u770B\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6"})}
-              ${y({action:"configure-changelog-project",icon:"edit",label:"\u66F4\u6539\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6"})}
-            `:""}
-        ${e?"":'<button class="button primary small" type="button" data-action="configure-changelog-project">\u7ED1\u5B9A\u5730\u5740</button>'}
+        ${configuredUrl ? `
+              ${renderActionIconButton({
+      action: "open-changelog-project",
+      icon: "external-link",
+      label: "\u67E5\u770B\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6"
+    })}
+              ${renderActionIconButton({
+      action: "configure-changelog-project",
+      icon: "edit",
+      label: "\u66F4\u6539\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6"
+    })}
+            ` : ""}
+        ${configuredUrl ? "" : `<button class="button primary small" type="button" data-action="configure-changelog-project">\u7ED1\u5B9A\u5730\u5740</button>`}
       </div>
     </div>
-  `}function Pe(){let e=q(v),t=v.length>0&&!e.ok;return`
+  `;
+  }
+  function renderChangelogProjectSheet() {
+    const validation = validateRequiredFigmaUrl(settingsChangelogUrl);
+    const showError = settingsChangelogUrl.length > 0 && !validation.ok;
+    return `
     <label class="field">
       <span class="label-row">
         <span class="label">\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6</span>
@@ -1789,127 +2628,295 @@ textarea[aria-invalid="true"] {
       <input
         name="settingsChangelogUrl"
         type="url"
-        value="${h(v)}"
+        value="${escapeAttribute(settingsChangelogUrl)}"
         placeholder="\u7C98\u8D34\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u6587\u4EF6\u7684 Figma URL"
-        aria-invalid="${t}"
+        aria-invalid="${showError}"
       />
-      <div class="field-error" data-settings-error ${t?"":"hidden"}>${t?d(e.ok?"":e.error):""}</div>
+      <div class="field-error" data-settings-error ${showError ? "" : "hidden"}>${showError ? escapeHtml(validation.ok ? "" : validation.error) : ""}</div>
     </label>
-  `}function xe(){let e=n?.pageUpdateLogBinding,t=n?.pageUpdateLogAutoStatus??"idle",o=t!=="idle",a=t==="scanning"?"\u6B63\u5728\u81EA\u52A8\u67E5\u627E":t==="creating"?"\u6B63\u5728\u521B\u5EFA":"\u5904\u7406\u4E2D";return`
+  `;
+  }
+  function renderPageUpdateLogSettings() {
+    const binding = snapshot?.pageUpdateLogBinding;
+    const status = snapshot?.pageUpdateLogAutoStatus ?? "idle";
+    const busy = status !== "idle";
+    const statusText = status === "scanning" ? "\u6B63\u5728\u81EA\u52A8\u67E5\u627E" : status === "creating" ? "\u6B63\u5728\u521B\u5EFA" : "\u5904\u7406\u4E2D";
+    return `
     <div class="settings-block">
       <div class="settings-block-main">
         <div class="settings-block-title">
           <strong>\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7</strong>
-          <span class="settings-status ${e?"bound":""}">${e?"\u5DF2\u7ED1\u5B9A":"\u672A\u914D\u7F6E"}</span>
+          <span class="settings-status ${binding ? "bound" : ""}">${binding ? "\u5DF2\u7ED1\u5B9A" : "\u672A\u914D\u7F6E"}</span>
         </div>
         <p class="settings-description">\u529F\u80FD\u6A21\u5757\u6574\u4F53\u7684\u66F4\u65B0\u65E5\u5FD7</p>
-        <p class="settings-target">${e?d(e.pageName):`\u5F53\u524D Page\uFF1A${d(n?.currentPageName??"")}`}</p>
+        <p class="settings-target">${binding ? escapeHtml(binding.pageName) : `\u5F53\u524D Page\uFF1A${escapeHtml(snapshot?.currentPageName ?? "")}`}</p>
       </div>
       <div class="settings-block-actions">
-        ${e?`
-              ${y({action:"reveal-page-update-log",icon:"external-link",label:"\u67E5\u770B\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7"})}
-              ${y({action:"configure-page-update-log",icon:"edit",label:"\u66F4\u6539\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7"})}
-              <button class="text-button" type="button" data-action="auto-bind-page-update-log" ${o?"disabled":""}>${o?a:"\u91CD\u65B0\u81EA\u52A8\u7ED1\u5B9A"}</button>
-            `:`
-              <button class="button primary small" type="button" data-action="auto-bind-page-update-log" ${o?"disabled":""}>${o?a:"\u81EA\u52A8\u7ED1\u5B9A"}</button>
-              <button class="button small" type="button" data-action="configure-page-update-log" ${o?"disabled":""}>\u624B\u52A8\u7ED1\u5B9A</button>
+        ${binding ? `
+              ${renderActionIconButton({
+      action: "reveal-page-update-log",
+      icon: "external-link",
+      label: "\u67E5\u770B\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7"
+    })}
+              ${renderActionIconButton({
+      action: "configure-page-update-log",
+      icon: "edit",
+      label: "\u66F4\u6539\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7"
+    })}
+              <button class="text-button" type="button" data-action="auto-bind-page-update-log" ${busy ? "disabled" : ""}>${busy ? statusText : "\u91CD\u65B0\u81EA\u52A8\u7ED1\u5B9A"}</button>
+            ` : `
+              <button class="button primary small" type="button" data-action="auto-bind-page-update-log" ${busy ? "disabled" : ""}>${busy ? statusText : "\u81EA\u52A8\u7ED1\u5B9A"}</button>
+              <button class="button small" type="button" data-action="configure-page-update-log" ${busy ? "disabled" : ""}>\u624B\u52A8\u7ED1\u5B9A</button>
             `}
       </div>
     </div>
-  `}function Ae(e=!1){let t=n?.projectUpdateLogBinding,o=n?.projectUpdateLogAutoStatus??"idle",a=n?.componentUpdate.status==="checking"||n?.componentUpdate.status==="updating"||n?.componentUpdate.status==="update-available",i=o!=="idle"||a,l=a?"\u8BF7\u5148\u5904\u7406\u7EC4\u4EF6\u7248\u672C":o==="creating-page"?"\u6B63\u5728\u521B\u5EFA Change Log Page":o==="creating-log"?"\u6B63\u5728\u521B\u5EFA\u9879\u76EE\u66F4\u65B0\u65E5\u5FD7":"\u6B63\u5728\u81EA\u52A8\u67E5\u627E";return`
-    <div class="settings-block ${e?"settings-block-first":""}">
+  `;
+  }
+  function renderProjectUpdateLogSettings(first = false) {
+    const binding = snapshot?.projectUpdateLogBinding;
+    const status = snapshot?.projectUpdateLogAutoStatus ?? "idle";
+    const componentBlocked = snapshot?.componentUpdate.status === "checking" || snapshot?.componentUpdate.status === "updating" || snapshot?.componentUpdate.status === "update-available";
+    const busy = status !== "idle" || componentBlocked;
+    const statusText = componentBlocked ? "\u8BF7\u5148\u5904\u7406\u7EC4\u4EF6\u7248\u672C" : status === "creating-page" ? "\u6B63\u5728\u521B\u5EFA Change Log Page" : status === "creating-log" ? "\u6B63\u5728\u521B\u5EFA\u9879\u76EE\u66F4\u65B0\u65E5\u5FD7" : "\u6B63\u5728\u81EA\u52A8\u67E5\u627E";
+    return `
+    <div class="settings-block ${first ? "settings-block-first" : ""}">
       <div class="settings-block-main">
         <div class="settings-block-title">
           <strong>\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740</strong>
-          <span class="settings-status ${t?"bound":""}">${t?"\u5DF2\u7ED1\u5B9A":"\u672A\u914D\u7F6E"}</span>
+          <span class="settings-status ${binding ? "bound" : ""}">${binding ? "\u5DF2\u7ED1\u5B9A" : "\u672A\u914D\u7F6E"}</span>
         </div>
         <p class="settings-description">\u5F53\u524D Figma \u6587\u4EF6\u66F4\u65B0\u603B\u65E5\u5FD7\u5730\u5740</p>
-        ${t?`<p class="settings-target">${d(t.pageName)}</p>`:""}
+        ${binding ? `<p class="settings-target">${escapeHtml(binding.pageName)}</p>` : ""}
       </div>
       <div class="settings-block-actions">
-        ${t?`
-              ${y({action:"reveal-project-update-log",icon:"external-link",label:"\u67E5\u770B\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740"})}
-              ${y({action:"configure-project-update-log",icon:"edit",label:"\u66F4\u6539\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740"})}
-              <button class="text-button" type="button" data-action="auto-bind-project-update-log" ${i?"disabled":""}>${i?l:"\u91CD\u65B0\u81EA\u52A8\u7ED1\u5B9A"}</button>
-            `:`
-              <button class="button primary small" type="button" data-action="auto-bind-project-update-log" ${i?"disabled":""}>${i?l:"\u81EA\u52A8\u7ED1\u5B9A"}</button>
-              <button class="button small" type="button" data-action="configure-project-update-log" ${i?"disabled":""}>\u624B\u52A8\u7ED1\u5B9A</button>
+        ${binding ? `
+              ${renderActionIconButton({
+      action: "reveal-project-update-log",
+      icon: "external-link",
+      label: "\u67E5\u770B\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740"
+    })}
+              ${renderActionIconButton({
+      action: "configure-project-update-log",
+      icon: "edit",
+      label: "\u66F4\u6539\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740"
+    })}
+              <button class="text-button" type="button" data-action="auto-bind-project-update-log" ${busy ? "disabled" : ""}>${busy ? statusText : "\u91CD\u65B0\u81EA\u52A8\u7ED1\u5B9A"}</button>
+            ` : `
+              <button class="button primary small" type="button" data-action="auto-bind-project-update-log" ${busy ? "disabled" : ""}>${busy ? statusText : "\u81EA\u52A8\u7ED1\u5B9A"}</button>
+              <button class="button small" type="button" data-action="configure-project-update-log" ${busy ? "disabled" : ""}>\u624B\u52A8\u7ED1\u5B9A</button>
             `}
       </div>
     </div>
-  `}function Ne(){let e=N($),t=$.length>0&&!e.ok;return`
+  `;
+  }
+  function renderProjectUpdateLogSheet() {
+    const validation = validatePageUpdateLogUrl(projectUpdateLogUrl);
+    const showError = projectUpdateLogUrl.length > 0 && !validation.ok;
+    return `
     <label class="field">
       <span class="label-row"><span class="label">\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740</span></span>
       <input
         name="projectUpdateLogUrl"
         type="url"
-        value="${h($)}"
+        value="${escapeAttribute(projectUpdateLogUrl)}"
         placeholder="\u7C98\u8D34 Change Log Page \u5185\u7EC4\u4EF6\u5B9E\u4F8B\u7684 selection link"
-        aria-invalid="${t}"
+        aria-invalid="${showError}"
       />
-      <div class="field-error" data-project-update-log-error ${t?"":"hidden"}>${t?d(e.ok?"":e.error):""}</div>
+      <div class="field-error" data-project-update-log-error ${showError ? "" : "hidden"}>${showError ? escapeHtml(validation.ok ? "" : validation.error) : ""}</div>
       <p class="hint field-hint">\u76EE\u6807\u5FC5\u987B\u4F4D\u4E8E\u5F53\u524D\u6587\u4EF6\u540D\u4E3A\u201Cchange log\u201D\u7684 Page \u4E2D\u3002</p>
     </label>
-  `}function Me(){let e=n?.componentUpdate;if(!e)return"";let t=e.status==="checking",o=e.status==="updating",a=e.status==="update-available",i=e.status==="current",l=a?`\u53D1\u73B0\u65B0\u7248\uFF1A${d(e.changedLabels.join("\u3001"))}`:i?"\u5F53\u524D\u7F13\u5B58\u4E0E\u6700\u65B0\u53D1\u5E03\u7248\u672C\u4E00\u81F4":t?"\u6B63\u5728\u8BFB\u53D6\u5DF2\u53D1\u5E03\u7EC4\u4EF6\u5E76\u6BD4\u8F83\u7ED3\u6784":o?"\u6B63\u5728\u5207\u6362\u5230\u5DF2\u786E\u8BA4\u7684\u65B0\u7EC4\u4EF6":"\u6B63\u5E38\u751F\u6210\u53EA\u4F7F\u7528\u672C\u5730\u7F13\u5B58\uFF0C\u4E0D\u4F1A\u8BBF\u95EE\u7EC4\u4EF6\u5E93";return`
-    <div class="settings-block component-update-card ${a?"update-available":""}">
+  `;
+  }
+  function renderComponentUpdateSettings() {
+    const state = snapshot?.componentUpdate;
+    if (!state) return "";
+    const checking = state.status === "checking";
+    const updating = state.status === "updating";
+    const available = state.status === "update-available";
+    const current = state.status === "current";
+    const description = available ? `\u53D1\u73B0\u65B0\u7248\uFF1A${escapeHtml(state.changedLabels.join("\u3001"))}` : current ? "\u5F53\u524D\u7F13\u5B58\u4E0E\u6700\u65B0\u53D1\u5E03\u7248\u672C\u4E00\u81F4" : checking ? "\u6B63\u5728\u8BFB\u53D6\u5DF2\u53D1\u5E03\u7EC4\u4EF6\u5E76\u6BD4\u8F83\u7ED3\u6784" : updating ? "\u6B63\u5728\u5207\u6362\u5230\u5DF2\u786E\u8BA4\u7684\u65B0\u7EC4\u4EF6" : "\u6B63\u5E38\u751F\u6210\u53EA\u4F7F\u7528\u672C\u5730\u7F13\u5B58\uFF0C\u4E0D\u4F1A\u8BBF\u95EE\u7EC4\u4EF6\u5E93";
+    return `
+    <div class="settings-block component-update-card ${available ? "update-available" : ""}">
       <div class="component-update-copy">
         <div class="settings-block-title">
           <strong>\u7EC4\u4EF6\u7248\u672C</strong>
-          <span class="settings-status ${a?"attention":i?"bound":""}">${a?"\u53EF\u66F4\u65B0":i?"\u5DF2\u662F\u6700\u65B0":"\u6309\u9700\u68C0\u67E5"}</span>
+          <span class="settings-status ${available ? "attention" : current ? "bound" : ""}">${available ? "\u53EF\u66F4\u65B0" : current ? "\u5DF2\u662F\u6700\u65B0" : "\u6309\u9700\u68C0\u67E5"}</span>
         </div>
-        <p class="settings-description">${l}</p>
+        <p class="settings-description">${description}</p>
       </div>
-      ${a?`
+      ${available ? `
             <button class="button primary small" type="button" data-action="apply-component-updates">
               \u66F4\u65B0\u7EC4\u4EF6
             </button>
-          `:`
+          ` : `
             <button
               class="button small"
               type="button"
               data-action="check-component-updates"
-              ${t||o?"disabled":""}
-            >${t?"\u6B63\u5728\u68C0\u67E5":o?"\u6B63\u5728\u66F4\u65B0":i?"\u91CD\u65B0\u68C0\u67E5":"\u68C0\u67E5\u66F4\u65B0"}</button>
+              ${checking || updating ? "disabled" : ""}
+            >${checking ? "\u6B63\u5728\u68C0\u67E5" : updating ? "\u6B63\u5728\u66F4\u65B0" : current ? "\u91CD\u65B0\u68C0\u67E5" : "\u68C0\u67E5\u66F4\u65B0"}</button>
           `}
     </div>
-  `}function _e(){if(!r)return"";let e=r==="page-update-log",t=r==="changelog-project",o=r==="project-update-log",a=r==="page-update-log-auto",i=r==="resource-link",l=r==="wecom-webhook",u=r==="settings",k=u?"\u63D2\u4EF6\u8BBE\u7F6E":i?"\u6DFB\u52A0\u8D44\u6E90\u94FE\u63A5":l?n?.wecomWebhookConfigured?"\u66F4\u6539\u4F01\u4E1A\u5FAE\u4FE1 Webhook":"\u7ED1\u5B9A\u4F01\u4E1A\u5FAE\u4FE1 Webhook":t?n?.settings.changelogProjectUrl?"\u66F4\u6539\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6":"\u7ED1\u5B9A\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6":o?n?.projectUpdateLogBinding?"\u66F4\u6539\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740":"\u624B\u52A8\u7ED1\u5B9A\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740":a?"\u81EA\u52A8\u7ED1\u5B9A\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7":e?n?.pageUpdateLogBinding?"\u66F4\u6539\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7":"\u914D\u7F6E\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7":n?.targetBindingRequired?"\u7ED1\u5B9A\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u5730\u5740":n?.binding?"\u66F4\u6539\u539F\u578B\u53D8\u66F4\u65E5\u5FD7":"\u914D\u7F6E\u539F\u578B\u53D8\u66F4\u65E5\u5FD7",L=u?"\u914D\u7F6E\u5F53\u524D Figma \u9879\u76EE\u4F7F\u7528\u7684\u65E5\u5FD7\u5730\u5740":i?"\u4E3A\u672C\u6B21\u66F4\u65B0\u8865\u5145\u76F8\u5173\u6587\u6863\u6216\u5916\u90E8\u8D44\u6E90":l?"Webhook \u5C06\u4FDD\u5B58\u5728\u5F53\u524D\u7528\u6237\u7684\u672C\u673A Figma \u73AF\u5883":t?"\u7C98\u8D34\u7528\u4E8E\u6C47\u603B\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u7684 Figma \u6587\u4EF6\u5730\u5740":o?"\u7C98\u8D34\u5F53\u524D Figma \u6587\u4EF6\u7684\u66F4\u65B0\u603B\u65E5\u5FD7\u5730\u5740":a?"\u4EC5\u626B\u63CF\u5F53\u524D Page \u7684\u9876\u5C42\u7EC4\u4EF6\u5B9E\u4F8B":e?"\u7C98\u8D34\u5F53\u524D Page \u5185\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7\u5B9E\u4F8B\u7684 selection link":n?.targetBindingRequired?"\u7C98\u8D34\u521A\u521A\u521B\u5EFA\u5E76\u653E\u5165 Changelog \u9879\u76EE\u7684\u5BB9\u5668 selection link":"\u7C98\u8D34\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u76EE\u6807\u5BB9\u5668\u7684 Figma selection link",B=u?Ce():i?Te():l?we():t?Pe():o?Ne():a?$e():e?ke():Ue();return`
+  `;
+  }
+  function renderBottomSheet() {
+    if (!activeSheet) return "";
+    if (activeSheet === "initial-changelog") {
+      return renderInitialChangelogSheet();
+    }
+    const isPageUpdateLog = activeSheet === "page-update-log";
+    const isChangelogProject = activeSheet === "changelog-project";
+    const isProjectUpdateLog = activeSheet === "project-update-log";
+    const isAutoPageUpdateLog = activeSheet === "page-update-log-auto";
+    const isResourceLink = activeSheet === "resource-link";
+    const isWecomRobots = activeSheet === "wecom-robots";
+    const isSettings = activeSheet === "settings";
+    const title = isSettings ? "\u63D2\u4EF6\u8BBE\u7F6E" : isResourceLink ? "\u6DFB\u52A0\u8D44\u6E90\u94FE\u63A5" : isWecomRobots ? "\u7BA1\u7406\u4F01\u4E1A\u5FAE\u4FE1\u7FA4\u673A\u5668\u4EBA" : isChangelogProject ? snapshot?.settings.changelogProjectUrl ? "\u66F4\u6539\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6" : "\u7ED1\u5B9A\u539F\u578B\u66F4\u65B0\u65E5\u5FD7\u6C47\u603B\u5916\u90E8\u6587\u4EF6" : isProjectUpdateLog ? snapshot?.projectUpdateLogBinding ? "\u66F4\u6539\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740" : "\u624B\u52A8\u7ED1\u5B9A\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7\u5730\u5740" : isAutoPageUpdateLog ? "\u81EA\u52A8\u7ED1\u5B9A\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7" : isPageUpdateLog ? snapshot?.pageUpdateLogBinding ? "\u66F4\u6539\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7" : "\u914D\u7F6E\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7" : snapshot?.targetBindingRequired ? "\u7ED1\u5B9A\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u5730\u5740" : snapshot?.binding ? "\u66F4\u6539\u539F\u578B\u53D8\u66F4\u65E5\u5FD7" : "\u914D\u7F6E\u539F\u578B\u53D8\u66F4\u65E5\u5FD7";
+    const hint = isSettings ? "\u914D\u7F6E\u5F53\u524D Figma \u9879\u76EE\u4F7F\u7528\u7684\u65E5\u5FD7\u5730\u5740" : isResourceLink ? "\u4E3A\u672C\u6B21\u66F4\u65B0\u8865\u5145\u76F8\u5173\u6587\u6863\u6216\u5916\u90E8\u8D44\u6E90" : isWecomRobots ? `\u6700\u591A\u6DFB\u52A0 ${WECOM_ROBOT_LIMIT} \u4E2A\uFF0C\u6240\u6709 Figma \u6587\u4EF6\u5171\u7528` : isChangelogProject ? "\u7C98\u8D34\u7528\u4E8E\u6C47\u603B\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u7684 Figma \u6587\u4EF6\u5730\u5740" : isProjectUpdateLog ? "\u7C98\u8D34\u5F53\u524D Figma \u6587\u4EF6\u7684\u66F4\u65B0\u603B\u65E5\u5FD7\u5730\u5740" : isAutoPageUpdateLog ? "\u4EC5\u626B\u63CF\u5F53\u524D Page \u7684\u9876\u5C42\u7EC4\u4EF6\u5B9E\u4F8B" : isPageUpdateLog ? "\u7C98\u8D34\u5F53\u524D Page \u5185\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7\u5B9E\u4F8B\u7684 selection link" : snapshot?.targetBindingRequired ? "\u7C98\u8D34\u521A\u521A\u521B\u5EFA\u5E76\u653E\u5165 Changelog \u9879\u76EE\u7684\u5BB9\u5668 selection link" : "\u7C98\u8D34\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u76EE\u6807\u5BB9\u5668\u7684 Figma selection link";
+    const body = isSettings ? renderSettingsSheet() : isResourceLink ? renderResourceLinkSheet() : isWecomRobots ? renderWecomRobotsSheet() : isChangelogProject ? renderChangelogProjectSheet() : isProjectUpdateLog ? renderProjectUpdateLogSheet() : isAutoPageUpdateLog ? renderPageUpdateLogAutoSheet() : isPageUpdateLog ? renderPageUpdateLogSheet() : renderChangelogSheet();
+    const showSaveActions = !isAutoPageUpdateLog && !isSettings && !isWecomRobots;
+    const saveButtonLabel = savingSheet ? "\u6B63\u5728\u4FDD\u5B58" : isResourceLink ? "\u4FDD\u5B58\u8D44\u6E90\u94FE\u63A5" : "\u4FDD\u5B58\u5173\u8054";
+    return `
     <div class="sheet-backdrop" data-action="close-sheet" aria-hidden="true"></div>
     <section class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="sheet-head">
         <div class="sheet-head-main">
           <div class="sheet-title-row">
-            <h2 id="sheet-title">${k}</h2>
-            ${u?`
+            <h2 id="sheet-title">${title}</h2>
+            ${isSettings ? `
                   <div class="settings-transfer-actions" aria-label="\u914D\u7F6E\u5907\u4EFD">
                     <button class="text-button" type="button" data-action="export-config">\u5BFC\u51FA\u914D\u7F6E</button>
                     <button class="text-button" type="button" data-action="import-config">\u5BFC\u5165\u914D\u7F6E</button>
                   </div>
-                `:""}
+                ` : ""}
           </div>
-          <p class="hint">${L}</p>
+          <p class="hint">${hint}</p>
         </div>
         <button class="icon-button" type="button" data-action="close-sheet" aria-label="\u5173\u95ED"><span class="visually-hidden">\u5173\u95ED</span></button>
       </div>
       <div class="sheet-body">
-        ${B}
+        ${body}
       </div>
-      ${!a&&!u?`
+      ${showSaveActions ? `
             <div class="sheet-actions">
               <button class="button" type="button" data-action="close-sheet">\u53D6\u6D88</button>
-              <button class="button primary" type="button" data-action="save-sheet" ${f?"disabled":""}>
-                ${f?"\u6B63\u5728\u4FDD\u5B58":i?"\u4FDD\u5B58\u8D44\u6E90\u94FE\u63A5":l?"\u4FDD\u5B58 Webhook":"\u4FDD\u5B58\u5173\u8054"}
+              <button class="button primary" type="button" data-action="save-sheet" ${savingSheet ? "disabled" : ""}>
+                ${saveButtonLabel}
               </button>
             </div>
-          `:""}
+          ` : ""}
     </section>
-  `}function Ie(e){return`
+  `;
+  }
+  function renderInitialChangelogSheet() {
+    const customName = initialChangelogCustomName.trim();
+    const showNameError = initialChangelogNameTouched && !customName;
+    const showBodyTextError = initialChangelogBodyTextTouched && !initialChangelogBodyText.trim();
+    const frameName = snapshot?.selection.ownerFrameName ?? snapshot?.selection.name ?? "\u5F53\u524D\u753B\u677F";
+    return `
+    <div class="sheet-backdrop" data-action="close-sheet" aria-hidden="true"></div>
+    <section class="bottom-sheet initial-changelog-sheet" role="dialog" aria-modal="true" aria-labelledby="initial-changelog-sheet-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <div class="sheet-head-main">
+          <h2 id="initial-changelog-sheet-title">\u521B\u5EFA\u521D\u59CB\u7248\u672C</h2>
+          <p class="hint">\u8BBE\u7F6E\u65E5\u5FD7\u540D\u79F0\u3001\u66F4\u65B0\u5185\u5BB9\u4E0E\u63D2\u5165\u65B9\u5F0F</p>
+        </div>
+        <button class="icon-button" type="button" data-action="close-sheet" aria-label="\u5173\u95ED"><span class="visually-hidden">\u5173\u95ED</span></button>
+      </div>
+      <div class="sheet-body">
+        <fieldset class="log-name-field initial-log-name-field">
+          <legend class="label">\u65E5\u5FD7\u540D\u79F0</legend>
+          <div class="log-name-options">
+            <label class="log-name-option">
+              <input
+                type="radio"
+                name="initialChangelogNameMode"
+                value="frame"
+                ${initialChangelogNameMode === "frame" ? "checked" : ""}
+              />
+              <span>\u4F7F\u7528\u753B\u677F\u540D\u79F0</span>
+            </label>
+            <label class="log-name-option">
+              <input
+                type="radio"
+                name="initialChangelogNameMode"
+                value="custom"
+                ${initialChangelogNameMode === "custom" ? "checked" : ""}
+              />
+              <span>\u624B\u52A8\u8F93\u5165\u540D\u79F0</span>
+            </label>
+          </div>
+          <div class="initial-log-name-input">
+            ${initialChangelogNameMode === "custom" ? `
+                  <input
+                    name="initialChangelogCustomName"
+                    type="text"
+                    value="${escapeAttribute(initialChangelogCustomName)}"
+                    placeholder="\u8BF7\u8F93\u5165\u8FD9\u4E00\u6761\u65E5\u5FD7\u4F7F\u7528\u7684\u540D\u79F0"
+                    aria-invalid="${showNameError}"
+                  />
+                  <div class="field-error" data-initial-changelog-name-error ${showNameError ? "" : "hidden"}>${showNameError ? "\u8BF7\u8F93\u5165\u7528\u4E8E\u65E5\u5FD7\u8BB0\u5F55\u7684\u540D\u79F0" : ""}</div>
+                ` : `
+                  <input
+                    type="text"
+                    value="${escapeAttribute(frameName)}"
+                    aria-label="\u5F53\u524D\u753B\u677F\u540D\u79F0"
+                    readonly
+                  />
+                `}
+          </div>
+        </fieldset>
+        <label class="field initial-changelog-body-field">
+          <span class="label">\u66F4\u65B0\u5185\u5BB9</span>
+          <textarea
+            name="initialChangelogBodyText"
+            placeholder="\u8BF7\u8F93\u5165\u521D\u59CB\u7248\u672C\u7684\u66F4\u65B0\u5185\u5BB9"
+            aria-invalid="${showBodyTextError}"
+          >${escapeHtml(initialChangelogBodyText)}</textarea>
+          <div class="field-error" data-initial-changelog-body-error ${showBodyTextError ? "" : "hidden"}>${showBodyTextError ? "\u8BF7\u8F93\u5165\u521D\u59CB\u7248\u672C\u7684\u66F4\u65B0\u5185\u5BB9" : ""}</div>
+        </label>
+        <fieldset class="archive-mode-field initial-update-log-field">
+          <legend class="label">\u662F\u5426\u63D2\u5165\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7\u548C\u6587\u4EF6\u66F4\u65B0\u65E5\u5FD7</legend>
+          <div class="archive-mode-options">
+            <label class="archive-mode-option">
+              <input
+                type="radio"
+                name="initialChangelogInsertUpdateLogs"
+                value="false"
+                ${initialChangelogInsertUpdateLogs ? "" : "checked"}
+              />
+              <span>\u4E0D\u63D2\u5165</span>
+            </label>
+            <label class="archive-mode-option">
+              <input
+                type="radio"
+                name="initialChangelogInsertUpdateLogs"
+                value="true"
+                ${initialChangelogInsertUpdateLogs ? "checked" : ""}
+              />
+              <span>\u63D2\u5165</span>
+            </label>
+          </div>
+          <p class="hint field-hint">\u786E\u8BA4\u590D\u5236\u540E\uFF0C\u540C\u65F6\u5199\u5165\u4E24\u7C7B\u66F4\u65B0\u65E5\u5FD7\u3002</p>
+        </fieldset>
+      </div>
+      <div class="sheet-actions">
+        <button class="button" type="button" data-action="close-sheet">\u53D6\u6D88</button>
+        <button class="button primary" type="button" data-action="confirm-create-initial-changelog">\u521B\u5EFA\u521D\u59CB\u7248\u672C</button>
+      </div>
+    </section>
+  `;
+  }
+  function renderCandidate(candidate) {
+    return `
     <div class="candidate">
       <div class="candidate-head">
         <div>
-          <div class="candidate-name">${d(e.targetFileName)}</div>
+          <div class="candidate-name">${escapeHtml(candidate.targetFileName)}</div>
           <div class="candidate-meta">
-            ${d(qe(e.targetNodeId))} \xB7 ${Ve(e.updatedAt)}
+            ${escapeHtml(targetLocation(candidate.targetNodeId))} \xB7 ${formatUpdatedAt(candidate.updatedAt)}
           </div>
         </div>
         <div class="candidate-actions">
@@ -1917,27 +2924,32 @@ textarea[aria-invalid="true"] {
             class="button small"
             type="button"
             data-action="open-candidate"
-            data-archive-key="${h(e.archiveKey)}"
+            data-archive-key="${escapeAttribute(candidate.archiveKey)}"
           >\u67E5\u770B</button>
           <button
             class="button small"
             type="button"
             data-action="use-candidate"
-            data-archive-key="${h(e.archiveKey)}"
+            data-archive-key="${escapeAttribute(candidate.archiveKey)}"
           >\u4F7F\u7528</button>
         </div>
       </div>
     </div>
-  `}function Fe(){let e=n?.temp?.kind==="initial-container";return`
+  `;
+  }
+  function renderReadyState() {
+    const isInitialContainer = snapshot?.temp?.kind === "initial-container";
+    const initialInsertsUpdateLogs = isInitialContainer && Boolean(snapshot?.temp?.insertUpdateLogs);
+    return `
     <section class="ready-card">
-      <h2>${e?"\u521D\u59CB Change Log \u5DF2\u51C6\u5907\u597D":"\u5F52\u6863\u5185\u5BB9\u5DF2\u51C6\u5907\u597D"}</h2>
-      <p class="hint">${e?"\u63D2\u4EF6\u5DF2\u751F\u6210\u5E76\u9009\u4E2D\u5B8C\u6574\u7684 Changelog \u5BB9\u5668\u3002":"\u63D2\u4EF6\u5DF2\u5728\u753B\u5E03\u4E2D\u9009\u4E2D\u540D\u4E3A changelog \u7684\u5185\u5BB9\u3002"}</p>
+      <h2>${isInitialContainer ? "\u521D\u59CB Change Log \u5DF2\u51C6\u5907\u597D" : "\u5F52\u6863\u5185\u5BB9\u5DF2\u51C6\u5907\u597D"}</h2>
+      <p class="hint">${isInitialContainer ? "\u63D2\u4EF6\u5DF2\u751F\u6210\u5E76\u9009\u4E2D\u5B8C\u6574\u7684 Changelog \u5BB9\u5668\u3002" : "\u63D2\u4EF6\u5DF2\u5728\u753B\u5E03\u4E2D\u9009\u4E2D\u540D\u4E3A changelog \u7684\u5185\u5BB9\u3002"}</p>
       <div class="ready-copy">
         <strong>\u624B\u52A8\u590D\u5236\u751F\u6210\u5185\u5BB9</strong>
         <ol>
-          <li>\u5148\u5728\u753B\u5E03\u4E0A\u70B9\u51FB\u5B8C\u6574\u7684${e?" Changelog \u5BB9\u5668":" changelog \u8BB0\u5F55"}\uFF0C\u8BA9\u952E\u76D8\u7126\u70B9\u79BB\u5F00\u63D2\u4EF6\u9762\u677F</li>
+          <li>\u5148\u5728\u753B\u5E03\u4E0A\u70B9\u51FB\u5B8C\u6574\u7684${isInitialContainer ? " Changelog \u5BB9\u5668" : " changelog \u8BB0\u5F55"}\uFF0C\u8BA9\u952E\u76D8\u7126\u70B9\u79BB\u5F00\u63D2\u4EF6\u9762\u677F</li>
           <li>\u786E\u8BA4\u9009\u4E2D\u7684\u662F\u6700\u5916\u5C42\u56FE\u5C42\uFF0C\u518D\u6309 <span class="shortcut">\u2318 C</span> \u6216 <span class="shortcut">Ctrl C</span></li>
-          <li>\u56DE\u5230\u63D2\u4EF6\uFF0C\u70B9\u51FB\u5E95\u90E8\u6309\u94AE${e?"\u5220\u9664\u4E34\u65F6\u5185\u5BB9\u5E76\u6253\u5F00\u76EE\u6807\u9879\u76EE":"\u751F\u6210\u9875\u9762\u65E5\u5FD7\u5E76\u6253\u5F00\u76EE\u6807"}</li>
+          <li>\u56DE\u5230\u63D2\u4EF6\uFF0C\u70B9\u51FB\u5E95\u90E8\u6309\u94AE${isInitialContainer ? initialInsertsUpdateLogs ? "\u751F\u6210\u4E24\u7C7B\u66F4\u65B0\u65E5\u5FD7\u5E76\u6253\u5F00\u76EE\u6807\u9879\u76EE" : "\u5220\u9664\u4E34\u65F6\u5185\u5BB9\u5E76\u6253\u5F00\u76EE\u6807\u9879\u76EE" : "\u751F\u6210\u9875\u9762\u65E5\u5FD7\u5E76\u6253\u5F00\u76EE\u6807"}</li>
         </ol>
         <p class="ready-copy-warning">\u63D2\u4EF6\u4E0D\u4F1A\u81EA\u52A8\u590D\u5236\u6216\u6539\u5199\u526A\u8D34\u677F\uFF1B\u4EC5\u81EA\u52A8\u9009\u4E2D\u56FE\u5C42\u5E76\u4E0D\u4EE3\u8868\u753B\u5E03\u5DF2\u7ECF\u83B7\u5F97\u952E\u76D8\u7126\u70B9\u3002</p>
       </div>
@@ -1947,39 +2959,913 @@ textarea[aria-invalid="true"] {
         class="button primary"
         type="button"
         data-action="open-target"
-        ${n?.openingTarget?"disabled":""}
+        ${snapshot?.openingTarget ? "disabled" : ""}
       >
-        ${n?.openingTarget?e?"\u6B63\u5728\u6253\u5F00 Changelog \u9879\u76EE":"\u6B63\u5728\u751F\u6210\u9875\u9762\u65E5\u5FD7\u5E76\u8DF3\u8F6C":e?"\u5DF2\u590D\u5236\uFF0C\u53BB\u7C98\u8D34":"\u5DF2\u590D\u5236\uFF0C\u751F\u6210\u65E5\u5FD7\u5E76\u6253\u5F00 Change Log"}
+        ${snapshot?.openingTarget ? isInitialContainer ? initialInsertsUpdateLogs ? "\u6B63\u5728\u751F\u6210\u66F4\u65B0\u65E5\u5FD7\u5E76\u6253\u5F00\u9879\u76EE" : "\u6B63\u5728\u6253\u5F00 Changelog \u9879\u76EE" : "\u6B63\u5728\u751F\u6210\u9875\u9762\u65E5\u5FD7\u5E76\u8DF3\u8F6C" : isInitialContainer ? initialInsertsUpdateLogs ? "\u5DF2\u590D\u5236\uFF0C\u751F\u6210\u66F4\u65B0\u65E5\u5FD7\u5E76\u53BB\u7C98\u8D34" : "\u5DF2\u590D\u5236\uFF0C\u53BB\u7C98\u8D34" : "\u5DF2\u590D\u5236\uFF0C\u751F\u6210\u65E5\u5FD7\u5E76\u6253\u5F00 Change Log"}
       </button>
-      ${G()}
+      ${renderHelpManualLink()}
     </div>
-  `}function Be(){if(!n)return"";let e=U(c),t=n.selection.status==="valid",o=!!n.binding,a=!!n.pageUpdateLogBinding,i=!!n.projectUpdateLogBinding,l=n.componentUpdate.status==="checking"||n.componentUpdate.status==="updating",u=n.componentUpdate.status==="update-available",k=n.stage==="generating"||l||u||!t||D(e)||!o||!a||!i,L=n.stage==="generating"?'<span class="loading-text">\u6B63\u5728\u751F\u6210</span>':l?"\u7EC4\u4EF6\u7248\u672C\u5904\u7406\u4E2D":u?"\u8BF7\u5148\u786E\u8BA4\u7EC4\u4EF6\u66F4\u65B0":n.binding&&n.pageUpdateLogBinding&&n.projectUpdateLogBinding?"\u751F\u6210\u5F52\u6863\u5185\u5BB9":"\u8BF7\u5148\u5B8C\u6210\u5173\u8054\u914D\u7F6E";return`
+  `;
+  }
+  function renderFooter() {
+    if (!snapshot) return "";
+    const errors = validateForm(form);
+    const selectionValid = snapshot.selection.status === "valid";
+    const targetReady = Boolean(snapshot.binding);
+    const pageUpdateLogReady = Boolean(snapshot.pageUpdateLogBinding);
+    const projectUpdateLogReady = Boolean(
+      snapshot.projectUpdateLogBinding
+    );
+    const componentBusy = snapshot.componentUpdate.status === "checking" || snapshot.componentUpdate.status === "updating";
+    const componentUpdatePending = snapshot.componentUpdate.status === "update-available";
+    const disabled = snapshot.stage === "generating" || snapshot.initializing || componentBusy || componentUpdatePending || !selectionValid || hasFormErrors(errors) || !targetReady || !pageUpdateLogReady || !projectUpdateLogReady;
+    const label = snapshot.stage === "generating" ? `<span class="loading-text">\u6B63\u5728\u751F\u6210</span>` : snapshot.initializing ? `<span class="loading-text">\u6B63\u5728\u68C0\u67E5\u63D2\u4EF6\u914D\u7F6E</span>` : componentBusy ? "\u7EC4\u4EF6\u7248\u672C\u5904\u7406\u4E2D" : componentUpdatePending ? "\u8BF7\u5148\u786E\u8BA4\u7EC4\u4EF6\u66F4\u65B0" : snapshot.binding && snapshot.pageUpdateLogBinding && snapshot.projectUpdateLogBinding ? "\u751F\u6210\u5F52\u6863\u5185\u5BB9" : "\u8BF7\u5148\u5B8C\u6210\u5173\u8054\u914D\u7F6E";
+    return `
     <div class="footer">
       <button
         class="button primary"
         type="button"
         data-action="generate"
-        ${k?"disabled":""}
-      >${L}</button>
-      ${G()}
+        ${disabled ? "disabled" : ""}
+      >${label}</button>
+      ${renderHelpManualLink()}
     </div>
-  `}function G(){return`
+  `;
+  }
+  function renderHelpManualLink() {
+    return `
     <button class="text-button help-manual-link" type="button" data-action="open-help-manual">
       \u67E5\u770B\u5E2E\u52A9\u624B\u518C
     </button>
-  `}function Oe(){if(!n)return"";let e=n.componentUpdate.status==="update-available";return`
-    ${n.error?`<div class="alert error" role="alert">${d(n.error)}</div>`:""}
-    ${n.notice?`<div class="alert notice">${d(n.notice)}</div>`:""}
-    ${e?`
+  `;
+  }
+  function renderMessages() {
+    if (!snapshot) return "";
+    const updateAvailable = snapshot.componentUpdate.status === "update-available";
+    return `
+    ${snapshot.error ? `<div class="alert error" role="alert">${escapeHtml(snapshot.error)}</div>` : ""}
+    ${snapshot.notice ? `<div class="alert notice">${escapeHtml(snapshot.notice)}</div>` : ""}
+    ${updateAvailable ? `
           <div class="alert component-update-alert" role="status">
             <span>\u68C0\u6D4B\u5230\u7EC4\u4EF6\u65B0\u7248\u672C\uFF0C\u786E\u8BA4\u66F4\u65B0\u540E\u518D\u7EE7\u7EED\u751F\u6210\u3002</span>
             <button class="text-button" type="button" data-action="open-settings">\u67E5\u770B</button>
           </div>
-        `:""}
-  `}function je(){if(!n)return"";let e=n.notice&&/企微|Webhook/.test(n.notice)?n.notice:void 0;return`
-    ${n.error?`<div class="alert error" role="alert">${d(n.error)}</div>`:""}
-    ${e?`<div class="alert notice">${d(e)}</div>`:""}
-  `}function Re(){document.querySelectorAll("input[name], textarea[name]").forEach(e=>{e.addEventListener("input",He),e.addEventListener("blur",De)}),document.querySelector('input[name="configImportFile"]')?.addEventListener("change",Ye),document.querySelectorAll("[data-action]").forEach(e=>{e.addEventListener("click",()=>We(e))})}function He(e){let t=e.currentTarget;if(t.name==="targetUrl"){b=t.value,ee(),W();return}if(t.name==="pageUpdateLogUrl"){m=t.value,n&&M.set(n.currentPageId,m),te(),W();return}if(t.name==="settingsChangelogUrl"){v=t.value,ne();return}if(t.name==="wecomWebhookUrl"){S=t.value,oe();return}if(t.name==="projectUpdateLogUrl"){$=t.value,z();return}if(t.name==="resourceLinkTitle"){x=t.value,F();return}if(t.name==="resourceLinkUrl"){A=t.value,F();return}if(t.name==="archiveMode"){c={...c,archiveMode:t.value==="image"?"image":"layer"},Z();return}if(X(t.name)){let o=t.value;c={...c,[t.name]:o},t.name==="bodyText"&&Ge(),Z(),Q(),W()}}function De(e){let t=e.currentTarget;if(t.name==="resourceLinkTitle"){C.add("linkTitle"),F();return}if(t.name==="resourceLinkUrl"){C.add("linkUrl"),F();return}X(t.name)&&(T.add(t.name),Q())}function We(e){switch(e.dataset.action){case"generate":T=new Set(["bodyText","linkTitle","linkUrl"]),s({type:"GENERATE",form:c});return;case"use-candidate":e.dataset.archiveKey&&(f=!0,s({type:"USE_CANDIDATE",archiveKey:e.dataset.archiveKey}),g());return;case"open-candidate":e.dataset.archiveKey&&s({type:"OPEN_CANDIDATE",archiveKey:e.dataset.archiveKey});return;case"configure-changelog":r="changelog",b=n?.binding?.targetUrl??"",g();return;case"clear-changelog-binding":b="",n?.binding&&s({type:"CLEAR_BINDING"}),g();return;case"open-resource-link":x=c.linkTitle,A=c.linkUrl,C=new Set,r="resource-link",g();return;case"clear-body-text":c={...c,bodyText:""},T.delete("bodyText"),J(),g();return;case"create-changelog":if(!n?.settings.changelogProjectUrl){r="settings",v="",g();return}s({type:"CREATE_CHANGELOG_CONTAINER"});return;case"open-bound":s({type:"OPEN_BOUND_TARGET"});return;case"reveal-page-update-log":s({type:"REVEAL_PAGE_UPDATE_LOG"});return;case"configure-page-update-log":p=r==="settings"?"settings":void 0,r="page-update-log",m=n?.pageUpdateLogBinding?.targetUrl??(n?M.get(n.currentPageId)??"":""),n&&M.set(n.currentPageId,m),g();return;case"auto-bind-page-update-log":p=r==="settings"?"settings":p,r="page-update-log-auto",s({type:"AUTO_BIND_PAGE_UPDATE_LOG"}),g();return;case"create-page-update-log":s({type:"CREATE_PAGE_UPDATE_LOG"});return;case"manual-page-update-log":r="page-update-log",m=n?.pageUpdateLogBinding?.targetUrl??(n?M.get(n.currentPageId)??"":""),g();return;case"open-settings":p=void 0,r="settings",v=n?.settings.changelogProjectUrl??"",g();return;case"export-config":s({type:"EXPORT_CONFIG"});return;case"import-config":document.querySelector('input[name="configImportFile"]')?.click();return;case"open-wecom":P="wecom",r=void 0,p=void 0,g();return;case"close-wecom":P="main",r=void 0,p=void 0,g();return;case"configure-wecom-webhook":p=r==="settings"?"settings":void 0,r="wecom-webhook",S="",g();return;case"open-changelog-project":s({type:"OPEN_CHANGELOG_PROJECT"});return;case"open-help-manual":s({type:"OPEN_HELP_MANUAL"});return;case"configure-changelog-project":p=r==="settings"?"settings":void 0,r="changelog-project",v=n?.settings.changelogProjectUrl??"",g();return;case"configure-project-update-log":p=r==="settings"?"settings":void 0,r="project-update-log",$=n?.projectUpdateLogBinding?.targetUrl??"",g();return;case"auto-bind-project-update-log":s({type:"AUTO_BIND_PROJECT_UPDATE_LOG"});return;case"reveal-project-update-log":s({type:"REVEAL_PROJECT_UPDATE_LOG"});return;case"open-project-update-log":s({type:"OPEN_PROJECT_UPDATE_LOG"});return;case"check-component-updates":s({type:"CHECK_COMPONENT_UPDATES"});return;case"confirm-wecom-send":{if(!n?.wecomWebhookConfigured||n.wecomSelection.status!=="valid")return;I=!0,s({type:"TEST_WECOM_RICH_MESSAGE"}),g();return}case"apply-component-updates":s({type:"APPLY_COMPONENT_UPDATES"});return;case"close-sheet":r=void 0,f=!1,p=void 0,g();return;case"save-sheet":if(r==="resource-link"){let o={...c,linkTitle:x,linkUrl:A},a=U(o);if(a.linkTitle||a.linkUrl){C=new Set(["linkTitle","linkUrl"]),g();return}c=o,T.delete("linkTitle"),T.delete("linkUrl"),J(),r=void 0,g()}else if(r==="changelog"){if(!E(b).ok){ee();return}f=!0,s({type:"BIND_TARGET",targetUrl:b}),g()}else if(r==="page-update-log"){if(!N(m).ok){te();return}f=!0,s({type:"BIND_PAGE_UPDATE_LOG",targetUrl:m}),g()}else if(r==="changelog-project"){if(!q(v).ok){ne();return}f=!0,s({type:"SAVE_SETTINGS",settings:{changelogProjectUrl:v}}),g()}else if(r==="wecom-webhook"){let o=S.trim(),a=_(o);if(!a.ok){oe();return}f=!0,s({type:"SAVE_WECOM_WEBHOOK",webhookUrl:a.url}),g()}else if(r==="project-update-log"){if(!N($).ok){z();return}f=!0,s({type:"BIND_PROJECT_UPDATE_LOG",targetUrl:$}),g()}return;case"open-target":s({type:"OPEN_TARGET"});return}}function z(){let e=document.querySelector("[data-project-update-log-error]"),t=document.querySelector('[name="projectUpdateLogUrl"]');if(!e||!t)return;let o=N($),a=o.ok?"":o.error;t.setAttribute("aria-invalid",String(!!a)),e.textContent=a,e.hidden=!a}function F(){let e=U({...c,linkTitle:x,linkUrl:A}),t=document.querySelector('[name="resourceLinkTitle"]'),o=document.querySelector('[name="resourceLinkUrl"]'),a=document.querySelector("[data-resource-link-title-error]"),i=document.querySelector("[data-resource-link-url-error]"),l=C.has("linkTitle")?e.linkTitle??"":"",u=C.has("linkUrl")?e.linkUrl??"":"";t&&t.setAttribute("aria-invalid",String(!!l)),o&&o.setAttribute("aria-invalid",String(!!u)),a&&(a.textContent=l,a.hidden=!l),i&&(i.textContent=u,i.hidden=!u)}function Ge(){let e=document.querySelector('[data-action="clear-body-text"]');e&&(e.disabled=c.bodyText.length===0)}function Z(){w!==void 0&&window.clearTimeout(w),w=window.setTimeout(()=>{w=void 0,s({type:"SAVE_FORM",form:c})},300)}function J(){w!==void 0&&(window.clearTimeout(w),w=void 0),s({type:"SAVE_FORM",form:c})}function s(e){parent.postMessage({pluginMessage:e},"*")}function qe(e){return e?`\u5B9A\u4F4D\u8282\u70B9 ${e}`:"\u6587\u4EF6\u9996\u9875"}function Ve(e){let t=new Date(e);return Number.isNaN(t.getTime())?"\u66F4\u65B0\u65F6\u95F4\u672A\u77E5":`${t.getFullYear()}/${String(t.getMonth()+1).padStart(2,"0")}/${String(t.getDate()).padStart(2,"0")}`}function Ke(e,t){let o=new Blob([t],{type:"application/json;charset=utf-8"}),a=URL.createObjectURL(o),i=document.createElement("a");i.href=a,i.download=e,i.style.display="none",document.body.appendChild(i),i.click(),i.remove(),window.setTimeout(()=>URL.revokeObjectURL(a),0)}async function Ye(e){let t=e.currentTarget,o=t.files?.[0];if(t.value="",!o)return;if(o.size>512*1024){window.alert("\u914D\u7F6E\u6587\u4EF6\u8D85\u8FC7 512 KB\uFF0C\u8BF7\u786E\u8BA4\u9009\u62E9\u4E86\u6B63\u786E\u7684\u6587\u4EF6\u3002");return}if(window.confirm("\u5BFC\u5165\u4F1A\u8986\u76D6\u5F53\u524D\u57FA\u7840\u8BBE\u7F6E\u548C\u4F01\u5FAE Webhook\uFF0C\u5E76\u5408\u5E76\u65E5\u5FD7\u7ED1\u5B9A\u8BB0\u5F55\u3002\u786E\u8BA4\u7EE7\u7EED\u5417\uFF1F"))try{s({type:"IMPORT_CONFIG",content:await o.text()})}catch{window.alert("\u65E0\u6CD5\u8BFB\u53D6\u914D\u7F6E\u6587\u4EF6\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002")}}function X(e){return["bodyText","linkTitle","linkUrl"].includes(e)}function d(e){return e.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;")}function h(e){return d(e)}function W(){let e=document.querySelector('[data-action="generate"]');if(!e||!n)return;let t=!!n.binding,o=!!n.pageUpdateLogBinding;e.disabled=n.stage==="generating"||n.selection.status!=="valid"||D(U(c))||!t||!o}function Q(){let e=U(c);["bodyText","linkTitle","linkUrl"].forEach(o=>{let a=document.querySelector(`[data-field-error="${o}"]`);if(!a)return;let i=T.has(o)?e[o]:void 0;a.textContent=i??"",a.hidden=!i})}function ee(){let e=document.querySelector("[data-target-error]"),t=document.querySelector('[name="targetUrl"]');if(!e||!t)return;let o=E(b),a=b.length>0&&!o.ok?o.error:"";t.setAttribute("aria-invalid",String(!!a)),e.textContent=a,e.hidden=!a}function te(){let e=document.querySelector("[data-page-update-log-error]"),t=document.querySelector('[name="pageUpdateLogUrl"]');if(!e||!t)return;let o=N(m),a=m.length>0&&!o.ok?o.error:"";t.setAttribute("aria-invalid",String(!!a)),e.textContent=a,e.hidden=!a}function ne(){let e=document.querySelector("[data-settings-error]"),t=document.querySelector('[name="settingsChangelogUrl"]');if(!e||!t)return;let o=q(v),a=o.ok?"":o.error;t.setAttribute("aria-invalid",String(!!a)),e.textContent=a,e.hidden=!a}function oe(){let e=document.querySelector("[data-wecom-webhook-error]"),t=document.querySelector('[name="wecomWebhookUrl"]');if(!e||!t)return;let o=S.trim(),a=_(o),i=a.ok?"":a.error;t.setAttribute("aria-invalid",String(!!i)),e.textContent=i,e.hidden=!i}async function Ze(e,t){await Je(e,{msgtype:"markdown_v2",markdown_v2:{content:t}})}async function Je(e,t){try{await fetch(e,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify(t)}),s({type:"WECOM_SEND_RESULT",ok:!0})}catch(o){s({type:"WECOM_SEND_RESULT",ok:!1,error:o instanceof Error?o.message:"\u6D4F\u89C8\u5668\u672A\u80FD\u53D1\u51FA\u4F01\u5FAE\u6D4B\u8BD5\u8BF7\u6C42"})}}function N(e){let t=E(e);return t.ok?t.target.nodeId?{ok:!0}:{ok:!1,error:"\u8BF7\u590D\u5236\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7\u7EC4\u4EF6\u5B9E\u4F8B\u7684 selection link\uFF0C\u94FE\u63A5\u4E2D\u9700\u8981\u5305\u542B node-id"}:t}function q(e){if(!e.trim())return{ok:!1,error:"\u8BF7\u7C98\u8D34\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u6587\u4EF6\u7684 Figma URL"};let t=E(e);return t.ok?{ok:!0}:t}function ze(){let e=document.querySelector("#app");if(!e)throw new Error("Missing app root");return e}})();
+        ` : ""}
+  `;
+  }
+  function renderWecomMessages() {
+    if (!snapshot) return "";
+    const relevantNotice = snapshot.notice && /企微|Webhook/.test(snapshot.notice) ? snapshot.notice : void 0;
+    return `
+    ${snapshot.error ? `<div class="alert error" role="alert">${escapeHtml(snapshot.error)}</div>` : ""}
+    ${relevantNotice ? `<div class="alert notice">${escapeHtml(relevantNotice)}</div>` : ""}
+  `;
+  }
+  function bindEvents() {
+    document.querySelectorAll(
+      "input[name], textarea[name]"
+    ).forEach((input) => {
+      input.addEventListener("input", handleInput);
+      input.addEventListener("blur", handleBlur);
+    });
+    document.querySelector(
+      'input[name="configImportFile"]'
+    )?.addEventListener("change", handleConfigImportFile);
+    document.querySelectorAll("[data-action]").forEach((element) => {
+      element.addEventListener("click", () => handleAction(element));
+    });
+  }
+  function handleInput(event) {
+    const input = event.currentTarget;
+    if (input.name === "targetUrl") {
+      targetUrl = input.value;
+      updateTargetValidation();
+      updateGenerateButton();
+      return;
+    }
+    if (input.name === "pageUpdateLogUrl") {
+      pageUpdateLogUrl = input.value;
+      if (snapshot) {
+        pageUpdateLogUrls.set(snapshot.currentPageId, pageUpdateLogUrl);
+      }
+      updatePageUpdateLogValidation();
+      updateGenerateButton();
+      return;
+    }
+    if (input.name === "settingsChangelogUrl") {
+      settingsChangelogUrl = input.value;
+      updateSettingsValidation();
+      return;
+    }
+    if (input.name === "wecomRobotName") {
+      wecomRobotName = input.value;
+      return;
+    }
+    if (input.name === "wecomRobotWebhookUrl") {
+      wecomRobotWebhookUrl = input.value;
+      updateWecomRobotWebhookValidation();
+      return;
+    }
+    if (input.name === "initialChangelogCustomName") {
+      initialChangelogCustomName = input.value;
+      updateInitialChangelogNameValidation();
+      return;
+    }
+    if (input.name === "initialChangelogNameMode") {
+      initialChangelogNameMode = input.value === "custom" ? "custom" : "frame";
+      initialChangelogNameTouched = false;
+      render();
+      return;
+    }
+    if (input.name === "initialChangelogBodyText") {
+      initialChangelogBodyText = input.value;
+      updateInitialChangelogBodyTextValidation();
+      return;
+    }
+    if (input.name === "initialChangelogInsertUpdateLogs") {
+      initialChangelogInsertUpdateLogs = input.value === "true";
+      return;
+    }
+    if (input.name === "wecomRobotSelection") {
+      if (input.checked) {
+        selectedWecomRobotIds.add(input.value);
+      } else {
+        selectedWecomRobotIds.delete(input.value);
+      }
+      updateWecomSendButton();
+      return;
+    }
+    if (input.name === "projectUpdateLogUrl") {
+      projectUpdateLogUrl = input.value;
+      updateProjectUpdateLogValidation();
+      return;
+    }
+    if (input.name === "resourceLinkTitle") {
+      resourceLinkTitle = input.value;
+      updateResourceLinkValidation();
+      return;
+    }
+    if (input.name === "resourceLinkUrl") {
+      resourceLinkUrl = input.value;
+      updateResourceLinkValidation();
+      return;
+    }
+    if (input.name === "initialChangelogBodyText") {
+      initialChangelogBodyTextTouched = true;
+      updateInitialChangelogBodyTextValidation();
+      return;
+    }
+    if (input.name === "archiveMode") {
+      form = {
+        ...form,
+        archiveMode: input.value === "image" ? "image" : "layer"
+      };
+      scheduleSave();
+      return;
+    }
+    if (input.name === "logNameMode") {
+      form = {
+        ...form,
+        logNameMode: input.value === "custom" ? "custom" : "frame"
+      };
+      if (form.logNameMode === "frame") {
+        touched.delete("customLogName");
+      }
+      scheduleSave(true);
+      render();
+      return;
+    }
+    if (isFormKey(input.name)) {
+      const value = input.value;
+      form = { ...form, [input.name]: value };
+      if (input.name === "bodyText") {
+        updateBodyTextClearButton();
+      }
+      scheduleSave(input.name === "customLogName");
+      updateVisibleFormErrors();
+      updateGenerateButton();
+    }
+  }
+  function handleBlur(event) {
+    const input = event.currentTarget;
+    if (input.name === "resourceLinkTitle") {
+      resourceLinkTouched.add("linkTitle");
+      updateResourceLinkValidation();
+      return;
+    }
+    if (input.name === "resourceLinkUrl") {
+      resourceLinkTouched.add("linkUrl");
+      updateResourceLinkValidation();
+      return;
+    }
+    if (isFormKey(input.name)) {
+      touched.add(input.name);
+      updateVisibleFormErrors();
+    }
+  }
+  function handleAction(element) {
+    const action = element.dataset.action;
+    switch (action) {
+      case "generate":
+        touched = /* @__PURE__ */ new Set([
+          "bodyText",
+          "linkTitle",
+          "linkUrl",
+          "customLogName"
+        ]);
+        post({
+          type: "GENERATE",
+          form
+        });
+        return;
+      case "use-candidate":
+        if (element.dataset.archiveKey) {
+          savingSheet = true;
+          post({
+            type: "USE_CANDIDATE",
+            archiveKey: element.dataset.archiveKey
+          });
+          render();
+        }
+        return;
+      case "open-candidate":
+        if (element.dataset.archiveKey) {
+          post({
+            type: "OPEN_CANDIDATE",
+            archiveKey: element.dataset.archiveKey
+          });
+        }
+        return;
+      case "configure-changelog":
+        activeSheet = "changelog";
+        targetUrl = snapshot?.binding?.targetUrl ?? "";
+        render();
+        return;
+      case "clear-changelog-binding":
+        targetUrl = "";
+        if (snapshot?.binding) {
+          post({ type: "CLEAR_BINDING" });
+        }
+        render();
+        return;
+      case "open-resource-link":
+        resourceLinkTitle = form.linkTitle;
+        resourceLinkUrl = form.linkUrl;
+        resourceLinkTouched = /* @__PURE__ */ new Set();
+        activeSheet = "resource-link";
+        render();
+        return;
+      case "clear-body-text":
+        form = { ...form, bodyText: "" };
+        touched.delete("bodyText");
+        saveFormImmediately();
+        render();
+        return;
+      case "create-changelog":
+        if (!snapshot?.settings.changelogProjectUrl) {
+          activeSheet = "settings";
+          settingsChangelogUrl = "";
+          render();
+          return;
+        }
+        initialChangelogNameMode = form.logNameMode;
+        initialChangelogCustomName = form.customLogName;
+        initialChangelogNameTouched = false;
+        initialChangelogBodyText = "\u521D\u59CB\u7248\u672C";
+        initialChangelogBodyTextTouched = false;
+        initialChangelogInsertUpdateLogs = false;
+        activeSheet = "initial-changelog";
+        render();
+        return;
+      case "confirm-create-initial-changelog":
+        initialChangelogNameTouched = true;
+        initialChangelogBodyTextTouched = true;
+        if (initialChangelogNameMode === "custom" && !initialChangelogCustomName.trim()) {
+          updateInitialChangelogNameValidation();
+          return;
+        }
+        if (!initialChangelogBodyText.trim()) {
+          updateInitialChangelogBodyTextValidation();
+          return;
+        }
+        createInitialChangelog();
+        return;
+      case "open-bound":
+        post({ type: "OPEN_BOUND_TARGET" });
+        return;
+      case "reveal-page-update-log":
+        post({ type: "REVEAL_PAGE_UPDATE_LOG" });
+        return;
+      case "configure-page-update-log":
+        sheetReturnTarget = activeSheet === "settings" ? "settings" : void 0;
+        activeSheet = "page-update-log";
+        pageUpdateLogUrl = snapshot?.pageUpdateLogBinding?.targetUrl ?? (snapshot ? pageUpdateLogUrls.get(snapshot.currentPageId) ?? "" : "");
+        if (snapshot) {
+          pageUpdateLogUrls.set(snapshot.currentPageId, pageUpdateLogUrl);
+        }
+        render();
+        return;
+      case "auto-bind-page-update-log":
+        sheetReturnTarget = activeSheet === "settings" ? "settings" : sheetReturnTarget;
+        activeSheet = "page-update-log-auto";
+        post({ type: "AUTO_BIND_PAGE_UPDATE_LOG" });
+        render();
+        return;
+      case "create-page-update-log":
+        post({ type: "CREATE_PAGE_UPDATE_LOG" });
+        return;
+      case "manual-page-update-log":
+        activeSheet = "page-update-log";
+        pageUpdateLogUrl = snapshot?.pageUpdateLogBinding?.targetUrl ?? (snapshot ? pageUpdateLogUrls.get(snapshot.currentPageId) ?? "" : "");
+        render();
+        return;
+      case "open-settings":
+        sheetReturnTarget = void 0;
+        activeSheet = "settings";
+        settingsChangelogUrl = snapshot?.settings.changelogProjectUrl ?? "";
+        render();
+        return;
+      case "export-config":
+        post({ type: "EXPORT_CONFIG" });
+        return;
+      case "import-config":
+        document.querySelector(
+          'input[name="configImportFile"]'
+        )?.click();
+        return;
+      case "open-wecom":
+        activeView = "wecom";
+        activeSheet = void 0;
+        sheetReturnTarget = void 0;
+        selectedWecomRobotIds = /* @__PURE__ */ new Set();
+        post({ type: "SET_WECOM_VIEW_ACTIVE", active: true });
+        render();
+        return;
+      case "close-wecom":
+        activeView = "main";
+        activeSheet = void 0;
+        sheetReturnTarget = void 0;
+        selectedWecomRobotIds = /* @__PURE__ */ new Set();
+        post({ type: "SET_WECOM_VIEW_ACTIVE", active: false });
+        render();
+        return;
+      case "manage-wecom-robots":
+        activeSheet = "wecom-robots";
+        editingWecomRobotId = void 0;
+        wecomRobotName = "";
+        wecomRobotWebhookUrl = "";
+        render();
+        return;
+      case "add-wecom-robot":
+        editingWecomRobotId = "";
+        wecomRobotName = "";
+        wecomRobotWebhookUrl = "";
+        render();
+        return;
+      case "edit-wecom-robot": {
+        const robot = snapshot?.wecomRobots.find(
+          (item) => item.id === element.dataset.robotId
+        );
+        if (!robot) return;
+        editingWecomRobotId = robot.id;
+        wecomRobotName = robot.name;
+        wecomRobotWebhookUrl = robot.webhookUrl;
+        render();
+        return;
+      }
+      case "cancel-wecom-robot-edit":
+        editingWecomRobotId = void 0;
+        wecomRobotName = "";
+        wecomRobotWebhookUrl = "";
+        render();
+        return;
+      case "save-wecom-robot": {
+        const validation = validateWecomWebhookUrl(
+          wecomRobotWebhookUrl
+        );
+        if (!validation.ok) {
+          updateWecomRobotWebhookValidation();
+          return;
+        }
+        const duplicate = snapshot ? hasDuplicateWecomWebhook(
+          snapshot.wecomRobots,
+          validation.url,
+          editingWecomRobotId
+        ) : false;
+        if (duplicate) {
+          window.alert("\u8BE5 Webhook \u5730\u5740\u5DF2\u7ECF\u7ED1\u5B9A\u5230\u5176\u4ED6\u7FA4\u673A\u5668\u4EBA\u3002");
+          return;
+        }
+        savingSheet = true;
+        post({
+          type: "UPSERT_WECOM_ROBOT",
+          robotId: editingWecomRobotId || void 0,
+          name: wecomRobotName,
+          webhookUrl: validation.url
+        });
+        render();
+        return;
+      }
+      case "delete-wecom-robot": {
+        const robot = snapshot?.wecomRobots.find(
+          (item) => item.id === element.dataset.robotId
+        );
+        if (!robot || !window.confirm(
+          `\u786E\u8BA4\u5220\u9664\u201C${robot.name}\u201D\u5417\uFF1F\u5220\u9664\u540E\u9700\u8981\u91CD\u65B0\u5F55\u5165 Webhook \u624D\u80FD\u6062\u590D\u3002`
+        )) {
+          return;
+        }
+        savingSheet = true;
+        post({
+          type: "DELETE_WECOM_ROBOT",
+          robotId: robot.id
+        });
+        render();
+        return;
+      }
+      case "open-changelog-project":
+        post({ type: "OPEN_CHANGELOG_PROJECT" });
+        return;
+      case "open-help-manual":
+        post({ type: "OPEN_HELP_MANUAL" });
+        return;
+      case "configure-changelog-project":
+        sheetReturnTarget = activeSheet === "settings" ? "settings" : void 0;
+        activeSheet = "changelog-project";
+        settingsChangelogUrl = snapshot?.settings.changelogProjectUrl ?? "";
+        render();
+        return;
+      case "configure-project-update-log":
+        sheetReturnTarget = activeSheet === "settings" ? "settings" : void 0;
+        activeSheet = "project-update-log";
+        projectUpdateLogUrl = snapshot?.projectUpdateLogBinding?.targetUrl ?? "";
+        render();
+        return;
+      case "auto-bind-project-update-log":
+        post({ type: "AUTO_BIND_PROJECT_UPDATE_LOG" });
+        return;
+      case "reveal-project-update-log":
+        post({ type: "REVEAL_PROJECT_UPDATE_LOG" });
+        return;
+      case "open-project-update-log":
+        post({ type: "OPEN_PROJECT_UPDATE_LOG" });
+        return;
+      case "check-component-updates":
+        post({ type: "CHECK_COMPONENT_UPDATES" });
+        return;
+      case "confirm-wecom-send": {
+        if (selectedWecomRobotIds.size === 0 || !snapshot || snapshot.wecomSelection.status !== "valid") {
+          return;
+        }
+        wecomRequestPending = true;
+        post({
+          type: "SEND_WECOM_RICH_MESSAGE",
+          robotIds: [...selectedWecomRobotIds]
+        });
+        render();
+        return;
+      }
+      case "apply-component-updates":
+        post({ type: "APPLY_COMPONENT_UPDATES" });
+        return;
+      case "close-sheet":
+        activeSheet = void 0;
+        savingSheet = false;
+        sheetReturnTarget = void 0;
+        editingWecomRobotId = void 0;
+        initialChangelogNameTouched = false;
+        initialChangelogBodyTextTouched = false;
+        render();
+        return;
+      case "save-sheet":
+        if (activeSheet === "resource-link") {
+          const nextForm = {
+            ...form,
+            linkTitle: resourceLinkTitle,
+            linkUrl: resourceLinkUrl
+          };
+          const errors = validateForm(nextForm);
+          if (errors.linkTitle || errors.linkUrl) {
+            resourceLinkTouched = /* @__PURE__ */ new Set(["linkTitle", "linkUrl"]);
+            render();
+            return;
+          }
+          form = nextForm;
+          touched.delete("linkTitle");
+          touched.delete("linkUrl");
+          saveFormImmediately();
+          activeSheet = void 0;
+          render();
+        } else if (activeSheet === "changelog") {
+          const parsed = parseFigmaTargetUrlDetailed(targetUrl);
+          if (!parsed.ok) {
+            updateTargetValidation();
+            return;
+          }
+          savingSheet = true;
+          post({ type: "BIND_TARGET", targetUrl });
+          render();
+        } else if (activeSheet === "page-update-log") {
+          const validation = validatePageUpdateLogUrl(pageUpdateLogUrl);
+          if (!validation.ok) {
+            updatePageUpdateLogValidation();
+            return;
+          }
+          savingSheet = true;
+          post({
+            type: "BIND_PAGE_UPDATE_LOG",
+            targetUrl: pageUpdateLogUrl
+          });
+          render();
+        } else if (activeSheet === "changelog-project") {
+          const validation = validateRequiredFigmaUrl(
+            settingsChangelogUrl
+          );
+          if (!validation.ok) {
+            updateSettingsValidation();
+            return;
+          }
+          savingSheet = true;
+          post({
+            type: "SAVE_SETTINGS",
+            settings: {
+              changelogProjectUrl: settingsChangelogUrl
+            }
+          });
+          render();
+        } else if (activeSheet === "project-update-log") {
+          const validation = validatePageUpdateLogUrl(
+            projectUpdateLogUrl
+          );
+          if (!validation.ok) {
+            updateProjectUpdateLogValidation();
+            return;
+          }
+          savingSheet = true;
+          post({
+            type: "BIND_PROJECT_UPDATE_LOG",
+            targetUrl: projectUpdateLogUrl
+          });
+          render();
+        }
+        return;
+      case "open-target":
+        post({ type: "OPEN_TARGET" });
+        return;
+    }
+  }
+  function updateProjectUpdateLogValidation() {
+    const errorElement = document.querySelector(
+      "[data-project-update-log-error]"
+    );
+    const input = document.querySelector(
+      '[name="projectUpdateLogUrl"]'
+    );
+    if (!errorElement || !input) return;
+    const validation = validatePageUpdateLogUrl(projectUpdateLogUrl);
+    const message = validation.ok ? "" : validation.error;
+    input.setAttribute("aria-invalid", String(Boolean(message)));
+    errorElement.textContent = message;
+    errorElement.hidden = !message;
+  }
+  function updateResourceLinkValidation() {
+    const errors = validateForm({
+      ...form,
+      linkTitle: resourceLinkTitle,
+      linkUrl: resourceLinkUrl
+    });
+    const titleInput = document.querySelector(
+      '[name="resourceLinkTitle"]'
+    );
+    const urlInput = document.querySelector(
+      '[name="resourceLinkUrl"]'
+    );
+    const titleError = document.querySelector(
+      "[data-resource-link-title-error]"
+    );
+    const urlError = document.querySelector(
+      "[data-resource-link-url-error]"
+    );
+    const titleMessage = resourceLinkTouched.has("linkTitle") ? errors.linkTitle ?? "" : "";
+    const urlMessage = resourceLinkTouched.has("linkUrl") ? errors.linkUrl ?? "" : "";
+    if (titleInput) {
+      titleInput.setAttribute(
+        "aria-invalid",
+        String(Boolean(titleMessage))
+      );
+    }
+    if (urlInput) {
+      urlInput.setAttribute(
+        "aria-invalid",
+        String(Boolean(urlMessage))
+      );
+    }
+    if (titleError) {
+      titleError.textContent = titleMessage;
+      titleError.hidden = !titleMessage;
+    }
+    if (urlError) {
+      urlError.textContent = urlMessage;
+      urlError.hidden = !urlMessage;
+    }
+  }
+  function updateBodyTextClearButton() {
+    const button = document.querySelector(
+      '[data-action="clear-body-text"]'
+    );
+    if (button) {
+      button.disabled = form.bodyText.length === 0;
+    }
+  }
+  function updateInitialChangelogNameValidation() {
+    const error = document.querySelector(
+      "[data-initial-changelog-name-error]"
+    );
+    const input = document.querySelector(
+      '[name="initialChangelogCustomName"]'
+    );
+    if (!error || !input) return;
+    const message = initialChangelogNameTouched && !initialChangelogCustomName.trim() ? "\u8BF7\u8F93\u5165\u7528\u4E8E\u65E5\u5FD7\u8BB0\u5F55\u7684\u540D\u79F0" : "";
+    error.textContent = message;
+    error.hidden = !message;
+    input.setAttribute("aria-invalid", String(Boolean(message)));
+  }
+  function updateInitialChangelogBodyTextValidation() {
+    const error = document.querySelector(
+      "[data-initial-changelog-body-error]"
+    );
+    const input = document.querySelector(
+      '[name="initialChangelogBodyText"]'
+    );
+    if (!error || !input) return;
+    const message = initialChangelogBodyTextTouched && !initialChangelogBodyText.trim() ? "\u8BF7\u8F93\u5165\u521D\u59CB\u7248\u672C\u7684\u66F4\u65B0\u5185\u5BB9" : "";
+    error.textContent = message;
+    error.hidden = !message;
+    input.setAttribute("aria-invalid", String(Boolean(message)));
+  }
+  function createInitialChangelog() {
+    const initialForm = {
+      logNameMode: initialChangelogNameMode,
+      customLogName: initialChangelogNameMode === "custom" ? initialChangelogCustomName.trim() : "",
+      bodyText: initialChangelogBodyText.trim(),
+      insertUpdateLogs: initialChangelogInsertUpdateLogs
+    };
+    form = {
+      ...form,
+      logNameMode: initialForm.logNameMode,
+      customLogName: initialForm.customLogName
+    };
+    touched.delete("customLogName");
+    saveFormImmediately();
+    activeSheet = void 0;
+    initialChangelogNameTouched = false;
+    initialChangelogBodyTextTouched = false;
+    post({
+      type: "CREATE_CHANGELOG_CONTAINER",
+      form: initialForm
+    });
+    render();
+  }
+  function scheduleSave(persistLogName = false) {
+    if (saveTimer !== void 0) window.clearTimeout(saveTimer);
+    pendingLogNameSave ||= persistLogName;
+    const ownerFrameId = snapshot?.selection.ownerFrameId;
+    const formToSave = form;
+    saveTimer = window.setTimeout(() => {
+      saveTimer = void 0;
+      const shouldPersistLogName = pendingLogNameSave;
+      pendingLogNameSave = false;
+      post({
+        type: "SAVE_FORM",
+        form: formToSave,
+        ownerFrameId,
+        persistLogName: shouldPersistLogName
+      });
+    }, 300);
+  }
+  function saveFormImmediately() {
+    const shouldPersistLogName = pendingLogNameSave;
+    pendingLogNameSave = false;
+    if (saveTimer !== void 0) {
+      window.clearTimeout(saveTimer);
+      saveTimer = void 0;
+    }
+    post({
+      type: "SAVE_FORM",
+      form,
+      ownerFrameId: snapshot?.selection.ownerFrameId,
+      persistLogName: shouldPersistLogName
+    });
+  }
+  function post(message) {
+    parent.postMessage({ pluginMessage: message }, "*");
+  }
+  function targetLocation(nodeId) {
+    return nodeId ? `\u5B9A\u4F4D\u8282\u70B9 ${nodeId}` : "\u6587\u4EF6\u9996\u9875";
+  }
+  function formatUpdatedAt(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "\u66F4\u65B0\u65F6\u95F4\u672A\u77E5";
+    return `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, "0")}/${String(date.getDate()).padStart(2, "0")}`;
+  }
+  function downloadConfigFile(filename, content) {
+    const blob = new Blob([content], {
+      type: "application/json;charset=utf-8"
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.style.display = "none";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+  async function handleConfigImportFile(event) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    if (file.size > 512 * 1024) {
+      window.alert("\u914D\u7F6E\u6587\u4EF6\u8D85\u8FC7 512 KB\uFF0C\u8BF7\u786E\u8BA4\u9009\u62E9\u4E86\u6B63\u786E\u7684\u6587\u4EF6\u3002");
+      return;
+    }
+    const confirmed = window.confirm(
+      "\u5BFC\u5165\u4F1A\u8986\u76D6\u5F53\u524D\u57FA\u7840\u8BBE\u7F6E\u548C\u4F01\u5FAE Webhook\uFF0C\u5E76\u5408\u5E76\u65E5\u5FD7\u7ED1\u5B9A\u8BB0\u5F55\u3002\u786E\u8BA4\u7EE7\u7EED\u5417\uFF1F"
+    );
+    if (!confirmed) return;
+    try {
+      post({
+        type: "IMPORT_CONFIG",
+        content: await file.text()
+      });
+    } catch {
+      window.alert("\u65E0\u6CD5\u8BFB\u53D6\u914D\u7F6E\u6587\u4EF6\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002");
+    }
+  }
+  function isFormKey(value) {
+    return [
+      "bodyText",
+      "linkTitle",
+      "linkUrl",
+      "customLogName"
+    ].includes(value);
+  }
+  function escapeHtml(value) {
+    return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
+  }
+  function escapeAttribute(value) {
+    return escapeHtml(value);
+  }
+  function updateGenerateButton() {
+    const button = document.querySelector(
+      '[data-action="generate"]'
+    );
+    if (!button || !snapshot) return;
+    const targetReady = Boolean(snapshot.binding);
+    const pageUpdateLogReady = Boolean(snapshot.pageUpdateLogBinding);
+    button.disabled = snapshot.stage === "generating" || snapshot.initializing || snapshot.selection.status !== "valid" || hasFormErrors(validateForm(form)) || !targetReady || !pageUpdateLogReady;
+  }
+  function updateWecomSendButton() {
+    const button = document.querySelector(
+      '[data-action="confirm-wecom-send"]'
+    );
+    if (!button || !snapshot) return;
+    const busy = wecomRequestPending || Boolean(snapshot.wecomSending);
+    button.disabled = busy || selectedWecomRobotIds.size === 0 || !snapshot.projectUpdateLogBinding || snapshot.wecomSelection.status !== "valid";
+    button.textContent = busy ? "\u6B63\u5728\u53D1\u9001" : selectedWecomRobotIds.size > 0 ? `\u786E\u8BA4\u53D1\u9001\u81F3 ${selectedWecomRobotIds.size} \u4E2A\u7FA4` : "\u786E\u8BA4\u53D1\u9001";
+  }
+  function updateVisibleFormErrors() {
+    const errors = validateForm(form);
+    const keys = [
+      "bodyText",
+      "linkTitle",
+      "linkUrl",
+      "customLogName"
+    ];
+    keys.forEach((key) => {
+      const element = document.querySelector(
+        `[data-field-error="${key}"]`
+      );
+      if (!element) return;
+      const message = touched.has(key) ? errors[key] : void 0;
+      element.textContent = message ?? "";
+      element.hidden = !message;
+    });
+  }
+  function updateTargetValidation() {
+    const errorElement = document.querySelector("[data-target-error]");
+    const input = document.querySelector('[name="targetUrl"]');
+    if (!errorElement || !input) return;
+    const validation = parseFigmaTargetUrlDetailed(targetUrl);
+    const message = targetUrl.length > 0 && !validation.ok ? validation.error : "";
+    input.setAttribute("aria-invalid", String(Boolean(message)));
+    errorElement.textContent = message;
+    errorElement.hidden = !message;
+  }
+  function updatePageUpdateLogValidation() {
+    const errorElement = document.querySelector(
+      "[data-page-update-log-error]"
+    );
+    const input = document.querySelector(
+      '[name="pageUpdateLogUrl"]'
+    );
+    if (!errorElement || !input) return;
+    const validation = validatePageUpdateLogUrl(pageUpdateLogUrl);
+    const message = pageUpdateLogUrl.length > 0 && !validation.ok ? validation.error : "";
+    input.setAttribute("aria-invalid", String(Boolean(message)));
+    errorElement.textContent = message;
+    errorElement.hidden = !message;
+  }
+  function updateSettingsValidation() {
+    const errorElement = document.querySelector("[data-settings-error]");
+    const input = document.querySelector(
+      '[name="settingsChangelogUrl"]'
+    );
+    if (!errorElement || !input) return;
+    const validation = validateRequiredFigmaUrl(settingsChangelogUrl);
+    const message = validation.ok ? "" : validation.error;
+    input.setAttribute("aria-invalid", String(Boolean(message)));
+    errorElement.textContent = message;
+    errorElement.hidden = !message;
+  }
+  function updateWecomRobotWebhookValidation() {
+    const errorElement = document.querySelector(
+      "[data-wecom-robot-webhook-error]"
+    );
+    const input = document.querySelector(
+      '[name="wecomRobotWebhookUrl"]'
+    );
+    if (!errorElement || !input) return;
+    const value = wecomRobotWebhookUrl.trim();
+    const validation = validateWecomWebhookUrl(value);
+    const message = validation.ok ? "" : validation.error;
+    input.setAttribute("aria-invalid", String(Boolean(message)));
+    errorElement.textContent = message;
+    errorElement.hidden = !message;
+  }
+  async function sendWecomRichMessage(targets, content) {
+    try {
+      const results = await Promise.allSettled(
+        targets.map(
+          (target) => sendWecomPayload(target.webhookUrl, {
+            msgtype: "markdown_v2",
+            markdown_v2: { content }
+          })
+        )
+      );
+      const failure = results.find(
+        (result) => result.status === "rejected"
+      );
+      if (failure) throw failure.reason;
+      post({ type: "WECOM_SEND_RESULT", ok: true });
+    } catch (error) {
+      post({
+        type: "WECOM_SEND_RESULT",
+        ok: false,
+        error: error instanceof Error ? error.message : "\u6D4F\u89C8\u5668\u672A\u80FD\u53D1\u51FA\u4F01\u5FAE\u6D88\u606F\u8BF7\u6C42"
+      });
+    }
+  }
+  async function sendWecomPayload(webhookUrl, payload) {
+    await fetch(webhookUrl, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {
+        "Content-Type": "text/plain;charset=UTF-8"
+      },
+      body: JSON.stringify(payload)
+    });
+  }
+  function validatePageUpdateLogUrl(value) {
+    const result = parseFigmaTargetUrlDetailed(value);
+    if (!result.ok) return result;
+    if (!result.target.nodeId) {
+      return {
+        ok: false,
+        error: "\u8BF7\u590D\u5236\u529F\u80FD\u6A21\u5757\u66F4\u65B0\u65E5\u5FD7\u7EC4\u4EF6\u5B9E\u4F8B\u7684 selection link\uFF0C\u94FE\u63A5\u4E2D\u9700\u8981\u5305\u542B node-id"
+      };
+    }
+    return { ok: true };
+  }
+  function validateRequiredFigmaUrl(value) {
+    if (!value.trim()) {
+      return {
+        ok: false,
+        error: "\u8BF7\u7C98\u8D34\u539F\u578B\u53D8\u66F4\u65E5\u5FD7\u6587\u4EF6\u7684 Figma URL"
+      };
+    }
+    const result = parseFigmaTargetUrlDetailed(value);
+    return result.ok ? { ok: true } : result;
+  }
+  function requireAppRoot() {
+    const element = document.querySelector("#app");
+    if (!element) throw new Error("Missing app root");
+    return element;
+  }
+})();
+//# sourceMappingURL=ui.js.map
 </script>
   </body>
 </html>

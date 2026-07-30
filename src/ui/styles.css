@@ -454,18 +454,52 @@ textarea {
 }
 
 .textarea-shell {
-  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.textarea-shell:hover {
+  border-color: var(--border-strong);
+}
+
+.textarea-shell:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+
+.textarea-shell.invalid {
+  border-color: var(--danger);
 }
 
 .textarea-shell textarea {
   display: block;
-  padding-bottom: 38px;
+  border: 0;
+  border-radius: 0;
+  padding-bottom: 9px;
+  box-shadow: none;
+}
+
+.textarea-shell textarea:hover,
+.textarea-shell textarea:focus,
+.textarea-shell textarea[aria-invalid="true"] {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.textarea-action-row {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 8px 6px;
 }
 
 .textarea-clear-action {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
   padding: 3px 5px;
   border-radius: 4px;
   background: var(--bg);
@@ -483,22 +517,33 @@ textarea {
   gap: 9px;
 }
 
+.log-name-field,
 .archive-mode-field {
   padding: 0;
   border: 0;
+}
+
+.log-name-field {
+  margin: 0 0 16px;
+}
+
+.archive-mode-field {
   margin: 16px 0 0;
 }
 
+.log-name-field legend,
 .archive-mode-field legend {
   margin-bottom: 8px;
 }
 
+.log-name-options,
 .archive-mode-options {
   display: flex;
   align-items: center;
   gap: 20px;
 }
 
+.log-name-option,
 .archive-mode-option {
   position: relative;
   display: flex;
@@ -538,6 +583,7 @@ textarea {
   visibility: visible;
 }
 
+.log-name-option input,
 .archive-mode-option input {
   width: 14px;
   height: 14px;
@@ -550,21 +596,29 @@ textarea {
   accent-color: var(--text);
 }
 
+.log-name-option input:hover,
+.log-name-option input:focus,
 .archive-mode-option input:hover,
 .archive-mode-option input:focus {
   border-color: transparent;
   box-shadow: none;
 }
 
+.log-name-option input:focus-visible,
 .archive-mode-option input:focus-visible {
   outline: 0;
   box-shadow: 0 0 0 2px var(--focus);
 }
 
+.log-name-option span,
 .archive-mode-option span {
   color: var(--text);
   font-size: 12px;
   line-height: 1.4;
+}
+
+.log-name-custom-field {
+  margin-top: 10px;
 }
 
 .resource-link-trigger {
@@ -894,6 +948,41 @@ textarea[aria-invalid="true"] {
   flex: 1;
 }
 
+.initial-log-name-field {
+  margin-bottom: 14px;
+}
+
+.initial-changelog-sheet .sheet-head {
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--border);
+}
+
+.initial-log-name-input {
+  margin-top: 9px;
+}
+
+.initial-log-name-input input[readonly] {
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+.initial-changelog-body-field > .label {
+  display: block;
+  margin-bottom: 7px;
+}
+
+.initial-changelog-body-field textarea {
+  min-height: 108px;
+}
+
+.initial-update-log-field {
+  margin-top: 14px;
+}
+
+.initial-changelog-sheet .sheet-actions .button {
+  flex: 1;
+}
+
 .field-hint {
   display: block;
   margin-top: 6px;
@@ -928,6 +1017,10 @@ textarea[aria-invalid="true"] {
 
 .component-update-alert .text-button {
   flex: 0 0 auto;
+}
+
+.startup-check {
+  margin: 14px 0 4px;
 }
 
 .configuration-reminder {
@@ -1063,6 +1156,139 @@ textarea[aria-invalid="true"] {
   margin-top: 12px;
 }
 
+.wecom-robot-options {
+  display: grid;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.wecom-robot-option {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.wecom-robot-option:hover {
+  background: var(--bg-tertiary);
+}
+
+.wecom-robot-option input {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--brand);
+}
+
+.wecom-robot-option span {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wecom-empty-robots {
+  display: grid;
+  gap: 3px;
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--bg-tertiary);
+}
+
+.wecom-empty-robots strong,
+.wecom-empty-robots span {
+  font-size: 11px;
+}
+
+.wecom-empty-robots span {
+  color: var(--text-secondary);
+}
+
+.wecom-robot-manager,
+.wecom-robot-editor {
+  display: grid;
+  gap: 12px;
+}
+
+.wecom-robot-manager-summary,
+.sheet-inline-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.wecom-robot-manager-summary > span {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.wecom-robot-list {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+
+.wecom-robot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  background: var(--bg-secondary);
+}
+
+.wecom-robot-row + .wecom-robot-row {
+  border-top: 1px solid var(--border);
+}
+
+.wecom-robot-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.wecom-robot-copy strong,
+.wecom-robot-copy span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wecom-robot-copy strong {
+  font-size: 12px;
+}
+
+.wecom-robot-copy span {
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.wecom-robot-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 7px;
+}
+
+.sheet-empty {
+  padding: 18px 12px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  text-align: center;
+}
+
+.sheet-inline-actions {
+  justify-content: flex-end;
+}
+
 .wecom-selection-state {
   display: grid;
   gap: 4px;
@@ -1078,6 +1304,10 @@ textarea[aria-invalid="true"] {
 
 .wecom-selection-state.invalid {
   background: var(--danger-bg);
+}
+
+.wecom-selection-state.checking {
+  background: color-mix(in srgb, var(--brand) 9%, var(--bg-tertiary));
 }
 
 .wecom-selection-state strong {

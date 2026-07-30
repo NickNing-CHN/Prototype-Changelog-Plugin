@@ -1,5 +1,6 @@
 (() => {
   const baseSnapshot = {
+    initializing: false,
     currentPageId: "0:1",
     currentPageName: "商品管理",
     selection: {
@@ -16,6 +17,8 @@
       bodyText: "优化商品报价信息，并补充寄卖商品的结算状态展示。",
       linkTitle: "商品报价需求文档",
       linkUrl: "https://example.com/product-pricing",
+      logNameMode: "frame",
+      customLogName: "",
       archiveMode: "layer",
     },
     binding: {
@@ -66,7 +69,14 @@
       changelogProjectUrl:
         "https://www.figma.com/design/E6NEa5f8Oqo6f9lpJHJKvb/Untitled",
     },
-    wecomWebhookConfigured: true,
+    wecomRobots: [
+      {
+        id: "preview-robot",
+        name: "默认群机器人",
+        webhookUrl:
+          "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=preview",
+      },
+    ],
     wecomSending: false,
     wecomSelection: {
       status: "valid",
@@ -87,6 +97,7 @@
   };
 
   let currentState = "bound";
+  let initialChangelogForm;
 
   function snapshotFor(state) {
     const snapshot = structuredClone(baseSnapshot);
@@ -134,10 +145,18 @@
         contentNodeName: "商品详情页",
         sourceNodeId: "183:1901",
         sourceFrameName: "商品详情页",
+        logFrameName:
+          initialChangelogForm?.logNameMode === "custom"
+            ? initialChangelogForm.customLogName
+            : "商品详情页",
         targetUrl:
           "https://www.figma.com/design/E6NEa5f8Oqo6f9lpJHJKvb/Untitled",
         archiveKey: "preview-initial",
         createdAt: "2026-07-24T10:00:00.000Z",
+        bodyText:
+          initialChangelogForm?.bodyText ?? "初始版本",
+        insertUpdateLogs:
+          initialChangelogForm?.insertUpdateLogs ?? false,
         kind: "initial-container",
       };
     }
@@ -301,6 +320,7 @@
       sendSnapshot();
     }
     if (message?.type === "CREATE_CHANGELOG_CONTAINER") {
+      initialChangelogForm = message.form;
       currentState = "initial-ready";
       sendSnapshot();
     }

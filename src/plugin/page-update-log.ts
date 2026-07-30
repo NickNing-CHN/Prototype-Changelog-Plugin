@@ -89,10 +89,13 @@ export async function getProjectUpdateLogBinding(): Promise<
     await requireBoundPageUpdateLogByRecord(record);
     return record;
   } catch {
-    figma.root.setPluginData(
-      PLUGIN_DATA_KEYS.projectUpdateLogBinding,
-      "",
-    );
+    const current = readStoredProjectUpdateLogBinding();
+    if (sameStoredBinding(current, record)) {
+      figma.root.setPluginData(
+        PLUGIN_DATA_KEYS.projectUpdateLogBinding,
+        "",
+      );
+    }
     return undefined;
   }
 }
@@ -488,15 +491,8 @@ export async function bindPageUpdateLog(
 export async function getPageUpdateLogBinding(
   page: PageNode,
 ): Promise<PageUpdateLogBindingRecord | undefined> {
-  const record = safeJsonParse<PageUpdateLogBindingRecord>(
-    page.getPluginData(PLUGIN_DATA_KEYS.pageUpdateLogBinding),
-  );
-  if (
-    !isPageUpdateLogBindingRecord(record) ||
-    record.pageId !== page.id
-  ) {
-    return undefined;
-  }
+  const record = readStoredPageUpdateLogBinding(page);
+  if (!record) return undefined;
 
   try {
     await requireBoundPageUpdateLog(page, record);
@@ -505,9 +501,40 @@ export async function getPageUpdateLogBinding(
       pageName: page.name,
     };
   } catch {
-    page.setPluginData(PLUGIN_DATA_KEYS.pageUpdateLogBinding, "");
+    const current = readStoredPageUpdateLogBinding(page);
+    if (sameStoredBinding(current, record)) {
+      page.setPluginData(PLUGIN_DATA_KEYS.pageUpdateLogBinding, "");
+    }
     return undefined;
   }
+}
+
+export function readStoredPageUpdateLogBinding(
+  page: PageNode,
+): PageUpdateLogBindingRecord | undefined {
+  const record = safeJsonParse<unknown>(
+    page.getPluginData(PLUGIN_DATA_KEYS.pageUpdateLogBinding),
+  );
+  if (
+    !isPageUpdateLogBindingRecord(record) ||
+    record.pageId !== page.id
+  ) {
+    return undefined;
+  }
+  return {
+    ...record,
+    pageName: page.name,
+  };
+}
+
+function sameStoredBinding(
+  left: PageUpdateLogBindingRecord | undefined,
+  right: PageUpdateLogBindingRecord | undefined,
+): boolean {
+  return (
+    left?.nodeId === right?.nodeId &&
+    left?.updatedAt === right?.updatedAt
+  );
 }
 
 export async function revealPageUpdateLog(
